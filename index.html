@@ -300,6 +300,130 @@ legend { font-weight: 700; font-size: .9rem; padding: 0 5px; }
   .dwrap { max-height: 100vh; height: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) { dialog[open] { animation: pop .16s ease-out; } @keyframes pop { from { opacity: 0; transform: translateY(6px); } } }
+
+/* ---------- red/white course calendar ---------- */
+:root { --rdot: #D0312D; --rbg: #FBE3E2; --offbg: #E4ECF6; --ok: #2E7D4F; --okbg: #E3F2E8; --nbg: #E6ECFA; --abg: #FBE7E5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --rdot: #FF7A73; --rbg: rgba(255, 110, 100, .16); --offbg: #1E2A3B; --ok: #7FD49F; --okbg: rgba(127, 212, 159, .14); --nbg: rgba(134, 168, 255, .16); --abg: rgba(255, 138, 126, .16); } }
+:root[data-theme="dark"] { --rdot: #FF7A73; --rbg: rgba(255, 110, 100, .16); --offbg: #1E2A3B; --ok: #7FD49F; --okbg: rgba(127, 212, 159, .14); --nbg: rgba(134, 168, 255, .16); --abg: rgba(255, 138, 126, .16); }
+.calcard { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1.5px solid var(--ink); background: var(--panel); border-radius: 12px; padding: 12px 14px; cursor: pointer; margin-bottom: 10px; }
+.calcard:hover { background: var(--soft); }
+.calcard b { display: block; font-size: 1.02rem; }
+.calcard small { display: block; color: var(--muted); font-size: .84rem; margin-top: 2px; }
+.calcard .ci { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--nbg); color: var(--blue); }
+.unitlist summary .un { display: flex; flex-direction: column; min-width: 0; }
+.unitlist summary .uw { font-weight: 400; font-size: .76rem; color: var(--muted); }
+.ulab { margin: 8px 2px 2px; font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.topic .cd1 { font-size: .74rem; color: var(--muted); white-space: nowrap; }
+
+dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px); max-height: calc(100vh - 32px); }
+.cwrap { display: flex; flex-direction: column; height: 100%; }
+.ctop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.ctop h2 { font-size: 1.15rem; margin: 0; flex: 1 1 220px; }
+.ctop h2 small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; padding: 2px; background: var(--soft); }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); font-weight: 700; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.r { background: var(--rdot); }
+.dot.w { background: #fff; border: 1.5px solid #8A94A3; }
+.cbody { display: grid; grid-template-columns: minmax(0, 1fr) 400px; flex: 1; min-height: 0; }
+.cgrid { overflow: auto; padding: 10px 16px 30px; }
+.cside { overflow: auto; border-left: 1px solid var(--line); background: var(--soft); padding: 16px 18px 30px; }
+.cnote { margin: 0; padding: 6px 18px; font-size: .85rem; color: var(--muted); border-bottom: 1px solid var(--line); min-height: 1.2em; }
+.cnote:empty { display: none; }
+.cnote.err { color: var(--red); font-weight: 700; }
+.semh { position: sticky; top: -10px; z-index: 2; background: var(--panel); margin: 6px 0 4px; padding: 8px 0 6px; display: grid; grid-template-columns: 70px repeat(5, minmax(0, 1fr)); gap: 6px; font-size: .8rem; color: var(--muted); font-weight: 700; border-bottom: 1px solid var(--line); }
+.semh b { color: var(--ink); font-size: .9rem; }
+.wk { display: grid; grid-template-columns: 70px repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+.wkl { font-size: .78rem; color: var(--muted); padding-top: 8px; font-weight: 700; }
+.cd { position: relative; text-align: left; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 6px 8px 7px; min-height: 74px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; font-size: .84rem; line-height: 1.25; min-width: 0; }
+.cd:hover { border-color: var(--ink); }
+.cd .dn { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--muted); font-weight: 700; }
+.cd .lt { font-weight: 700; overflow-wrap: anywhere; }
+.cd .ev { font-size: .74rem; font-style: italic; color: var(--muted); overflow-wrap: anywhere; }
+.cd .bd { margin-left: auto; font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.bd.notes { background: var(--nbg); color: var(--blue); }
+.bd.sc { background: var(--okbg); color: var(--ok); }
+.bd.as { background: var(--abg); color: var(--red); }
+.cd.mine { border-left-width: 5px; }
+.cd.mine.open .lt { color: var(--muted); font-weight: 400; font-style: italic; }
+.cd.other { background: repeating-linear-gradient(135deg, var(--soft), var(--soft) 6px, transparent 6px, transparent 12px); color: var(--muted); min-height: 0; }
+.cd.other.isr { background: repeating-linear-gradient(135deg, var(--rbg), var(--rbg) 6px, transparent 6px, transparent 12px); }
+.cd.off { background: var(--offbg); color: var(--muted); }
+.cd.off .ev, .cd.norot .ev { font-style: normal; font-weight: 700; color: var(--ink); }
+.cd.norot { background: var(--soft); }
+.cd[aria-pressed="true"] { outline: 2.5px solid var(--focus); outline-offset: 1px; }
+.cd.er::after { content: 'ER'; position: absolute; right: 6px; bottom: 5px; font-size: .64rem; font-weight: 700; color: var(--muted); }
+.cside h3 { margin: 0 0 2px; font-size: 1.1rem; }
+.cside .sub { color: var(--muted); font-size: .85rem; margin: 0 0 12px; display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.cside label.f { margin-bottom: 9px; }
+.cside select, .cside textarea, .cside input[type="text"] { display: block; width: 100%; margin-top: 5px; padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); font-weight: 400; color: var(--ink); }
+.cside textarea { min-height: 54px; resize: vertical; font: inherit; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tp { border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .8rem; }
+.tp[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 700; }
+.tp.x { border-style: dashed; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; margin: 0 0 12px; }
+.card h4 { margin: 0 0 6px; font-size: .95rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card p { margin: 0 0 8px; font-size: .88rem; }
+.tl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.tl li { display: grid; grid-template-columns: 46px 1fr; gap: 8px; font-size: .86rem; }
+.tl li b.m { font-variant-numeric: tabular-nums; color: var(--muted); }
+.tl li span b { display: block; }
+.tot { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+.warn { background: var(--hl); color: var(--hl-ink); border-radius: 8px; padding: 6px 10px; font-size: .84rem; margin: 0 0 10px; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; }
+.btn.sm { padding: 5px 11px; font-size: .86rem; }
+.btn.dg { border-color: var(--red); color: var(--red); }
+.choice { border: 1.5px dashed var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; }
+.choice p { margin: 0 0 8px; font-size: .86rem; font-weight: 700; }
+.welcome { max-width: 560px; margin: 40px auto; text-align: center; }
+.welcome h3 { font-size: 1.4rem; margin: 0 0 8px; }
+.welcome p { color: var(--muted); }
+.welcome .btns { justify-content: center; margin-top: 18px; }
+.welcome .btn { padding: 12px 22px; font-size: 1.05rem; display: inline-flex; gap: 9px; align-items: center; }
+.legend { display: grid; gap: 6px; font-size: .84rem; margin: 8px 0 0; padding: 0; list-style: none; }
+.legend li { display: flex; gap: 8px; align-items: center; }
+.legend i { width: 22px; height: 14px; border-radius: 4px; border: 1px solid var(--line); flex: none; }
+.xtra { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+.xtra li { display: flex; justify-content: space-between; gap: 6px; align-items: center; font-size: .86rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 5px 5px 10px; }
+.cback { display: none; }
+#calMeasure { position: absolute; left: -14000px; top: 0; }
+.cpage { width: 1056px; height: 816px; background: #fff; color: #15181F; padding: 34px 40px; font-family: 'Atkinson Hyperlegible', Calibri, sans-serif; box-sizing: border-box; }
+.cpage h1 { font-size: 20px; margin: 0 0 2px; }
+.cpage .pl { font-size: 11px; color: #4A5260; margin: 0 0 10px; }
+.cpage table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; line-height: 1.25; }
+.cpage th, .cpage td { border: 1px solid #8A94A3; padding: 4px 5px; vertical-align: top; text-align: left; }
+.cpage th { background: #E2EFD9; font-size: 11px; }
+.cpage th.s2 { background: #D9E2F3; }
+.cpage td.wl { font-weight: 700; background: #F3F6F8; width: 74px; }
+.cpage td.R { background: #F6B8B5; } .cpage td.X { background: #DCE7F5; } .cpage td.E { background: #FFF2CC; }
+.cpage .d { font-size: 9px; color: #4A5260; font-weight: 700; display: block; }
+.cpage .t { font-weight: 700; display: block; }
+.cpage .e { font-style: italic; display: block; color: #3D4552; }
+.cpage .n { display: block; color: #4A5260; }
+@media (max-width: 1000px) {
+  dialog.cal { width: 100vw; max-width: 100vw; height: 100%; max-height: 100vh; border-radius: 0; }
+  .cbody { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .cside { display: none; position: absolute; inset: 0; border-left: 0; z-index: 5; }
+  .cbody.showside .cside { display: block; }
+  .cback { display: inline-flex; margin-bottom: 12px; }
+  .cgrid { padding: 8px 10px 30px; }
+  .semh, .wk { grid-template-columns: 44px repeat(5, minmax(0, 1fr)); gap: 3px; }
+  .cd { padding: 4px 5px; font-size: .74rem; min-height: 64px; }
+  .cd .bd { display: none; }
+  .wkl { font-size: .68rem; }
+}
+@media (max-width: 560px) {
+  .semh { display: none; }
+  .wk { grid-template-columns: minmax(0, 1fr); }
+  .wkl { padding: 8px 0 0; font-size: .8rem; }
+  .cd { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .86rem; }
+  .cd .dn { flex: 0 0 82px; }
+  .cd .lt, .cd .ev { flex: 1 1 160px; }
+  .cd.other .lt { display: none; }
+}
 </style>
 </head>
 <body>
@@ -324,6 +448,7 @@ legend { font-weight: 700; font-size: .9rem; padding: 0 5px; }
 
     <section class="step" aria-labelledby="s2">
       <h2 id="s2"><span class="n" aria-hidden="true">2</span>Choose a topic</h2>
+      <button type="button" class="calcard" id="calOpen"><span class="ci" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg></span><span><b>Red/white course calendar</b><small>Year-long pacing on your red or white days; edit, shift, export to Word or PDF</small></span></button>
       <input type="search" class="search" id="find" placeholder="Find a topic, e.g. arc length" aria-label="Find a topic">
       <div class="unitlist" id="units"></div>
     </section>
@@ -370,6 +495,27 @@ legend { font-weight: 700; font-size: .9rem; padding: 0 5px; }
     </div>
   </div>
 </dialog>
+<dialog id="cal" class="cal" aria-labelledby="calH">
+  <div class="cwrap">
+    <div class="ctop">
+      <h2 id="calH">Course calendar<small id="calSubH">Red/white pacing</small></h2>
+      <div class="seg" id="calTrack" role="group" aria-label="This class meets on">
+        <button type="button" data-t="R" aria-pressed="false"><span class="dot r"></span>Red days</button>
+        <button type="button" data-t="W" aria-pressed="false"><span class="dot w"></span>White days</button>
+      </div>
+      <button type="button" class="btn" id="calUndoB" disabled>Undo</button>
+      <button type="button" class="btn" id="calDocx">Word document</button>
+      <button type="button" class="btn" id="calPdf">PDF</button>
+      <button type="button" class="btn primary" id="calClose">Close</button>
+    </div>
+    <p class="cnote" id="calNote" role="status"></p>
+    <div class="cbody" id="calBody">
+      <div class="cgrid" id="calGrid"></div>
+      <aside class="cside" id="calSide" aria-label="Selected day"></aside>
+    </div>
+  </div>
+</dialog>
+<div id="calMeasure" aria-hidden="true"></div>
 
 <script>
 // ---------- random + number helpers ----------
@@ -3435,7 +3581,7 @@ function satMake(key, d) {
   };
   const keyIdea = (cat, sid) => (subOf(cat, sid) && subOf(cat, sid).word ? KEY_WORD : KEYIDEA[`${cat.id}.${sid}`] || KEY_WORD);
   function lesTopics(cat, o) { const L = LESSONS[o.les], t = (o.topics || []).filter(s => subOf(cat, s)); return t.length ? t.slice(0, L.tmax) : cat.subs.filter(s => !s.word).slice(0, L.tdef).map(s => s.id); }
-  function lesDefaults(cat, les) { const L = LESSONS[les]; return { les, topics: cat.subs.filter(s => !s.word && !s.calc).slice(0, L.tdef).map(s => s.id), len: L.len === 'days' ? (les === 'multi' ? 3 : 5) : 60, ...(les === 'multi' ? { mins: 60 } : {}) }; }
+  function lesDefaults(cat, les) { const L = LESSONS[les]; return { les, topics: cat.subs.filter(s => !s.word && !s.calc).slice(0, L.tdef).map(s => s.id), len: L.len === 'days' ? (les === 'multi' ? 3 : 5) : 80, ...(les === 'multi' ? { mins: 80 } : {}) }; }
   function splitMins(ws, total, names) { const m = ws.map(w => Math.max(3, Math.round(w * total))); names.forEach((n, i) => { if ((n === 'Discuss' || n === 'Share') && m[i] < 10) m[i] = 10; }); const diff = total - m.reduce((a, b) => a + b, 0); m[m.indexOf(Math.max(...m))] += diff; return m; }
   function lesData(sec, v) {
     const key = ['les', seed, sec.id, v, sec.n, JSON.stringify(sec.o)].join('|'); if (cache.has(key)) return cache.get(key);
@@ -3627,11 +3773,16 @@ function satMake(key, d) {
 
   // ---------- sidebar ----------
   function renderUnits() {
-    const f = $('find').value.trim().toLowerCase();
-    $('units').innerHTML = CATS.map(c => {
-      const subs = [...c.subs, MIX, ACT_SUB, LES_SUB_].filter(s => !f || s.n.toLowerCase().includes(f) || UNIT[c.id].toLowerCase().includes(f));
+    const f = $('find').value.trim().toLowerCase(), O = calOrder(), fk = c => O.first[c.id] || '9999';
+    const cats = [...CATS].sort((a, b) => (fk(a) < fk(b) ? -1 : fk(a) > fk(b) ? 1 : CATS.indexOf(a) - CATS.indexOf(b)));
+    let lab = false;
+    $('units').innerHTML = cats.map(c => {
+      const ord = s => { const k = O.subIdx[c.id + '.' + s.id]; return k === undefined ? 1e6 + c.subs.indexOf(s) : k; };
+      const subs = [...[...c.subs].sort((a, b) => ord(a) - ord(b)), MIX, ACT_SUB, LES_SUB_].filter(s => !f || s.n.toLowerCase().includes(f) || UNIT[c.id].toLowerCase().includes(f));
       if (!subs.length) return '';
-      return `<details ${f ? 'open' : ''}><summary>${UNIT[c.id]}</summary><ul class="topics">${subs.map(s => `<li><button type="button" class="topic" data-c="${c.id}" data-s="${s.id}"><span>${s.n}</span></button></li>`).join('')}</ul></details>`;
+      let pre = ''; if (!O.first[c.id] && !lab) { lab = true; pre = '<p class="ulab">Not on your calendar</p>'; }
+      const when = O.first[c.id] ? `<span class="uw">${mLab(O.first[c.id], O.last[c.id])}</span>` : '';
+      return `${pre}<details ${f ? 'open' : ''}><summary><span class="un">${UNIT[c.id]}${when}</span></summary><ul class="topics">${subs.map(s => { const d0 = O.subDay[c.id + '.' + s.id]; return `<li><button type="button" class="topic" data-c="${c.id}" data-s="${s.id}"><span>${s.n}</span>${d0 ? `<span class="cd1" title="First taught ${dLong(d0)}">${md(d0)}</span>` : ''}</button></li>`; }).join('')}</ul></details>`;
     }).join('') || '<p class="empty">No topics match. Try a shorter word.</p>';
   }
   function summary(sec) { if (sec.kind === 'les') { const Ld = LESSONS[sec.o.les]; return `${Ld.len === 'days' ? sec.o.len + (sec.o.len === 1 ? ' day' : ' days') : sec.o.len + ' minutes'}, ${PRE[sec.o.diff ?? 1].toLowerCase()}, ${lesTopics(catById(sec.cat), sec.o).length} topic${lesTopics(catById(sec.cat), sec.o).length === 1 ? '' : 's'}`; } if (sec.kind === 'act') { const A = ACTS[sec.o.act], fr0 = sec.o.from && sec.o.from !== '*' ? subOf(catById(sec.cat), sec.o.from).n : 'mixed review'; return `${sec.n} ${A.unit}, ${PRE[sec.o.diff ?? 1].toLowerCase()}, from ${fr0.toLowerCase()}`; } const sub = subFor(catById(sec.cat), sec.sub), p = presetOf(sub, sec.o); return `${sec.n} question${sec.n === 1 ? '' : 's'}, ${PRE[p].toLowerCase()}, ${sec.fmt === 'sat' ? 'SAT practice' : sec.fmt === 'mc' ? 'multiple choice' : 'free response'}${sec.pts ? `, ${sec.pts} pts each` : ''}`; }
@@ -3699,10 +3850,10 @@ function satMake(key, d) {
     h += `<fieldset><legend>Lesson type</legend><div class="radios">${Object.entries(LESSONS).map(([k, A]) => `<label class="rad-l act-l"><input type="radio" name="les" value="${k}" ${D.o.les === k ? 'checked' : ''}><span><b>${A.name}</b><small>${A.blurb}</small></span></label>`).join('')}</div></fieldset>`;
     const tl = D.o.les === 'multi' ? 'Topics (used across all the days)' : D.o.les === 'stations' ? 'Topics (one station each)' : D.o.les === 'jigsaw' ? 'Topics (one expert group each)' : D.o.les === 'choice' ? 'Topics for practice squares' : 'Topics for practice problems';
     h += `<fieldset><legend>${tl}</legend><div class="radios">${cat.subs.map(s => `<label class="rad-l"><input type="checkbox" name="tp" value="${s.id}" ${tps.includes(s.id) ? 'checked' : ''}> ${s.n}</label>`).join('')}</div><p class="hint">Choose ${Ld.tmin === Ld.tmax ? Ld.tmin : `${Ld.tmin}–${Ld.tmax}`} topic${Ld.tmax === 1 ? '' : 's'}.</p></fieldset>`;
-    h += `<fieldset><legend>Length</legend>${radioGroup('len', Ld.len === 'days' ? [1, 2, 3, 4, 5].map(k => [k, `${k} day${k === 1 ? '' : 's'}`]) : [[45, '45 minutes'], [60, '60 minutes'], [90, '90 minutes (block)']], D.o.len, Ld.len === 'days' ? 'row5' : '')}${D.o.les === 'multi' ? `<p class="hint">${MULTI_DAYS.slice(0, D.o.len).map(([, nm], i) => `Day ${i + 1}: ${nm}`).join(' · ')}</p>` : ''}</fieldset>`;
+    h += `<fieldset><legend>Length</legend>${radioGroup('len', Ld.len === 'days' ? [1, 2, 3, 4, 5].map(k => [k, `${k} day${k === 1 ? '' : 's'}`]) : [[45, '45 minutes'], [60, '60 minutes'], [80, '80 minutes (class period)'], [90, '90 minutes']], D.o.len, Ld.len === 'days' ? 'row5' : '')}${D.o.les === 'multi' ? `<p class="hint">${MULTI_DAYS.slice(0, D.o.len).map(([, nm], i) => `Day ${i + 1}: ${nm}`).join(' · ')}</p>` : ''}</fieldset>`;
     if (D.o.les === 'pbl' || (D.o.les === 'multi' && D.o.len === 5)) { const PL = projList(D.cat, D.o), cur = ((+(D.o.proj || 0) % PL.length) + PL.length) % PL.length;
       h += `<fieldset><legend>${D.o.les === 'multi' ? 'Day 5 project' : 'Project'}</legend>${radioGroup('proj', PL.map((P, i) => [i, `<span><b>${esc(P.title)}</b><small style="display:block;color:var(--muted);font-weight:400">${esc(P.dq)}</small></span>`]), cur)}<p class="hint">Each length has its own projects. On the worksheet, click the project title and press Space to switch projects.</p></fieldset>`; }
-    if (D.o.les === 'multi') h += `<fieldset><legend>Class period</legend>${radioGroup('mins', [[45, '45 minutes'], [60, '60 minutes'], [90, '90 minutes (block)']], D.o.mins || 60)}</fieldset>`;
+    if (D.o.les === 'multi') h += `<fieldset><legend>Class period</legend>${radioGroup('mins', [[45, '45 minutes'], [60, '60 minutes'], [80, '80 minutes (class period)'], [90, '90 minutes']], D.o.mins || 80)}</fieldset>`;
     h += `<fieldset><legend>Complexity</legend>${radioGroup('lv', LES_SUB.lv.map((l, i) => [i + 1, l]), D.o.lv)}</fieldset>`;
     h += '<p class="hint">The teacher lesson plan prints with the answer keys. Student handouts print with the worksheets.</p>';
     $('dOpts').innerHTML = h;
@@ -4104,7 +4255,7 @@ function satMake(key, d) {
       else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finishEdit(true); }
       return;
     }
-    if ($('dlg').open || busy || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($('dlg').open || $('cal').open || busy || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target; if (t && (t.closest('input, textarea, select, [contenteditable="true"]') || (t.tagName === 'BUTTON' && e.key === ' '))) return;
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
@@ -4122,6 +4273,376 @@ function satMake(key, d) {
   $('subtitle').oninput = e => { S.subtitle = e.target.value; save(); renderSheets(); };
   stepper($('vers'), 1, 6, () => S.versions, v => { S.versions = v; save(); renderSheets(); });
   ['key', 'meta', 'box'].forEach(k => { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); renderSheets(); }; });
+
+  // ================= RED / WHITE COURSE CALENDAR =================
+  // Seed data comes from the teacher's "Algebra 2A Year-Long Calendar" Word file (lessons sat on white days).
+  // CAL_DAYS: [date, type, event]  type R = red day, W = white day, E = school day with no red/white rotation, X = no school
+  // CAL_LES:  [white-day date, lesson text, unit id, ['unit.topic', ...], kind, note]
+  const CAL_DAYS = [["2022-08-29","X","Teacher Workshop"],["2022-08-30","X","Teacher Workshop"],["2022-08-31","E","Freshman/Junior Orientation"],["2022-09-01","E","Sophomore/Senior Orientation"],["2022-09-02","X","No School"],["2022-09-05","X","Labor Day"],["2022-09-06","R",""],["2022-09-07","W",""],["2022-09-08","R",""],["2022-09-09","W",""],["2022-09-12","R",""],["2022-09-13","W",""],["2022-09-14","R",""],["2022-09-15","W",""],["2022-09-16","R",""],["2022-09-19","W",""],["2022-09-20","R",""],["2022-09-21","W",""],["2022-09-22","R",""],["2022-09-23","W",""],["2022-09-26","R",""],["2022-09-27","W",""],["2022-09-28","R","ER – Open House"],["2022-09-29","W",""],["2022-09-30","R",""],["2022-10-03","W",""],["2022-10-04","R",""],["2022-10-05","W",""],["2022-10-06","R",""],["2022-10-07","W",""],["2022-10-10","X","No School"],["2022-10-11","R",""],["2022-10-12","W",""],["2022-10-13","R",""],["2022-10-14","W",""],["2022-10-17","R",""],["2022-10-18","W",""],["2022-10-19","R",""],["2022-10-20","W",""],["2022-10-21","R",""],["2022-10-24","W",""],["2022-10-25","R",""],["2022-10-26","W","Early Release"],["2022-10-27","R",""],["2022-10-28","W",""],["2022-10-31","R",""],["2022-11-01","W",""],["2022-11-02","R",""],["2022-11-03","W",""],["2022-11-04","R",""],["2022-11-07","W",""],["2022-11-08","X","Teacher Workshop · Progress Reports"],["2022-11-09","R",""],["2022-11-10","W",""],["2022-11-11","X","Veteran’s Day"],["2022-11-14","R",""],["2022-11-15","W",""],["2022-11-16","R",""],["2022-11-17","W",""],["2022-11-18","R",""],["2022-11-21","W",""],["2022-11-22","R",""],["2022-11-23","X","Thanksgiving Break"],["2022-11-24","X","Thanksgiving Break"],["2022-11-25","X","Thanksgiving Break"],["2022-11-28","W",""],["2022-11-29","R",""],["2022-11-30","W",""],["2022-12-01","R",""],["2022-12-02","W",""],["2022-12-05","R",""],["2022-12-06","W",""],["2022-12-07","R",""],["2022-12-08","W",""],["2022-12-09","R",""],["2022-12-12","W",""],["2022-12-13","R",""],["2022-12-14","W","Early Release"],["2022-12-15","R",""],["2022-12-16","W",""],["2022-12-19","R",""],["2022-12-20","W",""],["2022-12-21","R",""],["2022-12-22","W",""],["2022-12-23","R",""],["2022-12-26","X","Holiday Break"],["2022-12-27","X","Holiday Break"],["2022-12-28","X","Holiday Break"],["2022-12-29","X","Holiday Break"],["2022-12-30","X","Holiday Break"],["2023-01-02","X","Holiday Break"],["2023-01-03","W",""],["2023-01-04","R",""],["2023-01-05","W",""],["2023-01-06","R",""],["2023-01-09","W",""],["2023-01-10","R",""],["2023-01-11","W",""],["2023-01-12","R",""],["2023-01-13","W",""],["2023-01-16","X","MLK Jr Day"],["2023-01-17","R",""],["2023-01-18","W",""],["2023-01-19","R",""],["2023-01-20","W",""],["2023-01-23","E","R1/R2 Exams"],["2023-01-24","E","W1/W2 Exams"],["2023-01-25","E","R3/R4 Exams"],["2023-01-26","E","W3/W4 Exams · End of S1"],["2023-01-27","X","Teacher Workshop"],["2023-01-30","R",""],["2023-01-31","W",""],["2023-02-01","R",""],["2023-02-02","W",""],["2023-02-03","R",""],["2023-02-06","W",""],["2023-02-07","R",""],["2023-02-08","W",""],["2023-02-09","R",""],["2023-02-10","W",""],["2023-02-13","R",""],["2023-02-14","W",""],["2023-02-15","R","Early Release"],["2023-02-16","W",""],["2023-02-17","R",""],["2023-02-20","W",""],["2023-02-21","R",""],["2023-02-22","W",""],["2023-02-23","R",""],["2023-02-24","W",""],["2023-02-27","X","Winter Break"],["2023-02-28","X","Winter Break"],["2023-03-01","X","Winter Break"],["2023-03-02","X","Winter Break"],["2023-03-03","X","Winter Break"],["2023-03-06","R",""],["2023-03-07","W",""],["2023-03-08","R",""],["2023-03-09","W",""],["2023-03-10","R",""],["2023-03-13","W",""],["2023-03-14","R",""],["2023-03-15","W",""],["2023-03-16","R",""],["2023-03-17","X","Teacher Workshop"],["2023-03-20","W",""],["2023-03-21","R",""],["2023-03-22","W",""],["2023-03-23","E","SAT"],["2023-03-24","R",""],["2023-03-27","W",""],["2023-03-28","R",""],["2023-03-29","W",""],["2023-03-30","R",""],["2023-03-31","W",""],["2023-04-03","R",""],["2023-04-04","W",""],["2023-04-05","R","Early Release"],["2023-04-06","W",""],["2023-04-07","R","Progress Reports"],["2023-04-10","W",""],["2023-04-11","R",""],["2023-04-12","W",""],["2023-04-13","R",""],["2023-04-14","W",""],["2023-04-17","R",""],["2023-04-18","W",""],["2023-04-19","R",""],["2023-04-20","W",""],["2023-04-21","R",""],["2023-04-24","X","Spring Break"],["2023-04-25","X","Spring Break"],["2023-04-26","X","Spring Break"],["2023-04-27","X","Spring Break"],["2023-04-28","X","Spring Break"],["2023-05-01","W",""],["2023-05-02","R",""],["2023-05-03","W",""],["2023-05-04","R",""],["2023-05-05","W",""],["2023-05-08","R",""],["2023-05-09","W",""],["2023-05-10","R",""],["2023-05-11","W",""],["2023-05-12","R",""],["2023-05-15","W",""],["2023-05-16","R",""],["2023-05-17","W","Early Release"],["2023-05-18","R",""],["2023-05-19","W",""],["2023-05-22","R",""],["2023-05-23","W",""],["2023-05-24","R",""],["2023-05-25","W",""],["2023-05-26","R",""],["2023-05-29","X","Memorial Day"],["2023-05-30","W",""],["2023-05-31","R",""],["2023-06-01","W",""],["2023-06-02","R",""],["2023-06-05","W",""],["2023-06-06","R",""],["2023-06-07","W",""],["2023-06-08","R",""],["2023-06-09","W","Graduation Day"],["2023-06-12","E",""],["2023-06-13","E",""],["2023-06-14","E",""],["2023-06-15","E",""],["2023-06-16","E","S2 Ends"]];
+  const CAL_LES = [["2022-09-07","Transformations, Characteristics, Intro 1","quadf",["quadf.trans","quadf.vertex","quadf.range"],"new",""],["2022-09-09","Vertex 2","quadf",["quadf.vertex","quadf.tovertex","quadf.graph"],"new",""],["2022-09-13","Standard, Intercept Form 3","quadf",["quadf.graph","quadf.range"],"new",""],["2022-09-15","Calculator Day 4","quadf",["quadf.calc"],"calc",""],["2022-09-19","Quiz / Ticket Problem Intro as HW 5","quadf",["quadf.trans","quadf.vertex","quadf.tovertex","quadf.graph"],"quiz",""],["2022-09-21","Ticket Problem/Word Problems 6","quadf",["quadf.word"],"wp",""],["2022-09-23","Word Problems 7","quadf",["quadf.word"],"wp",""],["2022-09-27","Word Problems 8","quadf",["quadf.word"],"wp",""],["2022-09-29","Quiz 9","quadf",["quadf.word","quadf.calc"],"quiz",""],["2022-10-03","Writing equations and regression 10","quadf",["quadf.write","quadf.reg"],"new",""],["2022-10-05","Review 11","quadf",[],"review",""],["2022-10-07","Test 12","quadf",[],"test",""],["2022-10-12","Solving by factoring 1","solveq",["solveq.factor"],"new",""],["2022-10-14","Solving by square root, WP 2","solveq",["solveq.sqrt","solveq.word"],"new",""],["2022-10-18","Review, Intro complex 3","solveq",["solveq.complex"],"new",""],["2022-10-20","Complex (graphing, abs value, solving, operations) 4","solveq",["solveq.complex"],"practice",""],["2022-10-24","Quiz 5","solveq",["solveq.factor","solveq.sqrt","solveq.complex"],"quiz",""],["2022-10-26","Completing the square, quad form 6","solveq",["solveq.complete","solveq.formula","solveq.disc"],"new",""],["2022-10-28","Word Problem 7","solveq",["solveq.word"],"wp",""],["2022-11-01","Inequalities 8","solveq",["solveq.ineq"],"new",""],["2022-11-03","Review 9","solveq",[],"review",""],["2022-11-07","Test 10","solveq",[],"test",""],["2022-11-10","Graphing and end behavior 1","poly",["poly.end"],"new",""],["2022-11-15","Operations with poly, Long Division 2","poly",["poly.ops","poly.long"],"new",""],["2022-11-17","Synthetic Division, Sum/Diff Cubes 3","poly",["poly.synth","poly.cubes"],"new",""],["2022-11-21","Quiz 4","poly",["poly.end","poly.ops","poly.long","poly.synth","poly.cubes"],"quiz",""],["2022-11-28","Factor by Grouping, Solve by factoring 5","poly",["poly.solve"],"new",""],["2022-11-30","RRT, Solving Polynomials 6","poly",["poly.rrt","poly.remainder"],"new",""],["2022-12-02","Review 7","poly",[],"review",""],["2022-12-06","Quiz 8","poly",["poly.solve","poly.rrt"],"quiz","*assign WS after quiz"],["2022-12-08","Word Problems 9","poly",["poly.word"],"wp",""],["2022-12-12","Writing Poly Equations (no a), Characteristics 10","poly",["poly.write","poly.end"],"new",""],["2022-12-14","Writing Polys (with a), Review 11","poly",["poly.write"],"practice",""],["2022-12-16","Review 12","poly",[],"review",""],["2022-12-20","Test 13","poly",[],"test",""],["2022-12-22","Simplify and solve by taking root 1","rad",["rad.simp","rad.eval"],"new",""],["2023-01-03","Mult/Div 2","rad",["rad.ops"],"new",""],["2023-01-05","Review, Partial Roots 3","rad",["rad.simp","rad.ops"],"practice",""],["2023-01-09","Add/subt radicals, rational exponents 4","rad",["rad.ops","rad.convert","rad.eval"],"new",""],["2023-01-11","Review / Graphing Roots (or do GR after quiz) 5","rad",["rad.domain"],"new",""],["2023-01-13","Quiz 6","rad",["rad.simp","rad.ops","rad.convert"],"quiz",""],["2023-01-18","Domain/range, rational simp. 7","rad",["rad.domain","rad.eval"],"new",""],["2023-01-20","Midterm review","rad",["quadf.vertex","quadf.graph","solveq.factor","solveq.formula","solveq.complex","poly.synth","poly.rrt","rad.simp","rad.ops"],"review",""],["2023-01-31","Inverses, solving radicals 8","rad",["rad.inverse","rad.solve"],"new",""],["2023-02-02","Solving rational exponents, review 9","rad",["rad.solve","rad.convert"],"practice",""],["2023-02-06","Review 10","rad",[],"review",""],["2023-02-08","Test 11","rad",[],"test",""],["2023-02-10","Graphing Exp, Growth WP 1","exp",["exp.graph","exp.growth"],"new",""],["2023-02-14","Decay WP, Functions with e 2","exp",["exp.growth","exp.interest"],"new",""],["2023-02-16","WP with e, Rewrite and eval. Logs 3","exp",["exp.interest","exp.forms","exp.evaluate"],"new",""],["2023-02-20","Quiz (doesn’t cover rewrite/eval) 4","exp",["exp.graph","exp.growth","exp.interest"],"quiz",""],["2023-02-22","Properties of Logs, Laws of logs 5","exp",["exp.expand","exp.condense"],"new",""],["2023-02-24","Practice Properties and Laws 6","exp",["exp.expand","exp.condense"],"practice",""],["2023-03-07","Graphing Logs 7","exp",["exp.graph"],"new",""],["2023-03-09","Review 8","exp",[],"review",""],["2023-03-13","First Test 9","exp",[],"test",""],["2023-03-15","Inverse, Solving Exp eq (no logs) 10","exp",["exp.inverse","exp.samebase"],"new",""],["2023-03-20","Solving exp eq (with logs), Word problems 11","exp",["exp.logsolve","exp.word"],"new",""],["2023-03-22","Review 12","exp",[],"review",""],["2023-03-27","Quiz 13","exp",["exp.inverse","exp.samebase","exp.logsolve"],"quiz",""],["2023-03-29","Solving log eq (no calc), WP with logs 14","exp",["exp.logeq","exp.word"],"new",""],["2023-03-31","Eq. with var on both sides 15","exp",["exp.samebase","exp.logsolve"],"new",""],["2023-04-04","Change of Base, Review 16","exp",["exp.evaluate","exp.logsolve"],"new",""],["2023-04-06","Review 17","exp",[],"review",""],["2023-04-10","Second Test 18","exp",[],"test",""],["2023-04-12","Reduce/mult/div rationals 1","ratl",["ratl.simp","ratl.muldiv"],"new",""],["2023-04-14","Add/subt rationals 2","ratl",["ratl.addsub"],"new","Emphasize adding a rational to a whole number"],["2023-04-18","Solving, level 1 graphing 3","ratl",["ratl.solve","ratl.asym"],"new","If time add: complex fractions, graphing level 2, variation"],["2023-04-20","Quiz 4","ratl",["ratl.simp","ratl.muldiv","ratl.addsub","ratl.solve"],"quiz",""],["2023-05-01","Project / Desmos Graphing","",[],"project",""],["2023-05-03","Project","",[],"project",""],["2023-05-05","Project","",[],"project",""],["2023-05-09","Arith. Sequences 1","seq",["seq.arith","seq.recursive"],"new",""],["2023-05-11","Arith series 2","seq",["seq.aseries","seq.sigmae"],"new",""],["2023-05-15","Quiz 3","seq",["seq.arith","seq.aseries"],"quiz",""],["2023-05-17","Geo Sequence 4","seq",["seq.geo"],"new",""],["2023-05-19","Geo Series 5","seq",["seq.gseries"],"new",""],["2023-05-23","Review 6","seq",[],"review",""],["2023-05-25","Test 7","seq",[],"test",""],["2023-06-07","FEX Review","seq",["rad.solve","exp.expand","exp.logsolve","exp.logeq","ratl.addsub","ratl.solve","seq.arith","seq.geo","seq.gseries"],"review",""]];
+  const CLS = 'ws-cal-v1', SEM2 = '2023-01-27', PERIOD = 80;
+  const KINDS = { new: 'New lesson', practice: 'Practice / application', wp: 'Word problems', calc: 'Calculator day', quiz: 'Quiz', test: 'Test', review: 'Review', project: 'Project', other: 'Other' };
+  const UCOL = { lin: '#5B6B8C', oops: '#8A6D3B', quadf: '#2F8A74', solveq: '#2453B8', poly: '#8A4FBF', rad: '#C0661F', exp: '#C23A30', ratl: '#3D8A2F', seq: '#B0397F', trig: '#3F7FA0' };
+  const TNAME = { R: 'Red day', W: 'White day', E: 'School day, no red/white', X: 'No school' };
+  const DNS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MNS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dO = iso => new Date(iso + 'T12:00:00');
+  const md = iso => { const x = dO(iso); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  const dShort = iso => `${DNS[dO(iso).getDay()].slice(0, 3)} ${md(iso)}`;
+  const dLong = iso => { const x = dO(iso); return `${DNS[x.getDay()]}, ${MNS[x.getMonth()]} ${x.getDate()}`; };
+  const mLab = (a, b) => { const x = dO(a), y = dO(b); return x.getMonth() === y.getMonth() ? `${MNS[x.getMonth()].slice(0, 3)} ${x.getDate()}–${y.getDate()}` : `${MNS[x.getMonth()].slice(0, 3)} ${x.getDate()} – ${MNS[y.getMonth()].slice(0, 3)} ${y.getDate()}`; };
+  const topicOk = t => { const [c, s] = String(t).split('.'); return !!(catById(c) && subOf(catById(c), s)); };
+  const topicName = t => { const [c, s] = t.split('.'); return subOf(catById(c), s).n; };
+  const mkLes = r => ({ t: r[1], u: r[2], s: [...r[3]], k: r[4], n: r[5] || '' });
+  let C = calLoad(), calSel = null, calUndo = [], calAsk = null, seedW = null;
+
+  function calLoad() { try { const v = JSON.parse(localStorage.getItem(CLS)); if (v && Array.isArray(v.days) && v.les && v.track) return { extra: [], ...v }; } catch (e) {} return { track: null, days: null, les: {}, extra: [] }; }
+  function calSave() { try { localStorage.setItem(CLS, JSON.stringify(C)); } catch (e) {} }
+  function snap() { calUndo.push(JSON.stringify(C)); if (calUndo.length > 50) calUndo.shift(); $('calUndoB').disabled = false; }
+  const semOf = d => (d >= SEM2 ? 1 : 0);
+  function seedFor(track) {
+    const days = CAL_DAYS.map(([d, c, ev]) => ({ d, c, ev })), les = {}, extra = [], sm = Object.fromEntries(CAL_LES.map(r => [r[0], mkLes(r)]));
+    // Lessons keep their order; on red days each white-day lesson moves to the matching red class day in the same semester.
+    [0, 1].forEach(s => { const w = days.filter(x => x.c === 'W' && semOf(x.d) === s), t = days.filter(x => x.c === track && semOf(x.d) === s);
+      w.forEach((x, i) => { if (!sm[x.d]) return; if (t[i]) les[t[i].d] = sm[x.d]; else extra.push(sm[x.d]); }); });
+    return { track, days, les, extra };
+  }
+  function switchTrack(track) {
+    if (!C.track) { C = seedFor(track); calUndo = []; calSave(); calSel = null; renderCal(); renderUnits(); return; }
+    if (C.track === track) return;
+    snap();
+    const old = C.track, les = {}, extra = [...C.extra];
+    [0, 1].forEach(s => { const a = C.days.filter(x => x.c === old && semOf(x.d) === s), b = C.days.filter(x => x.c === track && semOf(x.d) === s);
+      a.forEach((x, i) => { const L = C.les[x.d]; if (!L) return; if (b[i]) les[b[i].d] = L; else extra.push(L); }); });
+    C.track = track; C.les = les; C.extra = extra; calSel = null; calSave(); renderCal(); renderUnits();
+    calMsg(`Moved your lessons onto ${track === 'R' ? 'red' : 'white'} days, in the same order.`);
+  }
+  const classDays = () => C.days.filter(x => x.c === C.track).map(x => x.d);
+  const dayOf = d => C.days.find(x => x.d === d);
+  // Push the lesson on day d and every lesson after it one class day later.
+  function shiftFwd(d) {
+    const cd = classDays(), i = cd.indexOf(d); if (i < 0) return;
+    const last = cd[cd.length - 1]; if (C.les[last]) C.extra.unshift(C.les[last]);
+    for (let j = cd.length - 1; j > i; j--) { if (C.les[cd[j - 1]]) C.les[cd[j]] = C.les[cd[j - 1]]; else delete C.les[cd[j]]; }
+    delete C.les[d];
+  }
+  // Remove whatever is on day d and pull every later lesson one class day earlier.
+  function shiftBack(d) {
+    const cd = classDays(), i = cd.indexOf(d); if (i < 0) return;
+    for (let j = i; j < cd.length - 1; j++) { if (C.les[cd[j + 1]]) C.les[cd[j]] = C.les[cd[j + 1]]; else delete C.les[cd[j]]; }
+    const last = cd[cd.length - 1]; if (C.extra.length) C.les[last] = C.extra.shift(); else delete C.les[last];
+  }
+  // Topics a lesson covers. Reviews, quizzes, and tests with none listed use everything taught in that unit since its last test.
+  function topicsOf(d) {
+    const L = C.les[d]; if (!L) return [];
+    const own = L.s.filter(topicOk); if (own.length || !['review', 'test', 'quiz'].includes(L.k) || !L.u) return own;
+    const cd = classDays(), out = [];
+    for (let i = cd.indexOf(d) - 1; i >= 0; i--) { const P = C.les[cd[i]]; if (!P || P.u !== L.u) continue; if (P.k === 'test') break; P.s.filter(topicOk).forEach(t => { if (!out.includes(t) && t.startsWith(L.u + '.')) out.unshift(t); }); }
+    return out;
+  }
+  const isER = day => /early release|\bER\b/i.test(day.ev || '');
+
+  // ---------- lesson-type recommendation for an 80-minute period ----------
+  function recFor(d) {
+    const L = C.les[d], day = dayOf(d), tops = topicsOf(d), cd = classDays(), i = cd.indexOf(d);
+    const seen = new Set(); for (let j = 0; j < i; j++) { const P = C.les[cd[j]]; if (P) P.s.forEach(t => seen.add(t)); }
+    const fresh = tops.filter(t => !seen.has(t)), names = (fresh.length ? fresh : tops).map(topicName);
+    const tl = names.length ? names.slice(0, 3).join(', ').toLowerCase() : 'today’s topic';
+    let type, why, plan, act = null;
+    const auto = L.k === 'test' || L.k === 'quiz' ? 'as' : (L.k === 'new' && (!/review|practice/i.test(L.t) || /intro/i.test(L.t))) ? 'notes' : 'sc';
+    type = L.fmt && auto !== 'as' ? L.fmt : auto;
+    if (L.k === 'test') {
+      why = 'Test day. Keep the period quiet and give early finishers something meaningful.';
+      plan = [[5, 'Settle in', 'Calculators out, directions, and questions answered before anyone starts.'], [65, 'Unit test', 'Students work independently. Collect at the 70-minute mark.'], [10, 'Early finishers', 'A choice board or preview problem for the next unit; no new notes.']];
+    } else if (L.k === 'quiz') {
+      const intro = /intro/i.test(L.t + ' ' + L.n);
+      why = intro ? 'Quiz first, then introduce the next idea while students are fresh from the quiz.' : 'Quiz first, then use the rest of the block for a hands-on activity on the same topics.';
+      plan = [[10, 'Warm-up', 'Two quick problems like the quiz and a last chance for questions.'], [35, 'Quiz', 'Independent. Early finishers start the follow-up.'],
+        intro ? [30, 'Short notes: next topic', 'A 10–12 slide PowerPoint intro with one guided example, then 2–3 tries with a partner.'] : [30, 'Card sort with a partner', 'Students match problems to answers on the quiz topics so you can see who needs reteaching.'], [5, 'Wrap-up', 'Homework and a preview of next class.']];
+      if (!intro) act = { kind: 'act', act: 'match', label: 'Make the card sort' };
+    } else if (type === 'notes') {
+      why = L.fmt === 'notes' && auto !== 'notes' ? 'You chose PowerPoint notes for this lesson.' : `This introduces new material${fresh.length ? ` (${tl})` : ''}, so direct instruction with PowerPoint notes fits best, with plenty of practice built in.`;
+      plan = names.length > 1 ? [[10, 'Warm-up', 'Review problems from last class on the board while you take attendance.'], [15, `Notes, part 1: ${names[0]}`, 'PowerPoint guided notes: one idea per slide, a worked example, then a “your turn.”'], [12, 'Try it', 'Partners do 3–4 problems on whiteboards; check before moving on.'], [15, `Notes, part 2: ${names.slice(1).join(', ')}`, 'Same pattern: model one, students try one.'], [18, 'Independent practice', 'Worksheet on both parts. Circulate and pull a small group.'], [10, 'Exit ticket', 'Two problems, one per part. Sort them to plan the next class.']]
+        : [[10, 'Warm-up', 'Review problems from last class on the board while you take attendance.'], [25, `PowerPoint guided notes: ${names[0] || 'new topic'}`, 'Students fill in skeleton notes. One idea per slide, a worked example, then a “your turn.”'], [15, 'We do', 'Work 3–4 examples together. Students try the next step on whiteboards before you show it.'], [22, 'You do', 'Partner, then independent practice from the worksheet. Circulate and pull a small group.'], [8, 'Exit ticket', 'Two problems on today’s topic. Sort them to plan the next class.']];
+    } else if (L.k === 'review') {
+      why = 'Review days work best when students move and self-check, so they find their own gaps before the assessment.';
+      plan = [[5, 'Self-rating', 'Students rate each topic 1–4 so they know where to focus.'], [45, 'Scavenger hunt', 'Cards around the room; each answer leads to the next card. Work in pairs.'], [15, 'Targeted reteach', 'Pull a small group on the most-missed card while others do mixed practice.'], [10, 'Check and plan', 'Students check against the key and write what they will study.'], [5, 'Wrap-up', 'Questions and what to expect on the assessment.']];
+      act = { kind: 'act', act: 'scav', label: 'Make the scavenger hunt' };
+    } else if (L.k === 'wp') {
+      why = 'Word problems are best learned by talking through them, so students work in teams with roles instead of watching examples.';
+      plan = [[10, 'Warm-up', 'A short scenario: students name the variables and what is being asked, with no solving yet.'], [10, 'Model one problem', 'Think aloud: annotate, define variables, write the model, solve, and check that the answer makes sense.'], [40, 'Team problem solving', 'Groups of 3–4 with roles (reader, recorder, checker, presenter) work through the problems.'], [12, 'Gallery walk', 'Teams post one solution; others leave a sticky note with a question or a check.'], [8, 'Exit ticket', 'One word problem on their own.']];
+      act = { kind: 'act', act: 'partner', from: 'word', label: 'Make partner problems' };
+    } else if (L.k === 'calc') {
+      why = 'Students learn calculator skills by pressing the buttons themselves, so this is a guided exploration rather than notes.';
+      plan = [[10, 'Warm-up', 'One problem done by hand that the calculator will make faster.'], [15, 'Follow-along demo', 'Project the keystrokes; students mirror them on their own calculators.'], [35, 'Partner calculator task', 'Partners use the calculator on the worksheet and record the keystrokes they used.'], [12, 'Share out', 'Compare answers. Where does the calculator help, and where can it mislead?'], [8, 'Exit ticket', 'One calculator problem with a sketch of the screen.']];
+    } else if (L.k === 'project') {
+      why = 'Project days are student-centered: teams drive the work and you confer with them.';
+      plan = [[10, 'Check-in', 'Teams set today’s goal against the rubric.'], [55, 'Team work time', 'Conference with each team; use checkpoints so no team stalls.'], [10, 'Peer feedback', 'Teams swap drafts and leave one glow and one grow.'], [5, 'Reflection', 'Exit slip: what we finished and what is next.']];
+      act = { kind: 'les', les: 'pbl', label: 'Make the project' };
+    } else {
+      why = L.fmt === 'sc' && auto !== 'sc' ? 'You chose a student-centered activity for this lesson.' : tops.length && !fresh.length ? `Students have already seen ${tl}, so a student-centered activity builds fluency better than more notes.` : 'Practice days work best when students do the thinking, so use rotating stations.';
+      plan = [[10, 'Warm-up', 'Two problems from last class; partners compare.'], [5, 'Launch and groups', 'Explain the rotation and assign groups of 3–4.'], [48, 'Station rotation', '4 stations, 12 minutes each, with one topic and a key-idea card at each.'], [10, 'Debrief', 'Go over the station most groups found hardest.'], [7, 'Exit ticket', 'One problem from each of two stations.']];
+      act = { kind: 'les', les: 'stations', label: 'Make the station rotation' };
+    }
+    return { type, auto, why, plan, act, er: isER(day) };
+  }
+  const BADGE = { notes: ['notes', 'Notes'], sc: ['sc', 'Activity'], as: ['as', ''] };
+  const badgeOf = (d, L) => { if (L.k === 'quiz' || L.k === 'test') return `<span class="bd as">${KINDS[L.k]}</span>`; const r = recFor(d); return `<span class="bd ${BADGE[r.type][0]}">${BADGE[r.type][1]}</span>`; };
+
+  // ---------- grid ----------
+  function renderCal() {
+    $('calTrack').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === C.track)));
+    $('calSubH').textContent = C.track ? `This class meets on ${C.track === 'R' ? 'red' : 'white'} days · ${PERIOD}-minute periods` : 'Choose red or white days to start';
+    ['calDocx', 'calPdf'].forEach(id => { $(id).disabled = !C.track; });
+    if (!C.track) {
+      $('calGrid').innerHTML = `<div class="welcome"><h3>Which days does this class meet?</h3><p>Your Algebra 2A calendar has a lesson for every class day. Pick red or white, and the lessons will be placed on those days in the same order. You can switch later.</p><div class="btns"><button type="button" class="btn" data-start="R"><span class="dot r"></span>Red days</button><button type="button" class="btn" data-start="W"><span class="dot w"></span>White days</button></div></div>`;
+      $('calSide').innerHTML = ''; $('calBody').classList.remove('showside'); return;
+    }
+    renderGrid(); renderSide();
+  }
+  function cellHtml(x) {
+    const L = C.les[x.d], mine = x.c === C.track, ev = x.ev ? `<span class="ev">${esc(x.ev)}</span>` : '', dot = x.c === 'R' ? '<span class="dot r"></span>' : x.c === 'W' ? '<span class="dot w"></span>' : '';
+    const pr = `aria-pressed="${calSel === x.d}" data-d="${x.d}"`;
+    if (mine) {
+      const col = L && L.u && UCOL[L.u] ? `style="border-left-color:${UCOL[L.u]}"` : '';
+      return `<button type="button" class="cd mine ${L ? '' : 'open'} ${isER(x) ? 'er' : ''}" ${col} ${pr}><span class="dn">${dot}${dShort(x.d)}${L ? badgeOf(x.d, L) : ''}</span><span class="lt">${L ? esc(L.t) : 'Open day'}</span>${ev}</button>`;
+    }
+    if (x.c === 'X') return `<button type="button" class="cd off" ${pr}><span class="dn">${dShort(x.d)}</span>${ev || '<span class="ev">No school</span>'}</button>`;
+    if (x.c === 'E') return `<button type="button" class="cd norot" ${pr}><span class="dn">${dShort(x.d)}</span>${ev || '<span class="ev">No red/white</span>'}</button>`;
+    return `<button type="button" class="cd other ${x.c === 'R' ? 'isr' : ''}" ${pr}><span class="dn">${dot}${dShort(x.d)}</span><span class="lt">${x.c === 'R' ? 'Red' : 'White'} day</span>${ev}</button>`;
+  }
+  function weeks() { const out = []; let cur = null; C.days.forEach(x => { const o = dO(x.d), mon = new Date(o); mon.setDate(o.getDate() - (o.getDay() - 1)); const k = mon.toDateString(); if (!cur || cur.k !== k) { cur = { k, mon, cells: [null, null, null, null, null] }; out.push(cur); } cur.cells[o.getDay() - 1] = x; }); return out; }
+  function renderGrid() {
+    const g = $('calGrid'), top = g.scrollTop; let h = '', sem = -1;
+    weeks().forEach(w => {
+      const f = w.cells.find(Boolean), s = semOf(f.d);
+      if (s !== sem) { sem = s; h += `<div class="semh"><b>${s ? '2nd' : '1st'} semester</b><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>`; }
+      const ds = w.cells.filter(Boolean); h += `<div class="wk"><div class="wkl">${mLab(ds[0].d, ds[ds.length - 1].d)}</div>${w.cells.map(x => (x ? cellHtml(x) : '<div></div>')).join('')}</div>`;
+    });
+    g.innerHTML = h; g.scrollTop = top;
+  }
+  const tpBtn = (t, on) => `<button type="button" class="tp" data-tp="${t}" aria-pressed="${on}">${esc(topicName(t))}</button>`;
+  // ---------- side panel ----------
+  function renderSide() {
+    const S1 = $('calSide');
+    if (!calSel) {
+      $('calBody').classList.remove('showside');
+      const n = classDays().length, used = classDays().filter(d => C.les[d]).length;
+      S1.innerHTML = `<h3>How to use this calendar</h3><p class="sub">${n} ${C.track === 'R' ? 'red' : 'white'} class days · ${used} with lessons · ${n - used} open</p>
+        <div class="card"><p>Click any day to see its lesson, get a recommendation for PowerPoint notes or a student-centered activity for an ${PERIOD}-minute period, and make a worksheet for it.</p><p>From a day you can also edit the lesson, delete it, insert a new day, add your own plans, or push everything forward or back a class day. Snow day? Click the day and choose <b>Cancel class</b>.</p></div>
+        <div class="card"><h4>Key</h4><ul class="legend"><li><span class="dot r"></span>Red day</li><li><span class="dot w"></span>White day</li><li><i style="background:var(--offbg)"></i>No school</li><li><i style="background:var(--soft)"></i>School day with no red/white (exams, orientation, SAT)</li><li><span class="bd notes" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Notes</span>PowerPoint notes recommended</li><li><span class="bd sc" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Activity</span>Student-centered activity recommended</li><li><b style="font-size:.72rem;color:var(--muted)">ER</b>Early release</li></ul></div>
+        ${extraHtml()}
+        <div class="card"><h4>Start over</h4><p>Put every lesson back where your Word calendar had it. Your changes are lost, but you can undo this.</p><button type="button" class="btn sm dg" data-a="reset">Restore the original calendar</button></div>`;
+      return;
+    }
+    const day = dayOf(calSel), L = C.les[calSel], mine = day.c === C.track, cd = classDays();
+    let h = `<button type="button" class="btn sm cback" data-a="back">← Back to calendar</button><h3>${dLong(calSel)}</h3><p class="sub">${day.c === 'R' ? '<span class="dot r"></span>' : day.c === 'W' ? '<span class="dot w"></span>' : ''}${TNAME[day.c]}${mine ? ` · class ${cd.indexOf(calSel) + 1} of ${cd.length}` : ''}${day.ev ? ` · ${esc(day.ev)}` : ''}</p>`;
+    if (mine && L) {
+      const r = recFor(calSel), tops = topicsOf(calSel), derived = !L.s.filter(topicOk).length && tops.length;
+      const label = r.type === 'notes' ? 'PowerPoint notes' : r.type === 'sc' ? 'Student-centered activity' : L.k === 'test' ? 'Test day' : 'Quiz + follow-up';
+      h += `<div class="card"><h4 id="calLT">${esc(L.t)}</h4><p style="color:var(--muted)">${L.u ? UNIT[L.u] + ' · ' : ''}${KINDS[L.k] || 'Lesson'}</p><p id="calLN">${L.n ? `<b>Note:</b> ${esc(L.n)}` : ''}</p>
+        ${tops.length ? `<p style="font-size:.84rem">${derived ? 'Covers everything since the last test: ' : 'Topics: '}${tops.map(t => esc(topicName(t))).join(' · ')}</p>` : '<p style="font-size:.84rem;color:var(--muted)">No worksheet topics are linked yet. Choose some under <b>Edit this day</b>.</p>'}
+        <div class="btns"><button type="button" class="btn sm primary" data-a="ws-new" ${tops.length ? '' : 'disabled'}>Make worksheet</button><button type="button" class="btn sm" data-a="ws-add" ${tops.length && S.sections.length ? '' : 'disabled'}>Add to current worksheet</button></div></div>`;
+      h += `<div class="card"><h4>Recommended: <span class="bd ${r.type}" style="font-size:.8rem;padding:2px 9px;border-radius:999px">${label}</span></h4>${r.er ? '<p class="warn">Early release: this period is shorter than 80 minutes. Trim the practice block and keep the exit ticket.</p>' : ''}<p>${esc(r.why)}</p>
+        <ol class="tl">${r.plan.map(([m, t, x]) => `<li><b class="m">${m} min</b><span><b>${esc(t)}</b>${esc(x)}</span></li>`).join('')}</ol><p class="tot">${r.plan.reduce((a, p) => a + p[0], 0)} minutes total</p>
+        ${r.act ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn sm" data-a="act" ${(tops.length || (r.act.kind === 'les' && L.u)) ? '' : 'disabled'}>${esc(r.act.label)}</button></div>` : ''}
+        ${r.auto !== 'as' ? `<fieldset style="margin:10px 0 0"><legend>Lesson style</legend><div class="radios">${[['', 'Use the recommendation'], ['notes', 'PowerPoint notes'], ['sc', 'Student-centered activity']].map(([v, l]) => `<label class="rad-l"><input type="radio" name="calfmt" value="${v}" ${(L.fmt || '') === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></fieldset>` : ''}</div>`;
+      h += editHtml(L);
+      h += `<div class="card"><h4>Move lessons</h4><div class="btns"><button type="button" class="btn sm" data-a="fwd">Push forward a day</button><button type="button" class="btn sm" data-a="ins">Insert a new day here</button><button type="button" class="btn sm dg" data-a="del">Delete this lesson</button></div>
+        ${calAsk === 'del' ? `<div class="choice"><p>Delete “${esc(L.t)}”. What should happen to the lessons after it?</p><div class="btns"><button type="button" class="btn sm dg" data-a="del-back">Move everything back a day</button><button type="button" class="btn sm" data-a="del-keep">Leave this day open</button><button type="button" class="btn sm" data-a="cancel">Cancel</button></div></div>` : ''}
+        <p class="hint">Push forward moves this lesson and every lesson after it to the next ${C.track === 'R' ? 'red' : 'white'} day. Insert adds a blank day here and pushes the rest forward.</p></div>`;
+    } else if (mine) {
+      h += `<div class="card"><h4>Open class day</h4><p>Nothing is planned for this day yet.</p><div class="btns"><button type="button" class="btn sm primary" data-a="add">Add my own lesson</button><button type="button" class="btn sm" data-a="pull">Move later lessons back to fill it</button></div></div>`;
+    } else {
+      h += `<div class="card"><p>${day.c === 'X' ? 'There is no school this day.' : day.c === 'E' ? 'School is in session, but there is no red/white class.' : `Your class doesn’t meet on ${day.c === 'R' ? 'red' : 'white'} days.`} You can change the day type below; your lessons will shift to fit.</p></div>`;
+    }
+    h += `<div class="card"><h4>Day settings</h4><label class="f">Day type<select id="cdType">${Object.entries(TNAME).map(([k, v]) => `<option value="${k}" ${day.c === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="f">Event or reminder<input type="text" id="cdEv" maxlength="80" value="${esc(day.ev || '')}" placeholder="e.g. Early Release, Progress Reports"></label>
+      ${mine ? `<div class="btns"><button type="button" class="btn sm dg" data-a="snow">Cancel class (snow day)</button></div><p class="hint">Marks this day as no school and pushes this lesson and everything after it forward one class day.</p>` : ''}</div>`;
+    if (C.extra.length) h += extraHtml();
+    S1.innerHTML = h;
+  }
+  function editHtml(L) {
+    const uopts = `<option value="">No unit</option>` + CATS.map(c => `<option value="${c.id}" ${L.u === c.id ? 'selected' : ''}>${UNIT[c.id]}</option>`).join('');
+    const cat = L.u ? catById(L.u) : null, own = cat ? cat.subs.map(s => tpBtn(cat.id + '.' + s.id, L.s.includes(cat.id + '.' + s.id))).join('') : '<span class="hint">Choose a unit to pick topics.</span>';
+    const other = L.s.filter(t => topicOk(t) && (!cat || !t.startsWith(cat.id + '.')));
+    return `<details class="card" ${calAsk === 'edit' ? 'open' : ''}><summary style="cursor:pointer;font-weight:700">Edit this day</summary><div style="margin-top:10px">
+      <label class="f">Lesson<input type="text" id="ceT" maxlength="120" value="${esc(L.t)}"></label>
+      <div class="row2"><label class="f">Type<select id="ceK">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${L.k === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="f">Unit<select id="ceU">${uopts}</select></label></div>
+      <span class="lbl">Worksheet topics</span><div class="tps" id="ceTp">${own}${other.map(t => `<button type="button" class="tp x" data-tp="${t}" aria-pressed="true" title="From ${esc(UNIT[t.split('.')[0]])}">${esc(topicName(t))} ✕</button>`).join('')}</div>
+      <p class="hint">${['review', 'test', 'quiz'].includes(L.k) ? 'Leave topics empty on a review or test to use everything taught in the unit since the last test.' : 'These topics are used when you make a worksheet for this day.'}</p>
+      <label class="f" style="margin-top:10px">Notes<textarea id="ceN" maxlength="300">${esc(L.n || '')}</textarea></label></div></details>`;
+  }
+  function extraHtml() {
+    if (!C.extra.length) return '';
+    return `<div class="card"><h4>Didn’t fit (${C.extra.length})</h4><p>These lessons were pushed past the last class day. Delete or cancel a day earlier in the year to make room, and they will move back in.</p><ul class="xtra">${C.extra.map((L, i) => `<li><span>${esc(L.t)}</span><button type="button" class="ib" data-x="${i}" aria-label="Remove ${esc(L.t)}">✕</button></li>`).join('')}</ul></div>`;
+  }
+  function calMsg(t, err) { const n = $('calNote'); n.className = 'cnote' + (err ? ' err' : ''); n.textContent = t; }
+  function selectDay(d) { calSel = d; calAsk = null; renderGrid(); renderSide(); $('calBody').classList.add('showside'); $('calSide').scrollTop = 0; }
+  function afterChange(msg) { calSave(); renderGrid(); renderSide(); renderUnits(); if (msg) calMsg(msg); }
+
+  // ---------- make a worksheet or activity from a day ----------
+  function addSecs(secs, mode, L) {
+    if (mode === 'new') {
+      if (S.sections.length && !confirm('Replace the worksheet you are working on with this lesson’s worksheet?')) return false;
+      S.sections = []; S.title = L.t.replace(/\s+\d+$/, '').replace(/\s*\/\s*$/, '') || 'Practice'; S.subtitle = `${L.u ? UNIT[L.u] + ' · ' : ''}${dLong(calSel)}`;
+      $('title').value = S.title; $('subtitle').value = S.subtitle;
+    }
+    secs.forEach(s => S.sections.push({ id: 's' + Date.now().toString(36) + ri(0, 9999), ...s }));
+    sel = null; editing = null; seed++; cache.clear(); seqs.clear(); save(); renderPlan(); renderSheets(); return true;
+  }
+  function wsSecs(L, tops) {
+    const mixed = ['review', 'test', 'quiz'].includes(L.k) || tops.length > 4, list = tops.slice(0, 8);
+    const per = list.length === 1 ? 10 : mixed ? Math.max(2, Math.min(3, Math.round(14 / list.length))) : Math.max(3, Math.round(12 / list.length));
+    return list.map(t => { const [c, s] = t.split('.'), sub = subOf(catById(c), s); return { cat: c, sub: s, n: sub.word ? Math.min(per, 4) : per, fmt: 'fr', pts: '', o: { ...presetOpts(sub, 1), diff: 1 } }; });
+  }
+  function actSecs(L, tops, A) {
+    const c = L.u || (tops[0] || '').split('.')[0], cat = catById(c); if (!cat) return null;
+    if (A.kind === 'act') { const from = A.from && subOf(cat, A.from) ? A.from : tops.filter(t => t.startsWith(c + '.')).length === 1 ? tops[0].split('.')[1] : '*'; return [{ kind: 'act', cat: c, sub: 'act', n: ACTS[A.act].def, fmt: 'fr', o: { lv: 2, act: A.act, from, size: 'big', diff: 1 } }]; }
+    const Ld = LESSONS[A.les]; let tp = tops.filter(t => t.startsWith(c + '.')).map(t => t.split('.')[1]).filter(s => !subOf(cat, s).word && !subOf(cat, s).calc);
+    if (A.les === 'stations' && tp.length < Ld.tmin) { const cd = classDays(); for (let i = cd.indexOf(calSel) - 1; i >= 0 && tp.length < 4; i--) { const P = C.les[cd[i]]; if (P && P.u === c) P.s.forEach(t => { const s = t.split('.')[1]; if (t.startsWith(c + '.') && !tp.includes(s) && !subOf(cat, s)?.word && !subOf(cat, s)?.calc) tp.push(s); }); } }
+    const base = lesDefaults(cat, A.les); return [{ kind: 'les', cat: c, sub: 'les', n: Ld.cnt[3], fmt: 'fr', o: { lv: 2, ...base, topics: tp.length >= Ld.tmin ? tp.slice(0, Ld.tmax) : base.topics, len: Ld.len === 'days' ? 1 : PERIOD, diff: 1 } }];
+  }
+  function buildFrom(kind, mode) {
+    const L = C.les[calSel], tops = topicsOf(calSel);
+    const secs = kind === 'act' ? actSecs(L, tops, recFor(calSel).act) : wsSecs(L, tops);
+    if (!secs || !secs.length) { calMsg('Link at least one topic to this day first (Edit this day).', true); return; }
+    if (!addSecs(secs, mode, L)) return;
+    $('cal').close();
+    $('pnote').className = 'note'; $('pnote').textContent = `${mode === 'new' ? 'Made' : 'Added'} ${kind === 'act' ? 'the activity' : 'a worksheet'} for “${L.t}” (${dLong(calSel)}). Click a problem to change it, or open the calendar again for another day.`;
+  }
+
+  // ---------- events ----------
+  $('calOpen').onclick = () => { calMsg(''); renderCal(); $('cal').showModal(); if (calSel) { const b = $('calGrid').querySelector(`[data-d="${calSel}"]`); if (b) b.scrollIntoView({ block: 'center' }); } };
+  $('calClose').onclick = () => $('cal').close();
+  $('calTrack').onclick = e => { const b = e.target.closest('button'); if (!b) return; switchTrack(b.dataset.t); };
+  $('calGrid').addEventListener('click', e => { const s = e.target.closest('[data-start]'); if (s) { switchTrack(s.dataset.start); calMsg(`Your lessons are on ${s.dataset.start === 'R' ? 'red' : 'white'} days. Click any day to see or change it.`); return; } const b = e.target.closest('.cd'); if (b) selectDay(b.dataset.d); });
+  $('calUndoB').onclick = () => { if (!calUndo.length) return; C = JSON.parse(calUndo.pop()); $('calUndoB').disabled = !calUndo.length; calAsk = null; afterChange('Undone.'); };
+  $('calSide').addEventListener('click', e => {
+    const x = e.target.closest('[data-x]'); if (x) { snap(); C.extra.splice(+x.dataset.x, 1); afterChange(); return; }
+    const tpb = e.target.closest('[data-tp]'); if (tpb) { const L = C.les[calSel], t = tpb.dataset.tp; snap(); L.s = L.s.includes(t) ? L.s.filter(v => v !== t) : [...L.s, t]; calAsk = 'edit'; afterChange(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, d = calSel, L = d && C.les[d];
+    if (a === 'back') { $('calBody').classList.remove('showside'); return; }
+    if (a === 'reset') { if (!confirm('Restore the original calendar? Every change you made is replaced (you can still undo).')) return; snap(); C = seedFor(C.track); afterChange('Restored the calendar from your Word file.'); return; }
+    if (a === 'ws-new') return buildFrom('ws', 'new');
+    if (a === 'ws-add') return buildFrom('ws', 'add');
+    if (a === 'act') return buildFrom('act', S.sections.length ? 'add' : 'new');
+    if (a === 'del') { calAsk = 'del'; renderSide(); return; }
+    if (a === 'cancel') { calAsk = null; renderSide(); return; }
+    if (a === 'del-keep') { snap(); delete C.les[d]; calAsk = null; afterChange(`Deleted “${L.t}”. ${dLong(d)} is now open.`); return; }
+    if (a === 'del-back') { snap(); shiftBack(d); calAsk = null; afterChange(`Deleted “${L.t}” and moved every later lesson back one class day.`); return; }
+    if (a === 'fwd') { snap(); shiftFwd(d); afterChange(`Pushed “${L.t}” and everything after it forward one class day.${C.extra.length ? ' The last lesson didn’t fit; see “Didn’t fit.”' : ''}`); return; }
+    if (a === 'ins' || a === 'add') { snap(); const cd = classDays(), i = cd.indexOf(d); let u = ''; for (let j = i; j >= 0 && !u; j--) if (C.les[cd[j]]) u = C.les[cd[j]].u; if (a === 'ins') shiftFwd(d); C.les[d] = { t: 'My lesson', u, s: [], k: 'new', n: '' }; calAsk = 'edit'; afterChange(a === 'ins' ? 'Inserted a new day and pushed the rest forward. Name it below.' : 'Added a lesson. Name it and pick its topics below.'); const t = $('ceT'); if (t) { t.focus(); t.select(); } return; }
+    if (a === 'pull') { snap(); shiftBack(d); afterChange('Moved every later lesson back one class day.'); return; }
+    if (a === 'snow') { snap(); const t = L ? L.t : ''; shiftFwd(d); const day = dayOf(d); day.c = 'X'; day.ev = day.ev ? day.ev + ' · No school' : 'No school'; afterChange(t ? `Canceled class. “${t}” and everything after it moved forward one class day.` : 'Canceled class.'); return; }
+  });
+  let typing = false;
+  $('calSide').addEventListener('focusin', e => { if (e.target.matches('#ceT, #ceN, #cdEv')) typing = false; });
+  $('calSide').addEventListener('input', e => {
+    const t = e.target, L = C.les[calSel]; if (!t.matches('#ceT, #ceN, #cdEv')) return;
+    if (!typing) { snap(); typing = true; }
+    if (t.id === 'ceT') { L.t = t.value; const h = $('calSide').querySelector('#calLT'); if (h) h.textContent = t.value; }
+    if (t.id === 'ceN') { L.n = t.value; const h = $('calSide').querySelector('#calLN'); if (h) h.innerHTML = t.value ? `<b>Note:</b> ${esc(t.value)}` : ''; }
+    if (t.id === 'cdEv') dayOf(calSel).ev = t.value;
+    calSave(); renderGrid();
+  });
+  $('calSide').addEventListener('change', e => {
+    const t = e.target, d = calSel, L = C.les[d];
+    if (t.name === 'calfmt') { snap(); L.fmt = t.value || undefined; if (!L.fmt) delete L.fmt; afterChange(); return; }
+    if (t.id === 'ceT' && L && L.k === 'new') { const g = guessKind(t.value); if (g !== 'new') { L.k = g; $('ceK').value = g; calSave(); renderGrid(); } return; }
+    if (t.id === 'ceK') { snap(); L.k = t.value; calAsk = 'edit'; afterChange(); return; }
+    if (t.id === 'ceU') { snap(); L.u = t.value; calAsk = 'edit'; afterChange(); return; }
+    if (t.id === 'cdType') {
+      snap(); const day = dayOf(d), was = day.c === C.track, now = t.value === C.track, nm = L && L.t;
+      if (was && !now && L) shiftFwd(d);
+      day.c = t.value; afterChange(was && !now && nm ? `“${nm}” and everything after it moved forward one class day.` : now && !was ? 'This is now one of your class days. Add a lesson, or move later lessons back to fill it.' : '');
+    }
+  });
+  function guessKind(t) { return /\btest\b/i.test(t) ? 'test' : /\bquiz\b/i.test(t) ? 'quiz' : /^review\b|\breview \d+$/i.test(t.trim()) ? 'review' : /word prob|\bwp\b/i.test(t) ? 'wp' : /calculator|desmos/i.test(t) ? 'calc' : /project/i.test(t) ? 'project' : 'new'; }
+
+  // ---------- unit order follows the calendar ----------
+  function calOrder() {
+    const src = C.track ? C : (seedW = seedW || seedFor('W')), cd = src.days.filter(x => x.c === src.track).map(x => x.d), first = {}, last = {}, subIdx = {}, subDay = {}; let k = 0;
+    cd.forEach(d => { const L = src.les[d]; if (!L) return; if (L.u) { first[L.u] = first[L.u] || d; last[L.u] = d; } L.s.forEach(t => { const c = t.split('.')[0]; if (!(t in subIdx)) { subIdx[t] = k++; subDay[t] = d; } if (!first[c]) { first[c] = d; last[c] = d; } }); });
+    return { first, last, subIdx, subDay };
+  }
+
+  // ---------- export ----------
+  async function saveBlob(blob, name, btn) {
+    const dl = await dlP;
+    if (dl && typeof dl.save === 'function') {
+      try { await dl.save({ filename: name, data: blob }); calMsg(`Saved ${name}.`); }
+      catch (e) { const c = e && e.code; calMsg(c === 'declined' ? 'Download canceled.' : c === 'rate_limited' ? 'A save window is already open. Finish it, then try again.' : 'This view can’t save files. Open the worksheet maker on its own page and try again.', c !== 'declined'); }
+    } else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); calMsg(`Downloaded ${name}.`); }
+  }
+  const calTitle = () => `${S.course || 'Algebra 2A'} Calendar — ${C.track === 'R' ? 'Red' : 'White'} Days`;
+  const calFile = ext => calTitle().replace(/[\\/:*?"<>|—]+/g, '-').replace(/\s*-\s*/g, ' - ').trim() + ext;
+  function cellParts(x) {
+    const L = x.c === C.track ? C.les[x.d] : null, out = [];
+    if (L) { out.push(['t', L.t]); if (L.n) out.push(['n', L.n]); }
+    else if (x.c === C.track) out.push(['n', '']);
+    if (x.ev) out.push(['e', x.ev]);
+    return out;
+  }
+  async function calDocx() {
+    if (!window.JSZip) { calMsg('The Word tools are still loading. Try again in a moment.', true); return; }
+    const xe0 = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const run = (t, o = {}) => `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.c ? `<w:color w:val="${o.c}"/>` : ''}<w:sz w:val="${o.sz || 18}"/></w:rPr><w:t xml:space="preserve">${xe0(t)}</w:t></w:r>`;
+    const para = (inner, sp = 0, jc = '') => `<w:p><w:pPr><w:spacing w:before="0" w:after="${sp}" w:line="240" w:lineRule="auto"/>${jc ? `<w:jc w:val="${jc}"/>` : ''}</w:pPr>${inner}</w:p>`;
+    const FILL = { R: 'F6B8B5', W: 'FFFFFF', X: 'DCE7F5', E: 'FFF2CC' }, WL = 1300, DW = 2620;
+    const tc = (w, fill, body) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/></w:tcPr>${body}</w:tc>`;
+    let body = para(run(calTitle(), { b: true, sz: 32 }), 60) + para(run(`This class meets on ${C.track === 'R' ? 'red' : 'white'} days (${PERIOD}-minute periods). Red days are shaded red, no-school days blue, and days with no red/white yellow.`, { sz: 18, c: '4A5260' }), 160);
+    let sem = -1, rows = '';
+    const flush = () => { if (!rows) return; const hd = sem ? 'D9E2F3' : 'E2EFD9', hd0 = sem ? 'B4C6E7' : 'C5E0B3';
+      body += `<w:tbl><w:tblPr><w:tblW w:w="${WL + DW * 5}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('')}</w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${WL}"/>${'<w:gridCol w:w="' + DW + '"/>'.repeat(5)}</w:tblGrid>`
+        + `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${tc(WL, hd0, para(run(sem ? '2nd Semester' : '1st Semester', { b: true, sz: 20 })))}${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(n => tc(DW, hd, para(run(n, { b: true, sz: 20 }), 0, 'center'))).join('')}</w:tr>${rows}</w:tbl>`; rows = ''; };
+    weeks().forEach(w => {
+      const ds = w.cells.filter(Boolean), s = semOf(ds[0].d);
+      if (s !== sem) { flush(); if (sem !== -1) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; sem = s; }
+      rows += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${tc(WL, sem ? 'B4C6E7' : 'C5E0B3', para(run(`${md(ds[0].d)}-${md(ds[ds.length - 1].d)}`, { b: true, sz: 18 })))}${w.cells.map(x => {
+        if (!x) return tc(DW, 'FFFFFF', para(''));
+        const parts = cellParts(x); return tc(DW, FILL[x.c], para(run(md(x.d), { b: true, sz: 14, c: '4A5260' }), 20) + (parts.length ? parts.map(([k, t]) => para(t ? run(t, { b: k === 't', i: k !== 't', sz: k === 't' ? 18 : 16 }) : '', 20)).join('') : ''));
+      }).join('')}</w:tr>`;
+    });
+    flush();
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const zip = new window.JSZip();
+    zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file('word/document.xml', doc);
+    return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  function calPages() {
+    const host = $('calMeasure'); host.innerHTML = '';
+    const pages = []; let page = null, tb = null, sem = -1, n = 0;
+    const newPage = s => { page = document.createElement('div'); page.className = 'cpage'; page.innerHTML = `<h1>${esc(calTitle())}</h1><p class="pl">${s ? '2nd' : '1st'} semester · This class meets on ${C.track === 'R' ? 'red' : 'white'} days (${PERIOD}-minute periods). Red days are shaded red, no-school days blue, and days with no red/white yellow.</p><table><colgroup><col style="width:74px"><col><col><col><col><col></colgroup><thead><tr><th class="${s ? 's2' : ''}">Week</th><th class="${s ? 's2' : ''}">Monday</th><th class="${s ? 's2' : ''}">Tuesday</th><th class="${s ? 's2' : ''}">Wednesday</th><th class="${s ? 's2' : ''}">Thursday</th><th class="${s ? 's2' : ''}">Friday</th></tr></thead><tbody></tbody></table>`; host.appendChild(page); pages.push(page); tb = page.querySelector('tbody'); n = 0; };
+    weeks().forEach(w => {
+      const ds = w.cells.filter(Boolean), s = semOf(ds[0].d);
+      if (s !== sem) { sem = s; newPage(s); }
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="wl">${md(ds[0].d)}–${md(ds[ds.length - 1].d)}</td>${w.cells.map(x => x ? `<td class="${x.c === 'W' ? '' : x.c}"><span class="d">${md(x.d)}</span>${cellParts(x).map(([k, t]) => t ? `<span class="${k}">${esc(t)}</span>` : '').join('')}</td>` : '<td></td>').join('')}`;
+      tb.appendChild(tr); n++;
+      if (page.scrollHeight > 816 && n > 1) { tr.remove(); newPage(s); tb.appendChild(tr); n = 1; }
+    });
+    return pages;
+  }
+  $('calDocx').onclick = async () => {
+    if (busy) return; busy = true; const b = $('calDocx'); b.disabled = true; b.textContent = 'Building…';
+    try { const blob = await calDocx(); if (blob) await saveBlob(blob, calFile('.docx')); } catch (e) { console.error(e); calMsg('Something went wrong building the Word file. Try again.', true); }
+    finally { busy = false; b.disabled = false; b.textContent = 'Word document'; }
+  };
+  $('calPdf').onclick = async () => {
+    if (busy) return; if (!libsReady()) { calMsg('The PDF tools are still loading. Try again in a moment.', true); return; }
+    busy = true; const b = $('calPdf'); b.disabled = true;
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const pages = calPages(), pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'landscape', compress: true });
+      for (let i = 0; i < pages.length; i++) { b.textContent = `PDF ${i + 1}/${pages.length}…`; const cv = await window.html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false }); if (i) pdf.addPage('letter', 'landscape'); pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 792, 612); }
+      $('calMeasure').innerHTML = '';
+      await saveBlob(pdf.output('blob'), calFile('.pdf'));
+    } catch (e) { console.error(e); calMsg('Something went wrong building the PDF. Try again.', true); }
+    finally { busy = false; b.disabled = false; b.textContent = 'PDF'; }
+  };
+
   renderUnits(); renderPlan(); renderSheets();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderSheets());
 })();
