@@ -361,9 +361,9 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
 .cside textarea { min-height: 54px; resize: vertical; font: inherit; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.tp { border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .8rem; }
-.tp[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 700; }
-.tp.x { border-style: dashed; }
+.tps .tp { border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .8rem; }
+.tps .tp[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 700; }
+.tps .tp.x { border-style: dashed; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; margin: 0 0 12px; }
 .card h4 { margin: 0 0 6px; font-size: .95rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .card p { margin: 0 0 8px; font-size: .88rem; }
@@ -444,6 +444,35 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
   .cd .lt, .cd .ev { flex: 1 1 160px; }
   .cd.other .lt { display: none; }
 }
+
+/* ---------- UDL framing ---------- */
+.btn.udlb .uv { font-size: .78em; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--soft); margin-left: 4px; }
+.btn.udlb[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn.udlb[aria-pressed="true"] .uv { background: var(--panel); color: var(--ink); }
+.udl { border: 1.5px solid #2E7D4F; border-radius: 6px; margin: 8px 0 12px; font-family: var(--ui); font-size: .72em; line-height: 1.35; break-inside: avoid; }
+.udl .uh { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #E3F2E8; padding: 4px 8px; font-weight: 700; border-radius: 4px 4px 0 0; }
+.udl .ur { font-weight: 400; }
+.udl .ug { padding: 4px 8px; border-bottom: 1px solid #BFDCC9; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.udl .ug b { margin-right: 2px; }
+.udl .uc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.udl .uc > div { padding: 4px 8px 6px; }
+.udl .uc > div + div { border-left: 1px solid #BFDCC9; }
+.udl .up { display: block; color: #1F5C39; }
+.udl .up small { font-weight: 400; color: #4A5260; }
+.udl ul { margin: 2px 0 0; padding-left: 13px; }
+.udl li { margin: 1px 0; }
+.udlg { font-weight: 400; font-style: italic; color: #1F5C39; font-size: .92em; margin-top: 1px; }
+.udlt th { background: #E3F2E8; }
+.utag { display: inline-block; font-size: .68rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; vertical-align: 1px; white-space: nowrap; }
+.utag.ue { background: var(--okbg); color: var(--ok); }
+.utag.ur { background: var(--nbg); color: var(--blue); }
+.utag.ua { background: var(--abg); color: var(--red); }
+.udlc .urow { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+.udlc .urow > .utag { flex: none; min-width: 38px; text-align: center; margin-top: 2px; }
+.udlc .urow p { margin: 2px 0; font-size: .86rem; }
+.udlc .uoff { color: var(--muted); }
+.udlc .ugl { margin: 0 0 6px; padding-left: 18px; font-size: .86rem; }
+.actudl { display: block; font-size: .76rem; color: var(--muted); margin-top: 3px; }
 </style>
 </head>
 <body>
@@ -484,6 +513,7 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
     <div class="bar">
       <div class="tabs" role="tablist" aria-label="Preview" id="tabs"></div>
       <div class="go">
+        <button type="button" class="btn udlb" id="udl" aria-pressed="false" title="Frame each assignment and description with Universal Design for Learning: goals, engagement, representation, and action &amp; expression">UDL <span class="uv">Off</span></button>
         <button type="button" class="btn" id="clearAll" title="Remove everything from the worksheet">Start over</button>
         <button type="button" class="btn" id="fresh">New questions</button>
         <button type="button" class="btn" id="docx">Word document</button>
@@ -523,6 +553,7 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
         <button type="button" data-t="R" aria-pressed="false"><span class="dot r"></span>Red days</button>
         <button type="button" data-t="W" aria-pressed="false"><span class="dot w"></span>White days</button>
       </div>
+      <button type="button" class="btn udlb" id="calUdl" aria-pressed="false" title="Frame each assignment and description with Universal Design for Learning: goals, engagement, representation, and action &amp; expression">UDL <span class="uv">Off</span></button>
       <button type="button" class="btn" id="calUndoB" disabled>Undo</button>
       <button type="button" class="btn" id="calDocx">Word document</button>
       <button type="button" class="btn" id="calPdf">PDF</button>
@@ -3744,16 +3775,21 @@ function satMake(key, d) {
   function blocksFor(v, key, lesOnly) {
     const out = [{ html: header(v, key, lesOnly) }];
     if (S.box && !key) out.push({ html: '<div class="wbox">Show all work. Demonstrate your understanding of the material taught in class. Round and use units appropriately.</div>' });
+    const regTops = S.sections.filter(s => !s.kind).map(s => s.cat + '.' + s.sub);
+    if (UDL && regTops.length && !lesOnly) out.push({ html: key ? udlTeachHtml(UDL_ACT.ws) : udlHtml(udlFrame(regTops)) });
+    const udlIn = (bl, sec) => { if (!UDL || !bl.length) return bl; const k = sec.kind === 'act' ? sec.o.act : sec.o.les, built = UDL_ACT[k] || UDL_ACT.ws;
+      const tops = sec.kind === 'act' ? (sec.o.from && sec.o.from !== '*' ? [sec.cat + '.' + sec.o.from] : catById(sec.cat).subs.filter(x => !x.word && !x.calc).slice(0, 2).map(x => sec.cat + '.' + x.id)) : lesTopics(catById(sec.cat), sec.o).map(t => sec.cat + '.' + t);
+      bl.splice(1, 0, { html: key ? udlTeachHtml(built) : udlHtml(udlFrame(tops, built)) }); return bl; };
     let n = 1; const eds = effDirs();
     S.sections.forEach((sec, si) => {
       if (lesOnly && sec.kind !== 'les') return;
-      if (sec.kind === 'les') { out.push(...lesBlocks(sec, v, key)); return; }
-      if (sec.kind === 'act') { out.push(...actBlocks(sec, v, key)); return; }
+      if (sec.kind === 'les') { out.push(...udlIn(lesBlocks(sec, v, key), sec)); return; }
+      if (sec.kind === 'act') { out.push(...udlIn(actBlocks(sec, v, key), sec)); return; }
       const cat = catById(sec.cat), sub = subFor(cat, sec.sub), items = itemsFor(sec, v);
       const one = items.some(it => it.word) || items.some(it => it.mc && plain(it.choices.join('')).length > 80) || items.some(it => !it.mc && plain(it.q || '').length > 120);
       const cls = `rw ${one ? 'c1' : ''} ${sec.fmt === 'mc' ? 'mc' : ''} ${key ? 'key' : ''}`;
       const ed = eds[si];
-      if (ed.show) out.push({ html: `<div class="dir" data-dir="${ed.run.join(',')}"><span class="dt">${safe(ed.text)}</span>${key && sec.fmt === 'sat' ? `<div class="satnote">${esc(satNote(cat, sec.sub))}</div>` : ''}</div>`, keep: true });
+      if (ed.show) out.push({ html: `<div class="dir" data-dir="${ed.run.join(',')}"><span class="dt">${safe(ed.text)}</span>${UDL ? `<div class="udlg">Goal: ${miniHtml(udlTopic(sec.cat + '.' + sec.sub).goal)}</div>` : ''}${key && sec.fmt === 'sat' ? `<div class="satnote">${esc(satNote(cat, sec.sub))}</div>` : ''}</div>`, keep: true });
       else if (si === ed.head) out.push({ html: '<div class="dir-gap"></div>' });
       const per = one ? 1 : 2;
       for (let i = 0; i < items.length; i += per) out.push({ html: `<div class="${cls}">${items.slice(i, i + per).map((it, j) => itemHtml(it, n + i + j, key, `${si}:${v}:${i + j}`)).join('')}</div>` });
@@ -4113,9 +4149,11 @@ function satMake(key, d) {
       }
       let num = 1;
       const eds = effDirs();
+      if (UDL) body += key ? udlDocx(null, UDL_ACT.ws, true, TBL_W) : udlDocx(udlFrame(regular.map(s => s.cat + '.' + s.sub)), null, false, TBL_W);
       for (const sec of regular) {
         const cat = catById(sec.cat), sub = subFor(cat, sec.sub), items = itemsFor(sec, v), ed = eds[S.sections.indexOf(sec)];
         if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), '<w:keepNext/><w:spacing w:before="200" w:after="60"/>');
+        if (ed.show && UDL) body += wPara(wr('Goal: ', { b: true, i: true, sz: 20, c: '1F5C39' }) + wMini(udlTopic(sec.cat + '.' + sec.sub).goal, 'filled', { i: true, sz: 20, c: '1F5C39' }), { keep: true, after: 60 });
         else body += wP('', '<w:spacing w:before="0" w:after="60"/>');
         if (key && sec.fmt === 'sat' && ed.show) body += wP(wRun(satNote(cat, sec.sub), '<w:i/>'), '<w:keepNext/><w:spacing w:before="0" w:after="80"/>');
         const cols = chooseCols(items, !!sub.word), cw = Math.floor(TBL_W / cols), inner = cw - 2 * CELL_PAD;
@@ -4478,9 +4516,10 @@ function satMake(key, d) {
         ${tops.length ? `<p style="font-size:.84rem">${derived ? 'Covers everything since the last test: ' : 'Topics: '}${tops.map(t => esc(topicName(t))).join(' · ')}</p>` : '<p style="font-size:.84rem;color:var(--muted)">No worksheet topics are linked yet. Choose some under <b>Edit this day</b>.</p>'}
         <div class="btns"><button type="button" class="btn sm primary" data-a="ws-new" ${tops.length ? '' : 'disabled'}>Make worksheet</button><button type="button" class="btn sm" data-a="ws-add" ${tops.length && S.sections.length ? '' : 'disabled'}>Add to current worksheet</button></div></div>`;
       h += `<div class="card"><h4>Recommended: <span class="bd ${r.type}" style="font-size:.8rem;padding:2px 9px;border-radius:999px">${label}</span></h4>${r.er ? '<p class="warn">Early release: this period is shorter than 80 minutes. Trim the practice block and keep the exit ticket.</p>' : ''}<p>${esc(r.why)}</p>
-        <ol class="tl">${r.plan.map(([m, t, x]) => `<li><b class="m">${m} min</b><span><b>${esc(t)}</b>${esc(x)}</span></li>`).join('')}</ol><p class="tot">${r.plan.reduce((a, p) => a + p[0], 0)} minutes total</p>
+        <ol class="tl">${r.plan.map(([m, t, x]) => `<li><b class="m">${m} min</b><span><b>${esc(t)}${UDL ? udlBadge(t) : ''}</b>${esc(x)}</span></li>`).join('')}</ol><p class="tot">${r.plan.reduce((a, p) => a + p[0], 0)} minutes total</p>
         <div class="btns" style="margin-top:8px"><button type="button" class="btn sm ${r.type !== 'sc' ? 'primary' : ''}" data-tab="notes">Open the notes</button><button type="button" class="btn sm ${r.type === 'sc' ? 'primary' : ''}" data-tab="act">Choose an activity</button><button type="button" class="btn sm" data-tab="sub">Sub plan</button></div>
         ${r.auto !== 'as' ? `<fieldset style="margin:10px 0 0"><legend>Lesson style</legend><div class="radios">${[['', 'Use the recommendation'], ['notes', 'Guided notes'], ['sc', 'Student-centered activity']].map(([v, l]) => `<label class="rad-l"><input type="radio" name="calfmt" value="${v}" ${(L.fmt || '') === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></fieldset>` : ''}</div>`;
+      if (UDL) h += udlDayHtml(calSel, r);
       h += editHtml(L);
       h += `<div class="card"><h4>Move lessons</h4><div class="btns"><button type="button" class="btn sm" data-a="fwd">Push forward a day</button><button type="button" class="btn sm" data-a="own">Add my own day</button><button type="button" class="btn sm dg" data-a="del">Delete this lesson</button></div>
         ${calAsk === 'own' ? `<div class="choice"><p>Add your own day on ${esc(dLong(calSel))}. What should happen to “${esc(L.t)}”?</p><div class="btns"><button type="button" class="btn sm primary" data-a="ins">Move it and everything after it back a day</button><button type="button" class="btn sm dg" data-a="own-rep">Replace it with my day</button><button type="button" class="btn sm" data-a="cancel">Cancel</button></div></div>` : ''}
@@ -4804,7 +4843,7 @@ function satMake(key, d) {
     try { const used = new Set(), o = { ...presetOpts(sub, 2), diff: 2 }; for (let k = 0; k < 3; k++) { const it = genItem(cat, s, o, 'fr', used); if (it && it.q && !/<svg/.test(it.q + (it.fig || ''))) ex.push({ q: (k === 2 ? 'Challenge: ' : '') + htmlToMini(it.q), a: htmlToMini(it.a), lines: 5, grid: !!it.grid }); } } catch (e) {}
     return { title: sub.n, goals: [`I can ${sub.n.charAt(0).toLowerCase() + sub.n.slice(1)}.`], hook: '', notes: [], examples: ex, tryit: [], watch: sub.n, gen: true };
   }
-  const notesOf = t => NOTES[t] || genNotes(t);
+  const notesOf = t => ({ ...(NOTES[t] || genNotes(t)), _t: t });
   function unitNo(u) { const O = calOrder(), us = Object.keys(O.first).sort((a, b) => (O.first[a] < O.first[b] ? -1 : 1)); const i = us.indexOf(u); return i < 0 ? '' : i + 2; }
   function dayNo(d) { const L = C.les[d], m = L.t.match(/(\d+)\s*$/); if (m) return +m[1]; const cd = classDays(); let n = 0; for (const x of cd) { const P = C.les[x]; if (P && P.u === L.u) n++; if (x === d) break; } return n; }
   const dayHead = d => { const L = C.les[d]; return `Day ${dayNo(d)}: ${L.t.replace(/\s+\d+\s*$/, '').replace(/\s*\/\s*$/, '')}`; };
@@ -4909,6 +4948,7 @@ function satMake(key, d) {
   async function notesDoc(days, u, key, packet) {
     picId = 1; const keyRows = [];
     let body = wPara(wr(unitTitle(u), { sz: 44, f: 'Calibri Light' }), { jc: 'center', after: 200 }) + goalsTable(days);
+    if (UDL) { const F = udlFrame(days.flatMap(D => D.topics.map(N => N._t)).filter(Boolean), UDL_ACT.notes); F.goals = []; body += udlDocx(F, null, false, 10800); }
     body += notesBody(days, 'student', keyRows, !!packet);
     if (key) body += keyBody(keyRows);
     return docxBlob(body, /rIdGrid/.test(body));
@@ -4948,6 +4988,8 @@ function satMake(key, d) {
     P.mats.forEach(m => { b += wPara(wr('☐\t') + wr(m), { ind: 400, hang: 400, after: 40 }); });
     b += wSubHead('Schedule');
     let t = 0; b += wTable([1500, 2300, 7000], [[wPara(wr('Minutes', { b: true }), { after: 0 }), wPara(wr('Activity', { b: true }), { after: 0 }), wPara(wr('What to do', { b: true }), { after: 0 })], ...P.blocks.map(([m, a, w]) => { const r = [wPara(wr(`${t}–${t + m}`), { after: 0 }), wPara(wr(a, { b: true }), { after: 0 }), wPara(wr(w), { after: 0 })]; t += m; return r; })], { header: true, hfill: 'E2EFD9' });
+    if (UDL) { const k = L.k === 'test' || L.k === 'quiz' ? L.k : L.k === 'review' || L.k === 'project' ? L.k : 'notes', built = L.k === 'test' || L.k === 'quiz' || L.k === 'review' || L.k === 'project' ? UDL_ACT[k] : ['Students set their own pace through the completed notes and rate each goal 1–4.', 'A completed notes packet with every example worked out, plus a video search phrase.', 'Students show work any clear way, check “You Try” answers, then complete the assignment.'];
+      b += udlDocx(udlFrame(topicsOf(d), built), null, false, 10800); }
     b += wSubHead('Expectations');
     ['Phones stay away unless I have said otherwise.', 'Quiet partner talk is fine during the notes; the assignment is done on their own.', 'Early finishers: try the challenge examples in the notes, or work on other math.', 'Please leave a note with absent students, anyone who was especially helpful, and anything I should know.'].forEach(m => { b += wPara(wr('•\t') + wr(m), { ind: 400, hang: 400, after: 40 }); });
     if (C.sub && C.sub.gen) { b += wSubHead('Notes from me'); C.sub.gen.split(/\n+/).forEach(l => { if (l.trim()) b += wPara(wr(l.trim())); }); }
@@ -4975,15 +5017,16 @@ function satMake(key, d) {
   function actTabHtml(d, r) {
     const L = C.les[d], cur = L.act || (r.act ? `${r.act.kind}:${r.act.kind === 'act' ? r.act.act : r.act.les}` : 'les:stations'), rec = r.act ? `${r.act.kind}:${r.act.kind === 'act' ? r.act.act : r.act.les}` : '';
     return `<div class="card"><h4>Student-centered activity</h4><p>Pick an activity for this day. It is built from this day’s topics and printed from the worksheet (Print to PDF). Lesson-style activities come with an ${PERIOD}-minute teacher plan.</p>
-      <div class="radios">${ACT_CHOICES.map(a => { const k = a.join(':'); return `<label class="rad-l act-l"><input type="radio" name="calact" value="${k}" ${cur === k ? 'checked' : ''}><span><b>${esc(actName(a))}${k === rec ? ' <span class="bd sc" style="font-size:.68rem;padding:1px 6px;border-radius:999px">Recommended</span>' : ''}</b><small style="display:block;color:var(--muted)">${esc(actBlurb(a))}</small></span></label>`; }).join('')}</div>
+      <div class="radios">${ACT_CHOICES.map(a => { const k = a.join(':'); return `<label class="rad-l act-l"><input type="radio" name="calact" value="${k}" ${cur === k ? 'checked' : ''}><span><b>${esc(actName(a))}${k === rec ? ' <span class="bd sc" style="font-size:.68rem;padding:1px 6px;border-radius:999px">Recommended</span>' : ''}</b><small style="display:block;color:var(--muted)">${esc(actBlurb(a))}</small>${UDL && UDL_ACT[a[1]] ? `<span class="actudl"><span class="utag ue">E</span> ${esc(UDL_ACT[a[1]][0])} <span class="utag ur">R</span> ${esc(UDL_ACT[a[1]][1])} <span class="utag ua">A&amp;E</span> ${esc(UDL_ACT[a[1]][2])}</span>` : ''}</span></label>`; }).join('')}</div>
       <div class="btns" style="margin-top:10px"><button type="button" class="btn sm primary" data-a="act-build">Build this activity</button></div></div>`;
   }
   function subTabHtml(d) {
     const P = subPlan(d), L = P.L; let t = 0;
     return `<div class="card"><h4>Sub plan for ${esc(dLong(d))}</h4><p>${L.k === 'test' || L.k === 'quiz' ? `Students take the ${KINDS[L.k].toLowerCase()} with the sub.` : 'Students learn the lesson on their own from a completed notes packet (blanks filled in and every example worked out), then complete an assignment.'}</p>
-      <ol class="tl">${P.blocks.map(([m, a, w]) => { const r = `<li><b class="m">${t}–${t + m}</b><span><b>${esc(a)}</b>${esc(w)}</span></li>`; t += m; return r; }).join('')}</ol>
+      <ol class="tl">${P.blocks.map(([m, a, w]) => { const r = `<li><b class="m">${t}–${t + m}</b><span><b>${esc(a)}${UDL ? udlBadge(a) : ''}</b>${esc(w)}</span></li>`; t += m; return r; }).join('')}</ol>
       <p style="margin-top:8px"><b>Materials:</b> ${P.mats.map(esc).join('; ')}</p>
       <div class="btns"><button type="button" class="btn sm primary" data-a="sub-doc">Download sub plan (Word)</button><button type="button" class="btn sm" data-a="sub-ws" ${topicsOf(d).length ? '' : 'disabled'}>Make the assignment</button></div>
+      ${UDL ? `<p class="hint">UDL is on: the Word file adds a student UDL frame (goals, a 1–4 self-rating, and engagement, representation, and action &amp; expression supports) for the sub to hand out with the assignment.</p>` : ''}
       <p class="hint">The Word file has the plan on page 1 and the completed notes after it. “Make the assignment” builds the worksheet; print it with Print to PDF or Word document.</p></div>
       <div class="card"><h4>Details for the sub</h4>
       <label class="f">Where to find materials (every sub plan)<input type="text" id="sbWhere" maxlength="120" value="${esc((C.sub && C.sub.where) || '')}" placeholder="e.g. Blue sub folder on my desk"></label>
@@ -4996,6 +5039,111 @@ function satMake(key, d) {
     catch (e) { console.error(e); calMsg(e && e.message === 'nozip' ? 'The Word tools are still loading. Try again in a moment.' : 'Something went wrong building the Word file. Try again.', true); }
     finally { busy = false; btn.disabled = false; btn.textContent = label; }
   }
+
+
+  // ---------- UDL (Universal Design for Learning) framing ----------
+  const UDL_LS = 'ws-udl';
+  let UDL = (() => { try { return localStorage.getItem(UDL_LS) === '1'; } catch (e) { return false; } })();
+  const UDL_P = [['e', 'Engagement', 'the why'], ['r', 'Representation', 'the what'], ['a', 'Action & Expression', 'the how']];
+  // Built-in UDL supports for each activity and lesson type: [engagement, representation, action & expression]
+  const UDL_ACT = {
+    scav: ['Students move around the room and choose any card to start.', 'Each answer leads to the next card, so students see right away whether they are on track.', 'Partners solve together and record work on the recording sheet in any form.'],
+    match: ['Partners decide together and defend each match.', 'Problems and answers are on cards students can move, group, and compare.', 'Students explain each match out loud before recording it.'],
+    riddle: ['Solving reveals the riddle answer, a built-in reason to keep going.', 'An answer bank shows students whether their answer is possible.', 'If an answer isn’t in the bank, students recheck or try another method.'],
+    mistake: ['Students act as the teacher and judge someone else’s work.', 'Completed work is shown step by step to study.', 'Students circle the error, explain it in words, and write a corrected solution.'],
+    bingo: ['A game where every card is different, so everyone plays every round.', 'Problems are projected one at a time; students can ask to see one again.', 'Students solve on scrap paper or whiteboards, then mark their card.'],
+    partner: ['Partners take turns as solver and coach.', 'Columns A and B have different problems with the same answer, so partners can compare.', 'Solvers talk through their steps; coaches ask “How do you know?”'],
+    pbl: ['A real driving question, team roles, and a product teams design themselves.', 'Directions, a timeline, a rubric, and skill builders present the math several ways.', 'Teams choose how to present (poster, slides, video, or talk), scored with the rubric.'],
+    inquiry: ['Students start with a question and their own prediction.', 'Students explore tables, patterns, and graphs before the rule is named.', 'Students explain the pattern in their own words, then practice.'],
+    jigsaw: ['Each student is an expert their home group depends on.', 'Each expert topic has a worked example to learn from.', 'Experts teach their topic to their home group in their own way.'],
+    stations: ['Short rotations with a new topic at every stop keep energy up.', 'A key-idea card at each station shows the rule and an example.', 'Groups record work on the recording sheet and check with each other.'],
+    choice: ['Students choose which three squares to complete.', 'Practice squares and creative squares show the math in different ways.', 'Students show what they know by solving, explaining, drawing, or creating.'],
+    multi: ['A different activity each day, with roles and choices.', 'The same ideas are discovered, taught by peers, practiced, and applied.', 'Students show learning through discussion, teaching, practice, creating, and a mini-project.'],
+    ws: ['A real-world hook, choice of where to start, and a 1–4 self-rating on each goal.', 'The key idea is printed on the page, with a pointer to the guided notes and a video.', 'Any clear method counts (steps, table, graph, words), plus a self-check list.'],
+    notes: ['The notes open with a real-world hook, and the goals are posted as “I can” statements.', 'Guided notes with blanks, worked examples, and a key idea (Notes tab); a video search phrase for review.', 'Whiteboard and partner tries, then an exit ticket; students can explain in words, numbers, or a sketch.'],
+    test: ['Students rate their confidence on each goal before they start and set a target.', 'Directions are read aloud on request; a reference sheet is allowed if your policy allows it.', 'Students choose the order they work in; extended time and calculators as allowed.'],
+    quiz: ['Students rate their confidence on each goal, then see the follow-up right away.', 'A warm-up like the quiz reminds students what each question type looks like.', 'Students choose the order they work in; extended time and calculators as allowed.'],
+    review: ['Students rate each topic 1–4 and choose what to focus on.', 'Cards, the answer key, and their notes show each topic again.', 'Students move, work in pairs, and self-check before the assessment.'],
+    wp: ['Teams with roles tackle real situations together.', 'You model one problem by thinking aloud: annotate, define variables, write the model.', 'Teams present their solutions in a gallery walk or share-out.'],
+    calc: ['Students press the buttons themselves instead of watching.', 'Keystrokes are projected step by step while students mirror them.', 'Partners record the keystrokes they used and compare answers.'],
+    project: ['Teams set their own goal for the day against the rubric.', 'The rubric and checkpoints show what quality looks like.', 'Teams give peer feedback (one glow, one grow) and reflect on progress.'],
+  };
+  // What a teacher can add on top, for any assignment
+  const UDL_OFFER = [
+    'Post the goals and the real-world hook. Let students choose a partner or to work alone, and use the 1–4 self-ratings to decide who you check in with first.',
+    'Read directions aloud, post the key idea and one worked example, and give access to the guided notes, a vocabulary list, and the video.',
+    'Accept any clear method (steps, a table, a graph, a sketch, or a verbal explanation). Allow calculators or Desmos, whiteboards, and extended time. Students can do fewer problems as long as they include the hardest ones.',
+  ];
+  const firstSent = s => { const m = String(s || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(s || '')).trim(); };
+  function udlTopic(t) {
+    const [c, s] = String(t).split('.'), cat = catById(c), sub = cat && subOf(cat, s); if (!sub) return null;
+    const N = NOTES[t], K = keyIdea(cat, s);
+    return { name: sub.n, goal: (N && N.goals && N.goals[0]) || `I can ${K[0]}.`, hook: (N && N.hook) || '', key: K[1], watch: (N && N.watch) || sub.n };
+  }
+  // A student-facing frame for a list of topics ('cat.sub'); built = what this assignment already does for each principle
+  function udlFrame(tops, built) {
+    const T = [...new Set(tops)].map(udlTopic).filter(Boolean), hook = (T.find(x => x.hook) || {}).hook;
+    return {
+      goals: T.slice(0, 4).map(x => x.goal),
+      e: [['Why it matters', hook ? firstSent(hook) : 'These skills are used to model money, science, sports, and design.'], ...(built ? [['Built in', built[0]]] : [['Your choice', 'Start with a problem you feel sure about, then stretch to harder ones.']]), ['Check in', 'Rate each goal 1–4 before you start and again when you finish.']],
+      r: [...T.slice(0, 2).map(x => [T.length > 1 ? `Key idea: ${x.name}` : 'Key idea', x.key]), ...(built ? [['How it’s shown', built[1]]] : []), ['Need a reminder?', `Use your guided notes${T[0] ? ` or search for a video on “${T[0].watch}”` : ''}.`]],
+      a: [...(built ? [['How you’ll work', built[2]]] : []), ['Show it your way', 'Steps, a table, a graph, a sketch, or words all count.'], ['Before you turn it in', '☐ Work shown  ☐ Answer checked  ☐ Labels and units']],
+    };
+  }
+  function udlHtml(F) {
+    const col = ([k, nm, sub]) => `<div class="u${k}"><b class="up">${nm} <small>(${sub})</small></b><ul>${F[k].filter(x => x[1]).map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('')}</ul></div>`;
+    return `<div class="udl"><div class="uh"><span>UDL learning frame</span><span class="ur">Rate yourself (1 = not yet, 4 = I could teach it): before ① ② ③ ④ &nbsp;after ① ② ③ ④</span></div>${F.goals.length ? `<div class="ug"><b>Goals</b>${F.goals.map(g => `<span>☐ ${miniHtml(g)}</span>`).join('')}</div>` : ''}<div class="uc">${UDL_P.map(col).join('')}</div></div>`;
+  }
+  function udlTeachHtml(built) {
+    return `<div class="tsec udlt"><h4>UDL connections</h4><table class="tt"><tr><th>Principle</th><th>Built into this assignment</th><th>Options you can offer</th></tr>${UDL_P.map(([k, nm, sub], i) => `<tr><td class="ph"><b>${nm}</b><br><small>${sub}</small></td><td>${esc(built[i])}</td><td>${esc(UDL_OFFER[i])}</td></tr>`).join('')}</table></div>`;
+  }
+  // Word versions
+  function udlDocx(F, built, teacher, W = 10512) {
+    if (teacher) {
+      const c1 = 1900, c2 = Math.round((W - c1) / 2);
+      return wPara(wr('UDL connections', { b: true, sz: 24 }), { before: 160, after: 60, keep: true })
+        + wTable([c1, c2, W - c1 - c2], [['Principle', 'Built into this assignment', 'Options you can offer'].map(t => wPara(wr(t, { b: true, sz: 20 }), { after: 0 })),
+          ...UDL_P.map(([k, nm, sub], i) => [wPara(wr(nm, { b: true, sz: 20 }), { after: 0 }) + wPara(wr(sub, { i: true, sz: 18 }), { after: 0 }), wPara(wr(built[i], { sz: 20 }), { after: 0 }), wPara(wr(UDL_OFFER[i], { sz: 20 }), { after: 0 })])], { header: true, hfill: 'E3F2E8' });
+    }
+    let x = wPara(wr('UDL learning frame', { b: true, sz: 24 }), { before: 120, after: 40, keep: true, shd: 'E3F2E8' });
+    if (F.goals.length) x += wPara(wr('Goals:  ', { b: true, sz: 20 }) + F.goals.map(g => wr('☐ ', { sz: 20 }) + wMini(g, 'filled', { sz: 20 }) + wr('    ', { sz: 20 })).join(''), { after: 40, keep: true });
+    x += wPara(wr('Rate yourself on each goal (1 = not yet, 4 = I could teach it).   Before:  1   2   3   4        After:  1   2   3   4', { i: true, sz: 19 }), { after: 60, keep: true });
+    const cw = Math.floor(W / 3);
+    x += wTable([cw, cw, W - 2 * cw], [UDL_P.map(([k, nm, sub]) => wPara(wr(nm, { b: true, sz: 20 }) + wr(`  (${sub})`, { i: true, sz: 18 }), { after: 0 })),
+      UDL_P.map(([k]) => F[k].filter(p => p[1]).map(([h, t]) => wPara(wr('• ', { sz: 19 }) + wr(h + ': ', { b: true, sz: 19 }) + wr(t, { sz: 19 }), { ind: 200, hang: 200, after: 40 })).join(''))], { header: true, hfill: 'E3F2E8' });
+    return x;
+  }
+  // Which built-in supports describe a calendar day
+  function udlDayKey(d, r) {
+    const L = C.les[d], chosen = L.act || '';
+    if (L.k === 'test' || L.k === 'quiz') return L.k;
+    if (r.type === 'notes') return 'notes';
+    if (chosen) return chosen.split(':')[1];
+    if (r.act) return r.act.kind === 'act' ? r.act.act : r.act.les;
+    return UDL_ACT[L.k] ? L.k : 'stations';
+  }
+  const udlTag = t => /settle|launch|self-rating|check-in|set .*goal|early finish/i.test(t) ? 'e'
+    : /warm|notes|model|demo|we do|read|follow-along|reteach|key idea/i.test(t) ? 'r'
+    : /debrief|wrap|reflect|share|feedback|self-check|check and plan|gallery/i.test(t) ? 'e' : 'a';
+  const UDL_SHORT = { e: 'Engagement', r: 'Representation', a: 'Action & Expression' };
+  const udlBadge = t => { const k = udlTag(t); return ` <span class="utag u${k}" title="UDL: ${UDL_SHORT[k]}">${k === 'a' ? 'A&amp;E' : k.toUpperCase()}</span>`; };
+  function udlDayHtml(d, r) {
+    const tops = topicsOf(d), built = UDL_ACT[udlDayKey(d, r)], F = udlFrame(tops, built);
+    return `<div class="card udlc"><h4>UDL lesson frame</h4>${F.goals.length ? `<p class="hint" style="margin:0 0 4px">Goals students check off and rate 1–4:</p><ul class="ugl">${F.goals.map(g => `<li>${miniHtml(g)}</li>`).join('')}</ul>` : ''}
+      ${UDL_P.map(([k, nm, sub], i) => `<div class="urow"><span class="utag u${k}">${k === 'a' ? 'A&amp;E' : k.toUpperCase()}</span><div><b>${nm}</b> <small>(${sub})</small><p>${esc(built[i])}${k === 'e' && F.e[0][1] && tops.length ? ` <i>Hook: ${esc(F.e[0][1])}</i>` : ''}</p><p class="uoff"><b>You can also offer:</b> ${esc(UDL_OFFER[i])}</p></div></div>`).join('')}
+      <p class="hint">Each step in the plan above is tagged E, R, or A&amp;E. Worksheets and activities made from this day include a UDL frame for students and UDL connections in the answer key.</p></div>`;
+  }
+  function setUdl(on) {
+    UDL = on; try { localStorage.setItem(UDL_LS, on ? '1' : '0'); } catch (e) {}
+    ['udl', 'calUdl'].forEach(id => { const b = $(id); if (b) { b.setAttribute('aria-pressed', String(on)); b.querySelector('.uv').textContent = on ? 'On' : 'Off'; } });
+  }
+  function toggleUdl() {
+    setUdl(!UDL); renderSheets();
+    if ($('cal').open && C.track) renderSide();
+    const t = UDL ? 'UDL framing is on. Each assignment shows goals, a 1–4 self-rating, and supports for engagement, representation, and action & expression; answer keys and lesson plans list UDL connections.' : 'UDL framing is off.';
+    $('pnote').className = 'note'; $('pnote').textContent = t; if ($('cal').open) calMsg(t);
+  }
+  $('udl').onclick = toggleUdl; $('calUdl').onclick = toggleUdl; setUdl(UDL);
 
   renderUnits(); renderPlan(); renderSheets();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderSheets());
