@@ -4687,6 +4687,222 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
   ] };
 })();
+(() => {
+  // ---------- private helpers ----------
+  const I = V('i');
+  const P = z => `(${z.h()})`;
+  const sq = s => `${s}<sup>2</sup>`;
+  const x2 = sq(X);
+  const iT = k => tsum([[k, I]]); // k·i
+  const lst = (vs) => vs.slice().sort((u, v) => u.v - v.v).map(z => z.h()).join(', ');
+  const dnum = x => { const s = String(Math.round(x * 1e6) / 1e6); return s.replace('-', M); };
+  const tie = v => Math.abs(v * 10 - Math.floor(v * 10) - 0.5) < 1e-6; // exact .x5 — ambiguous rounding
+  const d1 = v => (Math.abs(v - Math.round(v)) < 1e-9 ? sn(Math.round(v)) : dc(v));
+  const WITHSQ = [8, 12, 18, 20, 24, 27, 28, 32, 40, 44, 45, 48, 50, 52, 54, 63, 75];
+  // random factorable (p x + q)(r x + s) with integer coefs, content 1, distinct roots
+  function facPair(pOpts, rOpts, qr, needNeg) {
+    for (let t = 0; t < 500; t++) {
+      const p = pick(pOpts), r = pick(rOpts), q0 = rnz(-qr, qr), s = rnz(-qr, qr);
+      if (gcd(p, q0) !== 1 || gcd(r, s) !== 1) continue;
+      const A = p * r, B = p * s + q0 * r, Cc = q0 * s;
+      if (B === 0 || gcd(gcd(A, B), Cc) !== 1) continue;
+      if (needNeg && Cc > 0) continue;
+      const r1 = new Q(-q0, p), r2 = new Q(-s, r); if (r1.eq(r2)) continue;
+      return { p, q: q0, r, s, A, B, C: Cc, roots: [r1, r2] };
+    }
+  }
+  const ineqAns = (r1, r2, op) => { const inc = op === '≤' || op === '≥', between = op === '<' || op === '≤';
+    return between ? ivl(r1, inc, r2, inc) : `${ivl(null, 0, r1, inc)} ∪ ${ivl(r2, inc, null, 0)}`; };
+  const ineqGraph = (r1, r2, op) => { const inc = op === '≤' || op === '≥', between = op === '<' || op === '≤';
+    return `${inc ? 'closed' : 'open'} dots at ${sn(r1)} and ${sn(r2)}, shaded ${between ? 'between them' : 'outward (left of ' + sn(r1) + ' and right of ' + sn(r2) + ')'}`; };
+
+  // ===================== Unit 3 Quiz 1 =====================
+  EXAMS['solveq.quiz5'] = { title: 'Unit 3: Solving Quadratics Quiz 1', unit: 'solveq', kind: 'quiz', day: 5, secs: [
+    { dir: '<b>NO CALCULATOR</b><br><b>Factor each expression completely. (4 pts each)</b>', tp: 'solveq.factor', items: [
+      { q: `10${x2} + 13${X} ${M} 3`, a: `(5${X} ${M} 1)(2${X} + 3)`,
+        g: () => { const f = facPair([2, 3, 5, 6], [1, 2, 3, 4, 5], 7); if (f.A < 4) return EXAMS['solveq.quiz5'].secs[0].items[0].g();
+          return { q: poly([f.A, f.B, f.C]), a: `(${poly([f.p, f.q])})(${poly([f.r, f.s])})` }; } },
+      { q: `${sup(X, 3)} ${M} 36${X}`, a: `${X}(${X} + 6)(${X} ${M} 6)`,
+        g: () => { const m = ri(2, 12); return { q: `${sup(X, 3)} ${M} ${m * m}${X}`, a: `${X}(${X} + ${m})(${X} ${M} ${m})` }; } },
+      { q: `2${x2} ${M} 20${X} + 50`, a: `2(${X} ${M} 5)<sup>2</sup>`,
+        g: () => { const a = ri(2, 5), r = rnz(-7, 7); return { q: poly([a, -2 * a * r, a * r * r]), a: `${a}(${shiftIn(r)})<sup>2</sup>` }; } },
+      { q: `${sup(X, 4)} ${M} 16`, a: `(${x2} + 4)(${X} + 2)(${X} ${M} 2)`,
+        g: () => { let k, m; do { k = pick([1, 1, 2, 3]); m = ri(1, 3); } while (gcd(k, m) !== 1 || (k === 1 && m === 1 && R() < 0.7));
+          const kx = k === 1 ? X : `${k}${X}`;
+          return { q: `${k ** 4 === 1 ? '' : k ** 4}${sup(X, 4)} ${M} ${m ** 4}`, a: `(${k * k === 1 ? '' : k * k}${x2} + ${m * m})(${kx} + ${m})(${kx} ${M} ${m})` }; } },
+    ] },
+    { dir: '<b>Solve each equation by factoring. (5 pts each)</b>', tp: 'solveq.factor', items: [
+      { q: `5${x2} ${M} 20${X} = ${x2} + 3${X} + 6`, a: `4${x2} ${M} 23${X} ${M} 6 = 0 → (4${X} + 1)(${X} ${M} 6) = 0 → ${X} = ${fr(-1, 4)}, 6`,
+        g: () => { for (let t = 0; t < 500; t++) { const f = facPair([2, 3, 4, 5, 6], [1], 7); if (!f) continue; const k = ri(1, 4), j = rnz(-6, 6);
+          if (f.B + j === 0) continue;
+          return { q: `${poly([f.A + k, f.B + j, 0])} = ${poly([k, j, -f.C])}`, a: `${poly([f.A, f.B, f.C])} = 0 → (${poly([f.p, f.q])})(${poly([f.r, f.s])}) = 0 → ${X} = ${lst(f.roots)}` }; } } },
+      { q: `15 ${M} 4${V('m')} = 4${sq(V('m'))}`, a: `4${sq(V('m'))} + 4${V('m')} ${M} 15 = 0 → (2${V('m')} + 5)(2${V('m')} ${M} 3) = 0 → ${V('m')} = ${fr(-5, 2)}, ${fr(3, 2)}`,
+        g: () => { const f = facPair([1, 2, 3], [2, 3, 4], 7, true); if (!f || f.A < 2) return EXAMS['solveq.quiz5'].secs[1].items[1].g();
+          return { q: `${polyRev([-f.B, -f.C], 'm')} = ${poly([f.A, 0, 0], 'm')}`, a: `${poly([f.A, f.B, f.C], 'm')} = 0 → (${poly([f.p, f.q], 'm')})(${poly([f.r, f.s], 'm')}) = 0 → ${V('m')} = ${lst(f.roots)}` }; } },
+    ] },
+    { dir: '<b>Solve each equation by square rooting. (5 pts each)</b>', tp: 'solveq.sqrt', items: [
+      { q: `${M}3${x2} ${M} 12 = ${M}72`, a: `${x2} = 20 → ${X} = ±2${rad(5)}`,
+        g: () => { const a = ri(2, 5), m = pick(WITHSQ), c = ri(2, 20), [o, i] = sroot(m);
+          return { q: `${M}${a}${x2} ${M} ${c} = ${M}${a * m + c}`, a: `${x2} = ${m} → ${X} = ±${radT(o, i)}` }; } },
+      { q: `10 ${M} 4(${X} ${M} 2)<sup>2</sup> = 90`, a: `(${X} ${M} 2)<sup>2</sup> = ${M}20 → ${X} = 2 ± 2${I}${rad(5)}`,
+        g: () => { const a = ri(2, 5), m = pick(WITHSQ.filter(v => v <= 50)), c = ri(2, 20), h = rnz(-6, 6), [o, i] = sroot(m);
+          return { q: `${c} ${M} ${a}(${shiftIn(h)})<sup>2</sup> = ${c + a * m}`, a: `(${shiftIn(h)})<sup>2</sup> = ${M}${m} → ${X} = ${pmRad(h, o, i, 1, true)}` }; } },
+    ] },
+    { dir: '<b>Simplify each expression completely. (4 pts each)</b>', tp: 'solveq.complex', items: [
+      { q: rad(`${M}28`), a: `2${I}${rad(7)}`,
+        g: () => { const k = ri(2, 6), m = pick([2, 3, 5, 6, 7, 10, 11]); return { q: rad(`${M}${k * k * m}`), a: `${k}${I}${rad(m)}` }; } },
+      { q: `7${rad(`${M}4`)} · ${rad(10)}`, a: `14${I}${rad(10)}`,
+        g: () => { const c = ri(2, 9), k = ri(2, 5), m = pick([2, 3, 5, 6, 7, 10, 11, 13, 14, 15]); return { q: `${c}${rad(`${M}${k * k}`)} · ${rad(m)}`, a: `${c * k}${I}${rad(m)}` }; } },
+      { q: F(rad(`${M}12`), rad(18)), a: `${F(`2${I}${rad(3)}`, `3${rad(2)}`)} = ${F(`${I}${rad(6)}`, 3)}`,
+        g: () => { for (let t = 0; t < 200; t++) { const [p, r] = shuffle([2, 3, 5, 7]).slice(0, 2), s = ri(1, 3), tt = ri(1, 3); if (s === 1 && tt === 1) continue; if (s * s * p > 60 || tt * tt * r > 60) continue;
+          const den = tt * r, g = gcd(s, den), c = s / g, d = den / g, num = `${c === 1 ? '' : c}${I}${rad(p * r)}`;
+          return { q: F(rad(`${M}${s * s * p}`), rad(tt * tt * r)), a: d === 1 ? num : F(num, d) }; } } },
+      { q: `(2 + 3${I}) + (${M}4 + 7${I})`, a: `${M}2 + 10${I}`,
+        g: () => { const u = cx(rnz(-9, 9), rnz(-9, 9)), v = cx(rnz(-9, 9), rnz(-9, 9)); return { q: `${P(u)} + ${P(v)}`, a: u.add(v).h() }; } },
+      { q: `(2 ${M} 6${I}) ${M} (${M}10 + 4${I})`, a: `12 ${M} 10${I}`,
+        g: () => { const u = cx(rnz(-9, 9), rnz(-9, 9)), v = cx(rnz(-12, 12), rnz(-9, 9)); return { q: `${P(u)} ${M} ${P(v)}`, a: u.sub(v).h() }; } },
+      { q: `2${I}(${M}4 ${M} 6${I})`, a: `12 ${M} 8${I}`,
+        g: () => { const k = rnz(-6, 6), u = cx(rnz(-9, 9), rnz(-9, 9)); if (Math.abs(k) === 1) return { q: `3${I}${P(u)}`, a: cx(0, 3).mul(u).h() }; return { q: `${iT(k)}${P(u)}`, a: cx(0, k).mul(u).h() }; } },
+      { q: `(${M}3 + 2${I})(8 ${M} ${I})`, a: `${M}22 + 19${I}`,
+        g: () => { const u = cx(rnz(-9, 9), rnz(-9, 9)), v = cx(rnz(-9, 9), rnz(-9, 9)); return { q: `${P(u)}${P(v)}`, a: u.mul(v).h() }; } },
+      { q: F(`2 ${M} 5${I}`, `3${I}`), a: `${F(`${M}15 ${M} 6${I}`, 9)} = ${cx(new Q(-5, 3), new Q(-2, 3)).h()}`,
+        g: () => { const u = cx(rnz(-9, 9), rnz(-9, 9)), k = rnz(-5, 5); if (Math.abs(k) === 1) return EXAMS['solveq.quiz5'].secs[3].items[7].g(); return { q: F(u.h(), iT(k)), a: u.div(cx(0, k)).h() }; } },
+      { q: F(`1 + 3${I}`, `2 + 5${I}`), a: `${F(`17 + ${I}`, 29)} = ${cx(new Q(17, 29), new Q(1, 29)).h()}`,
+        g: () => { const u = cx(rnz(-6, 6), rnz(-6, 6)), v = cx(rnz(-6, 6), rnz(-6, 6)); return { q: F(u.h(), v.h()), a: u.div(v).h() }; } },
+      { q: `|${M}3 + 6${I}|`, a: `${rad(45)} = 3${rad(5)}`,
+        g: () => { const a = rnz(-9, 9), b = rnz(-9, 9), N = a * a + b * b, [o, i] = sroot(N); return { q: `|${cx(a, b).h()}|`, a: o === 1 || i === 1 ? radT(o, i) : `${rad(N)} = ${radT(o, i)}` }; } },
+      { q: `${I}<sup>62</sup>`, a: `${M}1`,
+        g: () => { const n = 2 * ri(10, 49); return { q: `${I}<sup>${n}</sup>`, a: ipow(n).h() }; } },
+      { q: `${I}<sup>47</sup>`, a: `${M}${I}`,
+        g: () => { const n = 2 * ri(10, 49) + 1; return { q: `${I}<sup>${n}</sup>`, a: ipow(n).h() }; } },
+    ] },
+  ] };
+
+  // ===================== Unit 3 Test =====================
+  const T10 = () => EXAMS['solveq.test10'];
+  EXAMS['solveq.test10'] = { title: 'Unit 3: Solving Quadratics Test', unit: 'solveq', kind: 'test', day: 10, secs: [
+    { dir: '<b>Solve by the given method. Leave your answers in <u>simplified radical form</u> if necessary. NO DECIMALS. (4 pts each)</b>', tp: 'solveq.formula', items: [
+      { q: `Solve by square root method:<br>3(${X} + 4)<sup>2</sup> + 5 = 29`, a: `(${X} + 4)<sup>2</sup> = 8 → ${X} = ${M}4 ± 2${rad(2)}`,
+        g: () => { const a = ri(2, 5), h = rnz(-7, 7), m = pick([8, 12, 18, 20, 24, 27, 28, 32, 45, 50, 2, 3, 5, 6, 7]), k = rnz(-15, 15), [o, i] = sroot(m);
+          return { q: `Solve by square root method:<br>${a}(${shiftIn(h)})<sup>2</sup>${addConst(k)} = ${sn(a * m + k)}`, a: `(${shiftIn(h)})<sup>2</sup> = ${m} → ${X} = ${pmRad(h, o, i, 1)}` }; } },
+      { q: `Solve by quadratic formula:<br>3${x2} ${M} 2${X} ${M} 6 = 0`, a: `${X} = ${F(`2 ± ${rad(76)}`, 6)} = ${F(`1 ± ${rad(19)}`, 3)}`,
+        g: () => { for (let t = 0; t < 500; t++) { const a = ri(2, 5), b = rnz(-9, 9), c = rnz(-9, 9), D = b * b - 4 * a * c; if (D <= 0 || gcd(gcd(a, b), c) !== 1) continue; const [o, i] = sroot(D); if (o === 1 || i === 1) continue;
+          return { q: `Solve by quadratic formula:<br>${poly([a, b, c])} = 0`, a: `${X} = ${F(`${sn(-b)} ± ${rad(D)}`, 2 * a)} = ${solveQuad(a, b, c).h.replace(`${X} = `, '')}` }; } } },
+      { q: `Solve by factoring: 7${x2} ${M} 11${X} = 6`, a: `(7${X} + 3)(${X} ${M} 2) = 0 → ${X} = ${fr(-3, 7)}, 2`,
+        g: () => { for (let t = 0; t < 500; t++) { const p = pick([2, 3, 5, 7]), q0 = rnz(-8, 8), r = rnz(-6, 6); if (q0 % p === 0) continue; const B = q0 - p * r, Cc = -q0 * r; if (B === 0) continue;
+          return { q: `Solve by factoring: ${poly([p, B, 0])} = ${sn(-Cc)}`, a: `(${poly([p, q0])})(${shiftIn(r)}) = 0 → ${X} = ${lst([new Q(-q0, p), q(r)])}` }; } } },
+      { q: `Solve by square root method: 3${x2} + 49 = 0`, a: `${x2} = ${M}${F(49, 3)} → ${X} = ±${F(`7${I}`, rad(3))} = ±${F(`7${I}${rad(3)}`, 3)}`,
+        g: () => { for (let t = 0; t < 200; t++) { const a = pick([2, 3, 5, 6, 7]), k = ri(2, 10); if (gcd(k, a) !== 1) continue;
+          return { q: `Solve by square root method: ${a}${x2} + ${k * k} = 0`, a: `${x2} = ${M}${F(k * k, a)} → ${X} = ${sqrtSol(new Q(-k * k, a))}` }; } } },
+      { q: `Solve by completing the square:<br>${x2} ${M} 6${X} + 10 = 0`, a: `(${X} ${M} 3)<sup>2</sup> = ${M}1 → ${X} = 3 ± ${I}`,
+        g: () => { const p = rnz(-6, 6), m = pick([1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16]), s = solveQuad(1, 2 * p, p * p + m);
+          return { q: `Solve by completing the square:<br>${poly([1, 2 * p, p * p + m])} = 0`, a: `(${shiftIn(-p)})<sup>2</sup> = ${M}${m} → ${s.h}` }; } },
+      { q: `Solve by factoring: 2${x2} = ${F(1, 3)}${X} + 4`, a: `6${x2} ${M} ${X} ${M} 12 = 0 → (2${X} ${M} 3)(3${X} + 4) = 0 → ${X} = ${fr(-4, 3)}, ${fr(3, 2)}`,
+        g: () => { for (let t = 0; t < 3000; t++) { const d = pick([2, 3, 4]), a = ri(1, 3), A = a * d, p = pick([1, 2, 3, 4, 6, 8, 12].filter(v => A % v === 0)), r = A / p, q0 = rnz(-9, 9), s = rnz(-9, 9);
+            if (gcd(p, q0) !== 1 || gcd(r, s) !== 1) continue;
+            const B = p * s + q0 * r, Cc = q0 * s; if (B === 0 || B % d === 0 || Cc % d !== 0 || Math.abs(Cc / d) > 15) continue;
+            const r1 = new Q(-q0, p), r2 = new Q(-s, r); if (r1.eq(r2)) continue;
+            return { q: `Solve by factoring: ${coefPre(a)}${x2} = ${tsum([[new Q(-B, d), X], [-Cc / d, '']])}`, a: `${poly([A, B, Cc])} = 0 → (${poly([p, q0])})(${poly([r, s])}) = 0 → ${X} = ${lst([r1, r2])}` }; } } },
+    ] },
+    { dir: '<b>Solve and graph the inequality. Write your answer in interval notation. (4 pts)</b>', tp: 'solveq.ineq', items: [
+      { q: `${x2} + 5${X} ${M} 24 ≤ 0`, a: `(${X} + 8)(${X} ${M} 3) ≤ 0 → ${ivl(-8, 1, 3, 1)}; graph: closed dots at ${M}8 and 3, shaded between them`,
+        g: () => { let r1, r2; do { r1 = ri(-10, 6); r2 = ri(-6, 10); } while (r1 >= r2 || r1 + r2 === 0 || r1 * r2 === 0); const op = pick(['≤', '<', '≥', '>']);
+          return { q: `${poly([1, -(r1 + r2), r1 * r2])} ${op} 0`, a: `(${shiftIn(r1)})(${shiftIn(r2)}) ${op} 0 → ${ineqAns(r1, r2, op)}; graph: ${ineqGraph(r1, r2, op)}` }; } },
+    ] },
+    { dir: '<b>Simplify and leave answers in standard form where necessary. (4 pts)</b>', tp: 'solveq.complex', items: [
+      { q: F(`6 + 3${I}`, `2 ${M} ${I}`), a: `${F(`9 + 12${I}`, 5)} = ${cx(new Q(9, 5), new Q(12, 5)).h()}`,
+        g: () => { const u = cx(rnz(-8, 8), rnz(-8, 8)), v = cx(rnz(-4, 4), rnz(-3, 3)); return { q: F(u.h(), v.h()), a: u.div(v).h() }; } },
+      { q: `${rad(`${M}12`)} * ${rad(`${M}9`)}`, a: `(2${I}${rad(3)})(3${I}) = ${M}6${rad(3)}`,
+        g: () => { for (let t = 0; t < 300; t++) { const a = ri(2, 30), b = ri(2, 30), [o, i] = sroot(a * b); if (i === 1 || o === 1 || a === b) continue;
+          return { q: `${rad(`${M}${a}`)} * ${rad(`${M}${b}`)}`, a: `${M}${radT(o, i)}` }; } } },
+      { q: `|5 ${M} 3${I}|`, a: rad(34),
+        g: () => { const a = rnz(-9, 9), b = rnz(-9, 9), [o, i] = sroot(a * a + b * b); return { q: `|${cx(a, b).h()}|`, a: radT(o, i) }; } },
+      { q: F(`4${rad(`${M}24`)}`, rad(`${M}3`)), a: `4${rad(8)} = 8${rad(2)}`,
+        g: () => { for (let t = 0; t < 300; t++) { const b = pick([2, 3, 5, 6, 7]), m = pick([8, 12, 18, 20, 27, 2, 3, 5, 6, 24]), k = ri(2, 6), [o, i] = sroot(m); if (b * m > 120) continue;
+          return { q: F(`${k}${rad(`${M}${b * m}`)}`, rad(`${M}${b}`)), a: o === 1 ? `${k}${rad(m)}` : `${k}${rad(m)} = ${radT(k * o, i)}` }; } } },
+      { q: `2${I}(8 ${M} 2${I}) ${M} (${M}5 ${M} 6${I})`, a: `16${I} + 4 + 5 + 6${I} = 9 + 22${I}`,
+        g: () => { const k = pick([2, 3, 4, 5, -2, -3, -4]), u = cx(rnz(-9, 9), rnz(-6, 6)), v = cx(rnz(-9, 9), rnz(-9, 9)); return { q: `${iT(k)}${P(u)} ${M} ${P(v)}`, a: cx(0, k).mul(u).sub(v).h() }; } },
+      { q: F(`2 ${M} 4${I}`, `${M}3${I}<sup>9</sup>`), a: `${I}<sup>9</sup> = ${I}, so ${F(`2 ${M} 4${I}`, `${M}3${I}`)} = ${F(`4 + 2${I}`, 3)} = ${cx(new Q(4, 3), new Q(2, 3)).h()}`,
+        g: () => { const u = cx(rnz(-9, 9), rnz(-9, 9)), k = pick([2, 3, 4, 5, -2, -3, -4, -5]), n = 2 * ri(1, 9) + 1, den = ipow(n).mul(cx(k, 0));
+          return { q: F(u.h(), `${sn(k)}${I}<sup>${n}</sup>`), a: `${I}<sup>${n}</sup> = ${ipow(n).h()}, so the answer is ${u.div(den).h()}` }; } },
+    ] },
+    { dir: '<b>Word Problems. <u>Round to tenths where necessary</u>. Any method can be used to solve the problems, although some ways are more efficient than others. A graph MUST be of good quality and detailed if used to solve the problem. Show all work. DEFINE ALL VARIABLES USED!!!!!!!!!!!!</b>', tp: 'solveq.word', items: [
+      { q: `The local playground is in the shape of a rectangle with a perimeter of 250 feet. The area of the playground is 3800 ft<sup>2</sup>. Find the dimensions of the playground. (6 pts)`, wide: true,
+        a: `Let ${V('L')} = length, ${V('W')} = width (ft). 2${V('L')} + 2${V('W')} = 250 and ${V('L')}${V('W')} = 3800 → ${V('L')}<sup>2</sup> ${M} 125${V('L')} + 3800 = 0 → ${V('L')} = ${F(`125 ± ${rad(425)}`, 2)} → about 72.8 ft by 52.2 ft`,
+        g: () => { for (let t = 0; t < 500; t++) { const s = 5 * ri(16, 40), A = 100 * ri(10, 100), D = s * s - 4 * A; if (D <= 0 || Number.isInteger(Math.sqrt(D))) continue; const L = (s + Math.sqrt(D)) / 2, W = (s - Math.sqrt(D)) / 2; if (W < 10 || tie(L) || tie(W)) continue;
+          return { q: `The local playground is in the shape of a rectangle with a perimeter of ${2 * s} feet. The area of the playground is ${A} ft<sup>2</sup>. Find the dimensions of the playground. (6 pts)`,
+            a: `Let ${V('L')} = length, ${V('W')} = width (ft). 2${V('L')} + 2${V('W')} = ${2 * s} and ${V('L')}${V('W')} = ${A} → ${V('L')}<sup>2</sup> ${M} ${s}${V('L')} + ${A} = 0 → ${V('L')} = ${F(`${s} ± ${rad(D)}`, 2)} → about ${dc(L)} ft by ${dc(W)} ft` }; } } },
+      { q: `A water balloon is tossed into the air so that its height ${V('h')} (in feet) after ${V('t')} seconds can be modeled by the function ${V('h')}(${V('t')}) = ${M}16${sq(V('t'))} + 80${V('t')} + 5 (2 pts each)<br>a. What is the height of the balloon after 1 second?<br>b. For how long is the balloon more than 30 feet high?<br>c. What is the maximum height of the balloon?`, wide: true, fixed: true,
+        a: `a. ${V('h')}(1) = 69 ft<br>b. ${M}16${sq(V('t'))} + 80${V('t')} + 5 = 30 → ${V('t')} ≈ 0.3 s and ${V('t')} ≈ 4.7 s, so about 4.3 seconds<br>c. Vertex at ${V('t')} = 2.5 s: maximum height 105 ft`,
+        g: () => { for (let t = 0; t < 500; t++) { const v = 16 * ri(3, 7) + pick([0, 0, 8]), h0 = ri(2, 10), mx = h0 + v * v / 64, H = 5 * ri(Math.ceil((h0 + 15) / 5), Math.floor((mx - 15) / 5)); if (!(H > h0 + 10 && H < mx - 10)) continue;
+            const Dq = v * v - 64 * (H - h0), t1 = (v - Math.sqrt(Dq)) / 32, t2 = (v + Math.sqrt(Dq)) / 32, dur = Math.sqrt(Dq) / 16; if ([t1, t2, dur, mx].some(tie)) continue;
+            return { q: `A water balloon is tossed into the air so that its height ${V('h')} (in feet) after ${V('t')} seconds can be modeled by the function ${V('h')}(${V('t')}) = ${poly([-16, v, h0], 't')} (2 pts each)<br>a. What is the height of the balloon after 1 second?<br>b. For how long is the balloon more than ${H} feet high?<br>c. What is the maximum height of the balloon?`,
+              a: `a. ${V('h')}(1) = ${-16 + v + h0} ft<br>b. ${poly([-16, v, h0], 't')} = ${H} → ${V('t')} ≈ ${dc(t1)} s and ${V('t')} ≈ ${dc(t2)} s, so about ${dc(dur)} seconds<br>c. Vertex at ${V('t')} = ${dnum(v / 32)} s: maximum height ${d1(mx)} ft` }; } } },
+      { q: `A truck that is 11 feet tall and 7 feet wide is traveling under an arch. The arch can be modeled by ${Y} = ${M}0.0625${x2} + 1.25${X} + 5.75 where ${X} is the width and ${Y} is the height and both are measured in feet. (1 pts each)<br>a. Draw a detailed sketch of the arch's graph.<br>b. Will the truck fit under the arch? Explain and verify your answer<br>c. What is the maximum width that a truck 11 feet <b>tall</b> can have and still make it under the arch?<br>d. What is the maximum height that a truck 7 feet <b>wide</b> can have and still make it under the arch?`, wide: true, fixed: true,
+        a: `a. Parabola opening down: vertex (10, 12), ${Y}-intercept (0, 5.75), ${X}-intercepts ≈ (${M}3.9, 0) and (23.9, 0), axis ${X} = 10<br>b. Yes. Centered under the vertex, the truck's edges are at ${X} = 6.5 and 13.5, where the arch is ${Y} ≈ 11.2 ft &gt; 11 ft<br>c. 12 ${M} 0.0625${V('u')}<sup>2</sup> = 11 → ${V('u')} = 4 on each side of ${X} = 10, so 8 ft wide<br>d. Height of the arch at ${X} = 6.5 (and 13.5): about 11.2 ft`,
+        g: () => { for (let t = 0; t < 500; t++) { const a = pick([0.0625, 0.05, 0.04, 0.08, 0.1, 0.125]), h = ri(6, 14), k = ri(10, 16), c = k - a * h * h; if (c <= 0.5) continue;
+            const T = k - ri(1, 3), W = ri(5, 9), atW = k - a * (W / 2) ** 2, maxW = 2 * Math.sqrt((k - T) / a), half = Math.sqrt(k / a); if (Math.abs(atW - T) < 0.15 || tie(atW) || tie(maxW) || tie(h - half) || tie(h + half)) continue;
+            const fits = atW >= T;
+            return { q: `A truck that is ${T} feet tall and ${W} feet wide is traveling under an arch. The arch can be modeled by ${Y} = ${M}${dnum(a)}${x2} + ${Math.abs(2 * a * h - 1) < 1e-9 ? '' : dnum(2 * a * h)}${X} + ${dnum(c)} where ${X} is the width and ${Y} is the height and both are measured in feet. (1 pts each)<br>a. Draw a detailed sketch of the arch's graph.<br>b. Will the truck fit under the arch? Explain and verify your answer<br>c. What is the maximum width that a truck ${T} feet <b>tall</b> can have and still make it under the arch?<br>d. What is the maximum height that a truck ${W} feet <b>wide</b> can have and still make it under the arch?`,
+              a: `a. Parabola opening down: vertex (${h}, ${k}), ${Y}-intercept (0, ${dnum(c)}), ${X}-intercepts ≈ (${d1(h - half)}, 0) and (${d1(h + half)}, 0), axis ${X} = ${h}<br>b. ${fits ? 'Yes' : 'No'}. Centered under the vertex, the truck's edges are at ${X} = ${dnum(h - W / 2)} and ${dnum(h + W / 2)}, where the arch is ${Y} ≈ ${dc(atW)} ft ${fits ? '&gt;' : '&lt;'} ${T} ft<br>c. ${k} ${M} ${dnum(a)}${V('u')}<sup>2</sup> = ${T} → ${V('u')} ≈ ${dc(maxW / 2, 2)} on each side of ${X} = ${h}, so about ${d1(maxW)} ft wide<br>d. Height of the arch at ${X} = ${dnum(h - W / 2)} (and ${dnum(h + W / 2)}): about ${dc(atW)} ft` }; } } },
+      { q: `Is the square of the quantity ${V('a')} + ${V('b')}${I} a real number or an imaginary number given that ${V('a')} ≠ 0, ${V('b')} ≠ 0 and ${V('a')}, ${V('b')} are real numbers? Explain your answer. (2 pts)`,
+        a: `Imaginary. (${V('a')} + ${V('b')}${I})<sup>2</sup> = ${V('a')}<sup>2</sup> + 2${V('a')}${V('b')}${I} + ${V('b')}<sup>2</sup>${I}<sup>2</sup> = (${V('a')}<sup>2</sup> ${M} ${V('b')}<sup>2</sup>) + 2${V('a')}${V('b')}${I}. Since ${V('a')} ≠ 0 and ${V('b')} ≠ 0, the imaginary part 2${V('a')}${V('b')} ≠ 0. E.g. (1 + 2${I})<sup>2</sup> = ${M}3 + 4${I}.`,
+        g: () => { const a = V('a'), b = V('b'), tail = `given that ${a} ≠ 0, ${b} ≠ 0 and ${a}, ${b} are real numbers? Explain your answer. (2 pts)`;
+          return pick([
+            () => ({ q: `Is the square of the quantity ${a} ${M} ${b}${I} a real number or an imaginary number ${tail}`, a: `Imaginary. (${a} ${M} ${b}${I})<sup>2</sup> = (${a}<sup>2</sup> ${M} ${b}<sup>2</sup>) ${M} 2${a}${b}${I}, and 2${a}${b} ≠ 0 since ${a}, ${b} ≠ 0. E.g. (2 ${M} ${I})<sup>2</sup> = 3 ${M} 4${I}.` }),
+            () => ({ q: `Is the product of the quantities ${a} + ${b}${I} and ${a} ${M} ${b}${I} a real number or an imaginary number ${tail}`, a: `Real. (${a} + ${b}${I})(${a} ${M} ${b}${I}) = ${a}<sup>2</sup> ${M} ${b}<sup>2</sup>${I}<sup>2</sup> = ${a}<sup>2</sup> + ${b}<sup>2</sup>; the ${I} terms cancel. E.g. (3 + 2${I})(3 ${M} 2${I}) = 13.` }),
+            () => ({ q: `Is the sum of the quantities ${a} + ${b}${I} and ${a} ${M} ${b}${I} a real number or an imaginary number ${tail}`, a: `Real. (${a} + ${b}${I}) + (${a} ${M} ${b}${I}) = 2${a}; the ${I} terms cancel. E.g. (4 + 5${I}) + (4 ${M} 5${I}) = 8.` }),
+            () => ({ q: `Is the difference of the quantities ${a} + ${b}${I} and ${a} ${M} ${b}${I} a real number or an imaginary number ${tail}`, a: `Imaginary. (${a} + ${b}${I}) ${M} (${a} ${M} ${b}${I}) = 2${b}${I}, and 2${b} ≠ 0 since ${b} ≠ 0. E.g. (4 + 5${I}) ${M} (4 ${M} 5${I}) = 10${I}.` }),
+            () => ({ q: `Is the square of the quantity ${b}${I} a real number or an imaginary number given that ${b} ≠ 0 and ${b} is a real number? Explain your answer. (2 pts)`, a: `Real. (${b}${I})<sup>2</sup> = ${b}<sup>2</sup>${I}<sup>2</sup> = ${M}${b}<sup>2</sup>, a negative real number. E.g. (3${I})<sup>2</sup> = ${M}9.` }),
+            () => ({ q: `Is the cube of the quantity ${b}${I} a real number or an imaginary number given that ${b} ≠ 0 and ${b} is a real number? Explain your answer. (2 pts)`, a: `Imaginary. (${b}${I})<sup>3</sup> = ${b}<sup>3</sup>${I}<sup>3</sup> = ${M}${b}<sup>3</sup>${I}, and ${b}<sup>3</sup> ≠ 0. E.g. (2${I})<sup>3</sup> = ${M}8${I}.` }),
+          ])(); } },
+    ] },
+  ] };
+
+  // ===================== Unit 8 Test =====================
+  const n_ = V('n'), An_ = k => `${V('a')}<sub>${k}</sub>`;
+  EXAMS['seq.test7'] = { title: 'Unit 8: Sequences and Series Test', unit: 'seq', kind: 'test', day: 7, secs: [
+    { dir: '<b>All questions are worth 8 points. Show all work!</b>', tp: 'seq.aseries', items: [
+      { q: 'Write in summation notation: 5 + 9 + 13 + 17 + … + 85', a: sig(21, `${n_} = 1`, `(4${n_} + 1)`),
+        g: () => { const a1 = ri(1, 12), d = ri(2, 8), n = ri(12, 30); return { q: `Write in summation notation: ${[0, 1, 2, 3].map(i => a1 + i * d).join(' + ')} + … + ${a1 + (n - 1) * d}`, a: sig(n, `${n_} = 1`, `(${poly([d, a1 - d], 'n')})`) }; } },
+      { q: `The sum of the first ${n_} terms of the series 2 + 6 + 10 + … is 648. Find ${n_}.`, a: `${V('S')}<sub>${n_}</sub> = ${F(n_, 2)}(4 + 4(${n_} ${M} 1)) = 2${n_}<sup>2</sup> = 648 → ${n_} = 18`,
+        g: () => { const a1 = ri(1, 9), d = ri(2, 6), n = ri(10, 30), S = n * (2 * a1 + (n - 1) * d) / 2;
+          return { q: `The sum of the first ${n_} terms of the series ${a1} + ${a1 + d} + ${a1 + 2 * d} + … is ${S}. Find ${n_}.`, a: `${n_} = ${n}` }; } },
+      { q: `Find the sum:<br>${sig(20, `${V('i')} = 1`, `(3${V('i')} + 2)`)}`, a: '670',
+        g: () => { const a = ri(2, 7), b = rnz(-6, 6), N = ri(12, 30); let s = 0; for (let i = 1; i <= N; i++) s += a * i + b; return { q: `Find the sum:<br>${sig(N, `${V('i')} = 1`, `(${poly([a, b], 'i')})`)}`, a: sn(s) }; } },
+      { q: `Find the sum:<br>${sig(10, `${n_} = 3`, `6(2)<sup>${n_} − 1</sup>`)}`, a: '6120',
+        g: () => { const a = ri(2, 7), r = pick([2, 2, 3, -2]), s = ri(2, 4), e = s + (r === 3 ? ri(3, 5) : ri(5, 8)); let S = 0; for (let n = s; n <= e; n++) S += a * r ** (n - 1);
+          return { q: `Find the sum:<br>${sig(e, `${n_} = ${s}`, `${a}(${sn(r)})<sup>${n_} − 1</sup>`)}`, a: sn(S) }; } },
+      { q: 'A marching band is arranged in 12 rows. The first row has 6 band members and each row after the first has 3 more band members than the row before it. Find the total number of band members.', a: `${V('S')}<sub>12</sub> = ${F(12, 2)}(6 + 39) = 270 band members`, wide: true,
+        g: () => { const r = ri(8, 20), a1 = ri(4, 12), d = ri(2, 5), last = a1 + (r - 1) * d; return { q: `A marching band is arranged in ${r} rows. The first row has ${a1} band members and each row after the first has ${d} more band members than the row before it. Find the total number of band members.`, a: `${V('S')}<sub>${r}</sub> = ${F(r, 2)}(${a1} + ${last}) = ${r * (a1 + last) / 2} band members` }; } },
+      { q: `${An_(3)} = 9, ${An_(11)} = 65, ${An_(n_)} = 569. Find ${n_} if the sequence is arithmetic.`, a: `${V('d')} = 7, ${An_(1)} = ${M}5, so ${M}5 + 7(${n_} ${M} 1) = 569 → ${n_} = 83`,
+        g: () => { const a1 = ri(-15, 15), d = rnz(-9, 9), i = ri(2, 6), j = i + ri(5, 10), n = ri(j + 15, 99), t = k => a1 + (k - 1) * d;
+          return { q: `${An_(i)} = ${sn(t(i))}, ${An_(j)} = ${sn(t(j))}, ${An_(n_)} = ${sn(t(n))}. Find ${n_} if the sequence is arithmetic.`, a: `${V('d')} = ${sn(d)}, ${An_(1)} = ${sn(a1)} → ${n_} = ${n}` }; } },
+      { q: `Find ${V('k')} if<br>${sig(15, `${n_} = 3`, `(${V('k')}${n_} ${M} 6)`)} = 390`, a: `13 terms, ${n_} sums to 117: 117${V('k')} ${M} 78 = 390 → ${V('k')} = 4`,
+        g: () => { const s = ri(1, 5), e = s + ri(8, 14), c = rnz(-9, 9), k = rnz(-5, 6); let S = 0; for (let n = s; n <= e; n++) S += k * n + c;
+          return { q: `Find ${V('k')} if<br>${sig(e, `${n_} = ${s}`, `(${V('k')}${n_}${addConst(c)})`)} = ${sn(S)}`, a: `${V('k')} = ${sn(k)}` }; } },
+      { q: `Find the first three terms of a series whose sum is defined by ${V('S')}<sub>${n_}</sub> = 2${n_}<sup>2</sup> + 3${n_}`, a: `${V('S')}<sub>1</sub> = 5, ${V('S')}<sub>2</sub> = 14, ${V('S')}<sub>3</sub> = 27 → 5, 9, 13`,
+        g: () => { const p = ri(1, 4), qq = rnz(-5, 6), S = k => p * k * k + qq * k; return { q: `Find the first three terms of a series whose sum is defined by ${V('S')}<sub>${n_}</sub> = ${poly([p, qq, 0], 'n')}`, a: `${V('S')}<sub>1</sub> = ${sn(S(1))}, ${V('S')}<sub>2</sub> = ${sn(S(2))}, ${V('S')}<sub>3</sub> = ${sn(S(3))} → ${[1, 2, 3].map(k => sn(S(k) - S(k - 1))).join(', ')}` }; } },
+      { q: `Find ${X} so that (${X} ${M} 1), (${X} + 2), and 3${X} are three consecutive terms of a geometric sequence.`, a: `(${X} + 2)<sup>2</sup> = 3${X}(${X} ${M} 1) → 2${x2} ${M} 7${X} ${M} 4 = 0 → (2${X} + 1)(${X} ${M} 4) = 0 → ${X} = 4 or ${X} = ${fr(-1, 2)}`,
+        g: () => { for (let t = 0; t < 500; t++) { const a = rnz(-6, 6), b = rnz(-6, 6), c = pick([2, 3, 4, 5]); if (a === b) continue; const A = c - 1, B = c * a - 2 * b, Cc = -b * b, s = solveQuad(A, B, Cc); if (!(s.D > 0 && s.rat)) continue;
+          const g = gcd(gcd(A, B), Cc) || 1;
+          return { q: `Find ${X} so that (${poly([1, a])}), (${poly([1, b])}), and ${c}${X} are three consecutive terms of a geometric sequence.`, a: `(${poly([1, b])})<sup>2</sup> = ${c}${X}(${poly([1, a])}) → ${poly([A / g, B / g, Cc / g])} = 0 → ${X} = ${s.rat.map(z => z.h()).join(' or ')}` }; } } },
+      { q: `Find ${X} if the following are consecutive terms of an arithmetic sequence: (6${X} + 4), (4${X} + 1), (${X} + 2), (${X} ${M} 9)`, a: `(4${X} + 1) ${M} (6${X} + 4) = (${X} ${M} 9) ${M} (${X} + 2) → ${M}2${X} ${M} 3 = ${M}11 → ${X} = 4 (terms 28, 17, 6, ${M}5)`,
+        g: () => { for (let t = 0; t < 500; t++) { const x0 = ri(2, 8), d = rnz(-12, 12), base = ri(-10, 30), cs = [ri(1, 7), ri(1, 7), ri(1, 7), ri(1, 7)]; if (cs[1] - cs[0] === cs[2] - cs[1] && cs[2] - cs[1] === cs[3] - cs[2]) continue;
+          const tv = [0, 1, 2, 3].map(i => base + i * d), ks = tv.map((v, i) => v - cs[i] * x0); if (ks.some(k => Math.abs(k) > 30)) continue;
+          return { q: `Find ${X} if the following are consecutive terms of an arithmetic sequence: ${ks.map((k, i) => `(${poly([cs[i], k])})`).join(', ')}`, a: `${X} = ${x0} (terms ${tv.map(sn).join(', ')})` }; } } },
+      { q: `The second term of a geometric sequence is 28, and the fifth term is ${M}224. Write a rule for ${An_(n_)}.`, a: `${V('r')}<sup>3</sup> = ${M}8 → ${V('r')} = ${M}2, ${An_(1)} = ${M}14; ${An_(n_)} = ${M}14(${M}2)<sup>${n_} − 1</sup>`,
+        g: () => { const a1 = pick([1, -1]) * ri(2, 15), r = pick([2, -2, 3, -3]), i = ri(1, 3), j = i + 3;
+          return { q: `The ${['first', 'second', 'third'][i - 1]} term of a geometric sequence is ${sn(a1 * r ** (i - 1))}, and the ${['fourth', 'fifth', 'sixth'][i - 1]} term is ${sn(a1 * r ** (j - 1))}. Write a rule for ${An_(n_)}.`, a: `${V('r')} = ${sn(r)}, ${An_(1)} = ${sn(a1)}; ${An_(n_)} = ${sn(a1)}(${sn(r)})<sup>${n_} − 1</sup>` }; } },
+      { q: `The rule for an arithmetic sequence is ${An_(n_)} = 4${n_} ${M} 2. Find the sum of the first 20 terms.`, a: `${An_(1)} = 2, ${An_(20)} = 78; ${V('S')}<sub>20</sub> = ${F(20, 2)}(2 + 78) = 800`,
+        g: () => { const p = ri(2, 9), qq = rnz(-8, 8), N = ri(12, 40), a1 = p + qq, aN = p * N + qq;
+          return { q: `The rule for an arithmetic sequence is ${An_(n_)} = ${poly([p, qq], 'n')}. Find the sum of the first ${N} terms.`, a: `${An_(1)} = ${sn(a1)}, ${An_(N)} = ${sn(aN)}; ${V('S')}<sub>${N}</sub> = ${sn(N * (a1 + aN) / 2)}` }; } },
+      { q: `Write in summation notation: 3 ${M} 6 + 12 ${M} 24 + 48 ${M} 96 + 192.`, a: sig(7, `${n_} = 1`, `3(${M}2)<sup>${n_} − 1</sup>`),
+        g: () => { const a1 = ri(1, 6), r = pick([-2, -3, 2, 3]), n = r === 2 || r === -2 ? ri(5, 8) : ri(5, 6); const terms = Array.from({ length: n }, (_, i) => a1 * r ** i);
+          return { q: `Write in summation notation: ${terms.map((v, i) => i === 0 ? sn(v) : (v < 0 ? ` ${M} ` : ' + ') + Math.abs(v)).join('')}.`, a: sig(n, `${n_} = 1`, `${a1 === 1 ? '' : a1}(${sn(r)})<sup>${n_} − 1</sup>`) }; } },
+    ] },
+  ] };
+})();
 // EXAMS_DATA_END
 
 (function () {
