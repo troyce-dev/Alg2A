@@ -3892,6 +3892,237 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     { dir: 'Newton’s Law of Cooling describes the way the temperature of objects adjusts to the ambient temperature over time. <b>(4 points each)</b>', tp: 'exp.word', fixed: true, stem: COOL0.stem, gen: genCool, items: COOL0.items },
   ] };
 })();
+(() => {
+  // ---------- private helpers ----------
+  const T = f => { for (let i = 0; i < 2000; i++) { const r = f(); if (r) return r; } throw new Error('generator gave up'); };
+  const I = (mk, orig, rnd) => ({ ...mk(...orig), g: () => mk(...T(rnd)) });
+  const vp = (v, e) => e === 0 ? '' : e === 1 ? V(v) : `${V(v)}<sup>${e}</sup>`;
+  const av = (v, e) => e === 0 ? '' : `|${V(v)}|` + (e === 1 ? '' : `<sup>${e}</sup>`);
+  const Yq = `${Y} = `, Xq = `${X} = `;
+  // k-th root of c·Π v^e, simplified; |v| where an even root needs it (variable with an even exponent)
+  function sRoot(c, vars, k) {
+    const [o, i] = sroot(c, k); let out = o === 1 ? '' : String(o), inn = i === 1 ? '' : String(i);
+    for (const [v, e] of Object.entries(vars)) { const qo = Math.floor(e / k), r = e % k; out += (k % 2 === 0 && e % 2 === 0 && qo % 2 === 1) ? av(v, qo) : vp(v, qo); inn += vp(v, r); }
+    if (!inn) return out || '1';
+    return out + rad(inn, k);
+  }
+  const cubeFree = n => sroot(n, 3)[0] === 1;
+  const isCube = n => Math.round(Math.cbrt(n)) ** 3 === n;
+  const SQF = [2, 3, 5, 6, 7, 10, 11];
+  const sgnOp = s => (s < 0 ? M : '+');
+  const ivlD = (le, v) => le ? ivl(null, 0, v, 1) : ivl(v, 1, null, 0);
+
+  // ---------- rational-expression helpers ----------
+  const fkey = f => f.join(',');
+  function denS(c, fs, bare) {
+    const g = []; fs.forEach(f => { const e = g.find(z => fkey(z.f) === fkey(f)); if (e) e.n++; else g.push({ f, n: 1 }); });
+    g.sort((u, v) => (u.f[1] === 0 ? 0 : 1) - (v.f[1] === 0 ? 0 : 1));
+    if (c === 1 && g.length === 1 && g[0].n === 1 && bare) return poly(g[0].f);
+    return (c === 1 ? '' : String(c)) + g.map(z => (z.f[1] === 0 && z.f[0] === 1 ? X : `(${poly(z.f)})`) + (z.n > 1 ? `<sup>${z.n}</sup>` : '')).join('');
+  }
+  function ratSum(terms) { // terms: [{ s, N, c, fs }] → simplified { num, c, fs }
+    const L = terms.reduce((m, t) => lcm(m, t.c), 1), lcd = [];
+    terms.forEach(t => { const cnt = {}; t.fs.forEach(f => { cnt[fkey(f)] = (cnt[fkey(f)] || 0) + 1; });
+      Object.entries(cnt).forEach(([k, n]) => { const have = lcd.filter(f => fkey(f) === k).length; for (let i = have; i < n; i++) lcd.push(k.split(',').map(Number)); }); });
+    let num = [0];
+    terms.forEach(t => { const miss = [...lcd]; t.fs.forEach(f => { miss.splice(miss.findIndex(g => fkey(g) === fkey(f)), 1); }); num = padd(num, pscale(pmul(t.N, miss.reduce((s, f) => pmul(s, f), [1])), t.s * L / t.c)); });
+    num = trim(num); let c = L, fs = [...lcd], ch = true;
+    while (ch) { ch = false; for (let i = 0; i < fs.length; i++) { if (num.length < 2) break; const { qt, r } = pdiv(num, fs[i]); if (r.every(z => z.n === 0) && qt.every(z => z.int)) { num = qt.map(z => z.n); fs.splice(i, 1); ch = true; break; } } }
+    const g = num.reduce((s, v) => gcd(s, v), c); if (g > 1) { num = num.map(v => v / g); c /= g; }
+    return { num, c, fs };
+  }
+  function ratH({ num, c, fs }) {
+    const ct = num.reduce((s, v) => gcd(s, v), 0);
+    let neg = ''; if (num[0] < 0) { num = num.map(v => -v); neg = M; }
+    let nS = poly(num); if (ct > 1 && num.filter(v => v).length > 1) nS = `${ct}(${poly(num.map(v => v / ct))})`;
+    if (c === 1 && fs.length === 0) return neg ? `${neg}(${nS})` : nS;
+    return neg + F(nS, denS(c, fs, true));
+  }
+  const ratFn = (a, h, k) => `${Yq}${a < 0 ? M : ''}${F(Math.abs(a), shiftIn(h))}${addConst(k)}`;
+  const ratPts = (a, h, k) => { const ds = [1, 2, 3, 4, 6].filter(d => Math.abs(a) % d === 0).slice(0, 3); const ps = []; ds.forEach(d => { ps.push([h - d, k - a / d]); ps.push([h + d, k + a / d]); }); return ps.sort((u, v) => u[0] - v[0]).map(([x, y]) => pt(x, y)).join(', '); };
+
+  // =====================================================================
+  // ===== rad.quiz6: Unit 5 Radicals and Rational Exponents – Quiz =====
+  // =====================================================================
+  const q1 = (n, a, m) => ({ q: rad(a ** n * m, n), a: radT(a, m, n) });
+  const q2 = (n, a, m) => ({ q: rad(sn(-(a ** n * m)), n), a: M + radT(a, m, n) });
+  const q3 = (n, b) => ({ q: rad(sn(-(b ** n)), n), a: `not a real number (an even root of a negative number)` });
+  const q4 = (k, b, e) => ({ q: rad(`${b ** k}${vp('x', k * e)}`, 2 * k), a: `${rad(`${b}${vp('x', e)}`)} = ${sRoot(b, { x: e }, 2)}` });
+  const q5 = (c, ex, ey) => ({ q: rad(`${c}${vp('x', ex)}${vp('y', ey)}`, 4), a: sRoot(c, { x: ex, y: ey }, 4) });
+  const q6 = (k, a, m) => ({ q: `${k}${rad(a ** 3 * m, 3)}`, a: radT(k * a, m, 3) });
+  const q7 = (n, a, m) => ({ q: `${X}<sup>${n}</sup> = ${a ** n * m}`, a: `${Xq}±${radT(a, m, n)}` });
+  const q8 = (h, v) => ({ q: `(${shiftIn(h)})<sup>3</sup> = ${sn(v ** 3)}`, a: `${Xq}${sn(v + h)}` });
+  const q9 = (n, c) => ({ q: `${X}<sup>${n}</sup> = ${sn(-c)}`, a: `${Xq}${M}${rad(c, n)}` });
+  const q10 = (a, n, b, m) => ({ q: `${a}${X}<sup>${n}</sup> + ${b} = ${a * m + b}`, a: `${X}<sup>${n}</sup> = ${m}, so ${Xq}±${rad(m, n)}` });
+  const q12 = (a, h, b) => ({ q: `${a}(${shiftIn(h)})<sup>4</sup> = ${a * b ** 4}`, a: `${Xq}${sn(h - b)}, ${sn(h + b)}` });
+  const q13 = (p, r, s) => { const [o, i] = sroot(p * r); return { q: `(${rad(p)} ${sgnOp(s)} ${rad(r)})<sup>2</sup>`, a: tsum([[p + r, ''], [2 * s * o, rad(i)]]) }; };
+  const q14 = (c1, e1, c2, e2) => ({ q: `${rad(`${c1}${vp('a', e1)}`, 3)} · ${rad(`${c2}${vp('a', e2)}`, 3)}`, a: sRoot(c1 * c2, { a: e1 + e2 }, 3) });
+  const q15 = (c, d, e) => ({ q: rad(F(`${c}${vp('x', e)}`, `${d}${vp('x', e + 4)}`), 4), a: F(rad(Math.round(Math.sqrt(c))), `${Math.round(d ** 0.25)}|${X}|`) });
+  const q16 = (B, p, d, v) => { const t = Math.ceil(d / 5), r = 5 * t - d; return { q: F(rad(`${32 * B}${vp(v, p)}`, 5), rad(`${B}${vp(v, p + d)}`, 5)), a: F(`2${rad(vp(v, r), 5)}`, vp(v, t)) }; };
+  const CB = { 2: 4, 4: 2, 3: 9, 9: 3 };
+  const q17 = (a, e, b, f) => { const bp = CB[b], r = Math.round(Math.cbrt(b * bp)); return { q: rad(F(`${a}${vp('x', e)}`, `${b}${vp('y', f)}`), 3), a: F(`${vp('x', Math.floor(e / 3))}${rad(`${a * bp}${vp('x', e % 3)}${vp('y', 3 - f)}`, 3)}`, `${r}${Y}`) }; };
+  const q18 = (a, p, r, s) => { const d = p - r, [o, i] = sroot(p * r); return { q: F(`${a}${rad(p)}`, `${rad(p)} ${sgnOp(s)} ${rad(r)}`), a: tsum([[a * p / d, ''], [-s * a * o / d, rad(i)]]) }; };
+  const q19 = (a, h) => ({ q: F(a, rad(shiftIn(h))), a: F(`${a}${rad(shiftIn(h))}`, shiftIn(h)) });
+  const q20 = (a, m, s, b, t, sg) => { const c = a * s + sg * b * t; return { q: `${a}${rad(m * s * s)} ${sgnOp(sg)} ${b}${rad(m * t * t)}`, a: (c < 0 ? M : '') + radT(Math.abs(c), m) }; };
+  const q21 = (m, s, t, sg) => { const c = s + sg * t; return { q: `${m * s * s}<sup>1/2</sup> ${sgnOp(sg)} ${m * t * t}<sup>1/2</sup>`, a: (c < 0 ? M : '') + radT(Math.abs(c), m) }; };
+  const q22 = (p, k, r, e) => ({ q: `${rad(`${p * p}${vp('x', 4 * k)}`, 4)} · ${rad(`${r * r}${vp('x', e)}`)}`, a: `${r}${vp('x', k + (e - 1) / 2)}${rad(`${p}${X}`)}` });
+  const q23 = (a, b, c, n) => ({ q: F(`${rad(a, 3)} · ${rad(b, 3)}`, `${rad(c, 6)} · ${rad(c, 6)}`), a: `${rad(a * b, 3)} ÷ ${rad(c, 3)} = ${rad(a * b / c, 3)} = ${n}` });
+
+  const r4 = () => { const [k, b] = pick([[3, 2], [3, 3], [3, 5], [5, 2]]); return [k, b, pick([3, 5, 7])]; };
+  const r9 = (lo, hi) => () => { const n = pick([3, 5]), c = ri(lo, hi); return sroot(c, n)[0] === 1 ? [n, c] : null; };
+
+  EXAMS['rad.quiz6'] = { title: 'Unit 5: Radicals and Rational Exponents – Quiz', unit: 'rad', kind: 'quiz', day: 6, secs: [
+    { dir: '<b><u>NO CALCULATOR ALLOWED ON THIS QUIZ</u></b><br>Simplify each problem. Please circle your final answer. (4 pts each)', tp: 'rad.simp', items: [
+      I(q1, [4, 2, 5], () => [4, pick([2, 3]), pick([2, 3, 5, 6, 7])]),
+      I(q2, [5, 2, 3], () => { const n = pick([3, 5]); return [n, n === 5 ? 2 : pick([2, 3, 4]), pick([2, 3, 5, 6, 7])]; }),
+      I(q3, [6, 2], () => pick([[4, 2], [4, 3], [6, 2], [4, 4], [6, 3]])),
+      I(q4, [5, 2, 3], r4),
+      I(q5, [32, 10, 9], () => [pick([2, 3]) ** 4 * pick([2, 3, 5]), pick([6, 10, 14]), pick([5, 7, 9, 11])]),
+      I(q6, [2, 3, 4], () => [ri(2, 5), pick([2, 3]), pick([2, 3, 4, 5, 6, 7, 9, 10])]),
+    ] },
+    { dir: 'Solve each equation. You should have real answers only. (4 pts each)', tp: 'rad.solve', items: [
+      I(q7, [4, 2, 2], () => [4, pick([2, 3]), pick([2, 3, 5])]),
+      I(q8, [-2, -3], () => [rnz(-6, 6), pick([-4, -3, -2, 2, 3, 4])]),
+      I(q9, [5, 20], r9(9, 40)),
+      I(q10, [2, 10, 5, 12], () => { const n = pick([4, 6, 8, 10]), m = ri(2, 15); return sroot(m, n)[0] === 1 && !Number.isInteger(Math.sqrt(m)) && !(n % 3 === 0 && isCube(m)) ? [ri(2, 5), n, ri(1, 12), m] : null; }),
+      I(q9, [5, 6], r9(2, 15)),
+      I(q12, [3, -5, 2], () => { const b = pick([2, 2, 3]); return [b === 3 ? ri(2, 3) : ri(2, 5), rnz(-7, 7), b]; }),
+    ] },
+    { dir: 'Simplify each expression completely. Please circle your final answer. (4 pts each)', tp: 'rad.ops', items: [
+      I(q13, [6, 2, -1], () => { const p = pick([2, 3, 5, 6, 7, 10]), r = pick([2, 3, 5, 6, 7, 10]); return p > r ? [p, r, pick([1, -1])] : null; }),
+      I(q14, [9, 5, 6, 2], () => { const p = pick([2, 3]), u = pick([1, 2, 3, 5].filter(z => z % p)), w = pick([1, 2, 3, 5].filter(z => z % p)), e1 = ri(1, 5), e2 = ri(1, 5);
+        if (!cubeFree(u * w) || (e1 + e2) % 3 === 0 || e1 + e2 < 4 || p * w === 1) return null; return [p * p * u, e1, p * w, e2]; }),
+      I(q15, [25, 16, 4], () => [...pick([[4, 81], [9, 16], [25, 16], [25, 81], [49, 16], [49, 81]]), pick([2, 4, 6])]),
+      I(q16, [4, 3, 7, 'c'], () => [ri(2, 5), ri(1, 4), pick([6, 7, 8, 9]), pick(['c', 'a', 'x'])]),
+      I(q17, [3, 4, 4, 1], () => { const b = pick([2, 3, 4, 9]), a = pick([2, 3, 5, 7]); return gcd(a, b) === 1 ? [a, pick([4, 5, 7, 8]), b, pick([1, 2])] : null; }),
+      I(q18, [4, 5, 3, -1], () => { const p = pick(SQF), r = pick(SQF), a = ri(2, 9); if (p <= r) return null; const d = p - r, o = sroot(p * r)[0]; return (a * p) % d === 0 && (a * o) % d === 0 && d > 1 ? [a, p, r, pick([-1, -1, 1])] : null; }),
+      I(q19, [6, 2], () => [ri(2, 9), rnz(-9, 9)]),
+      I(q20, [6, 5, 4, 2, 3, -1], () => { const s = ri(2, 5), t = ri(2, 5), a = ri(2, 7), b = ri(2, 7), sg = pick([1, -1]); return s !== t && a * s + sg * b * t !== 0 ? [a, pick([2, 3, 5, 6, 7]), s, b, t, sg] : null; }),
+      I(q21, [10, 3, 1, -1], () => { const m = pick([2, 3, 5, 6, 7, 10]), s = ri(2, 5), t = pick([1, 2, 3]); return s !== t && m * s * s <= 250 ? [m, s, t, pick([1, -1])] : null; }),
+      I(q22, [6, 2, 2, 3], () => [pick([2, 3, 5, 6, 7]), pick([1, 2]), pick([2, 3, 5]), pick([3, 5])]),
+      I(q23, [9, 6, 2, 3], () => { const c = pick([2, 3, 5]), n = pick([2, 3]), P = c * n ** 3, a = ri(2, P - 1); if (P % a) return null; const b = P / a; return b > 1 && !isCube(a) && !isCube(b) && a !== c && b !== c ? [a, b, c, n] : null; }),
+      I(q4, [5, 2, 3], r4),
+    ] },
+  ] };
+
+  // =====================================================================
+  // ===== rad.test11: Unit 5 Radicals and Rational Exponents – Test =====
+  // =====================================================================
+  const NEGP = [[4, 3, 2], [9, 3, 2], [16, 3, 2], [25, 3, 2], [36, 3, 2], [4, 5, 2], [9, 5, 2], [8, 2, 3], [27, 2, 3], [64, 2, 3], [8, 4, 3], [27, 4, 3], [8, 5, 3]];
+  const rootOf = (b, n) => Math.round(b ** (1 / n));
+  const t1 = (b, m, n) => ({ q: `${b}<sup>${M}${m}/${n}</sup>`, a: F(1, rootOf(b, n) ** m) });
+  const t2 = (b, m, n) => ({ q: `${M}${b}<sup>${m}/${n}</sup>`, a: sn(-(rootOf(b, n) ** m)) });
+  const powRad = E => { const w = Math.floor(E.v), r = E.sub(w); return { w, r }; };
+  const t3 = (p, a, n, b, m, div) => { const E = div ? new Q(a, n).sub(new Q(b, m)) : new Q(a, n).add(new Q(b, m)), { w, r } = powRad(E);
+    return { q: div ? F(rad(p ** a, n), rad(p ** b, m)) : `${rad(p ** a, n)} · ${rad(p ** b, m)}`, a: `${p}<sup>${E.s()}</sup> = ${(w ? String(p ** w) : '') + (r.n ? rad(p ** r.n, r.d) : '')}` }; };
+  const r3 = div => () => { const p = pick([2, 3]), n = pick([2, 3, 4]), m = pick([2, 3, 4]); if (n === m) return null; const a = ri(1, n - 1 || 1), b = ri(1, m - 1 || 1);
+    if (p ** a > 27 || p ** b > 27 || a === 0) return null; const E = div ? new Q(a, n).sub(new Q(b, m)) : new Q(a, n).add(new Q(b, m)); if (E.n <= 0 || E.int) return null; const r = E.sub(Math.floor(E.v)); return p ** r.n <= 250 ? [p, a, n, b, m, div] : null; };
+  const t5 = (c, a, m, b) => { const den = a * a * m - b * b, g = gcd(gcd(c * a, c * b), den), top = tsum([[c * a / g, rad(m)], [c * b / g, '']]); return { q: F(c, `${a}${rad(m)} ${M} ${b}`), a: den / g === 1 ? top : F(top, den / g) }; };
+  const t6 = (a, e, b) => ({ q: rad(F(`${a}${vp('x', e)}`, `${b}${Y}`)), a: F(`${vp('x', (e - 1) / 2)}${rad(`${a * b}${X}${Y}`)}`, `${b}${Y}`) });
+  const t7 = (n, c, k) => { const qo = Math.floor(k / n), r = k % n; return { q: rad(`${c * c}${vp('x', 2 * k)}`, 2 * n), a: `${rad(`${c}${vp('x', k)}`, n)} = ${(n % 2 === 0 && qo % 2 === 1 ? av('x', qo) : vp('x', qo))}${rad(`${c}${vp('x', r)}`, n)}` }; };
+  const t8 = (k, s, h) => ({ q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(shiftIn(h), 3)}`, a: 'D: all real numbers; R: all real numbers' });
+  const t9 = (h, k, sx, sy) => { const f = x => k + sy * Math.sqrt(Math.max(0, sx * (x - h)));
+    const fig = curveSvg([{ f, dom: sx > 0 ? [h, 10.5] : [-10.5, h], ends: sx > 0 ? ['dot', 'arrow'] : ['arrow', 'dot'] }]);
+    return { q: `The function graphed below.<span data-v="${h},${k},${sx},${sy}" hidden></span>`, fig, a: `D: ${X} ${sx > 0 ? '≥' : '≤'} ${sn(h)}, ${ivlD(sx < 0, h)}; R: ${Y} ${sy > 0 ? '≥' : '≤'} ${sn(k)}, ${ivlD(sy < 0, k)} (endpoint ${pt(h, k)})` }; };
+  const t10 = (h, k) => ({ q: `${Yq}${sn(h)} ± ${rad(shiftIn(k))}`, a: `${Yq}${vform(1, h, k)}` });
+  const t11 = (h, k) => ({ q: `${Yq}${vform(1, h, k)}`, a: `${Yq}${sn(h)} ± ${rad(shiftIn(k))}` });
+  const t12 = (a, t, b) => ({ q: `${a * t + b} = ${a}${rad(X)} + ${b}`, a: `${rad(X)} = ${t}, so ${Xq}${t * t}` });
+  const t13 = (c, r1, r2) => ({ q: `${M}${c} = ${rad(poly([1, -(r1 + r2), 0]))}`, a: `No solution (a square root can't equal a negative number; ${Xq}${sn(Math.min(r1, r2))}, ${sn(Math.max(r1, r2))} are both extraneous)` });
+  const t14 = (c, r1, r2) => ({ q: `${rad(poly([r1 + r2 + 2 * c, c * c - r1 * r2]))} = ${poly([1, c])}`, a: `${Xq}${sn(r1)} (${Xq}${sn(r2)} is extraneous)` });
+  const t15 = (c, d, a, x) => ({ q: `${c} = ${rad(`${d} + ${rad(`${a}${X}`)}`)}`, a: `${Xq}${x}` });
+  const t16 = (b, a, n, x) => ({ q: `${b} + ${a}${X}<sup>${n}</sup> = ${sn(b + a * x ** n)}`, a: `${Xq}${sn(x)}` });
+  const t17 = (a, h, b, t) => ({ q: `${a}(${shiftIn(h)})<sup>2/3</sup> + ${b} = ${a * t * t + b}`, a: `${Xq}${sn(h - t ** 3)}, ${sn(h + t ** 3)}` });
+  const t18 = (k, s, h) => ({ q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(shiftIn(h))}`, grid: true, a: `Starts at ${pt(h, k)}; points ${pt(h + 1, k + s)}, ${pt(h + 4, k + 2 * s)}, ${pt(h + 9, k + 3 * s)}. D: ${X} ≥ ${sn(h)}; R: ${Y} ${s > 0 ? '≥' : '≤'} ${sn(k)}` });
+  const t19 = (k, s, h) => ({ q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(shiftIn(h), 3)}`, grid: true, a: `Center ${pt(h, k)}; points ${pt(h - 8, k - 2 * s)}, ${pt(h - 1, k - s)}, ${pt(h + 1, k + s)}, ${pt(h + 8, k + 2 * s)}. D: all real numbers; R: all real numbers` });
+  const t20 = (k, h) => ({ q: `${Yq}${sn(k)} + ${rad(`${sn(h)} ${M} ${X}`)}`, grid: true, a: `Starts at ${pt(h, k)}, goes left; points ${pt(h - 1, k + 1)}, ${pt(h - 4, k + 2)}, ${pt(h - 9, k + 3)}. D: ${X} ≤ ${sn(h)}; R: ${Y} ≥ ${sn(k)}` });
+  const t21 = (k, h) => ({ q: `${Yq}${sn(k)} ± ${rad(shiftIn(h))}`, grid: true, a: `Sideways parabola opening right, vertex ${pt(h, k)}; points ${pt(h + 1, k + 1)}, ${pt(h + 1, k - 1)}, ${pt(h + 4, k + 2)}, ${pt(h + 4, k - 2)}. D: ${X} ≥ ${sn(h)}; R: all real numbers (not a function)` });
+
+  EXAMS['rad.test11'] = { title: 'Unit 5: Radicals and Rational Exponents – Test', unit: 'rad', kind: 'test', day: 11, secs: [
+    { dir: '<b>No Calculator Allowed</b><br>Simplify completely. (4 pts each)', tp: 'rad.simp', items: [
+      I(t1, [9, 3, 2], () => pick(NEGP)),
+      I(t2, [16, 3, 2], () => pick(NEGP)),
+      I(t3, [2, 3, 4, 2, 3, false], r3(false)),
+      I(t3, [3, 3, 4, 2, 3, true], r3(true)),
+      I(t5, [4, 5, 2, 2], () => { const a = ri(2, 6), m = pick([2, 3, 5, 7]), b = ri(1, 7); return a * a * m > b * b ? [ri(2, 9), a, m, b] : null; }),
+      I(t6, [3, 7, 2], () => { const b = pick([2, 3, 5, 7]), a = pick([2, 3, 5, 7, 11]); return a !== b ? [a, pick([3, 5, 7, 9]), b] : null; }),
+      I(t7, [4, 6, 6], () => { const n = pick([3, 4]); return [n, pick([2, 3, 5, 6, 7, 10]), n === 4 ? pick([6, 10]) : pick([4, 8, 10])]; }),
+    ] },
+    { dir: 'State the Domain and Range of the following: (4pts each)', tp: 'rad.domain', items: [
+      I(t8, [3, 1, 1], () => [rnz(-6, 6), pick([1, -1]), rnz(-6, 6)]),
+      I(t9, [4, -3, -1, -1], () => [ri(-5, 5), ri(-5, 5), pick([1, -1]), pick([1, -1])]),
+    ] },
+    { dir: 'Find the inverse of each of the following: (4pts each)', tp: 'rad.inverse', items: [
+      I(t10, [3, 5], () => [rnz(-7, 7), rnz(-7, 7)]),
+      I(t11, [3, 5], () => [rnz(-7, 7), rnz(-7, 7)]),
+    ] },
+    { dir: 'Solve each equation over the real numbers. (4pts each)', tp: 'rad.solve', items: [
+      I(t12, [2, 1, 1], () => [ri(2, 5), ri(1, 6), ri(1, 9)]),
+      I(t13, [9, 3, -27], () => { const c = ri(2, 9), u = ri(1, c - 1); if ((c * c) % u) return null; const v = c * c / u; return pick([0, 1]) ? [c, u, -v] : [c, -u, v]; }),
+      I(t14, [2, 1, -3], () => { const c = rnz(-4, 5), r1 = ri(-4, 9), r2 = ri(-8, 6), a = r1 + r2 + 2 * c, b = c * c - r1 * r2; return r1 + c >= 0 && r2 + c < 0 && a >= 1 && a <= 10 && b !== 0 ? [c, r1, r2] : null; }),
+      I(t15, [6, 30, 4, 9], () => { const a = pick([2, 3, 4, 5, 9]), m = ri(1, 4), s = [4, 9].includes(a) ? Math.sqrt(a) * m : a * m, x = s * s / a, c = ri(4, 8), d = c * c - s; return s >= 2 && s <= 14 && d >= 5 ? [c, d, a, x] : null; }),
+      I(t16, [6, 2, 5, 2], () => { const n = pick([3, 5]); return [ri(2, 12), ri(2, 4), n, n === 5 ? pick([2, -2]) : pick([-4, -3, -2, 2, 3, 4])]; }),
+      I(t17, [2, 4, 12, 3], () => [ri(2, 4), rnz(-6, 6), ri(1, 15), pick([2, 3])]),
+    ] },
+    { dir: 'Graph. (4 pts each)', tp: 'rad.domain', items: [
+      I(t18, [3, 1, 2], () => [rnz(-5, 5), pick([1, 1, -1]), rnz(-5, 5)]),
+      I(t19, [2, -1, 1], () => [rnz(-5, 5), pick([1, -1]), rnz(-5, 5)]),
+      I(t20, [4, 3], () => [rnz(-5, 5), rnz(-5, 5)]),
+      I(t21, [4, -3], () => [rnz(-5, 5), rnz(-5, 5)]),
+    ] },
+  ] };
+
+  // =====================================================================
+  // ===== ratl.quiz4: Unit 7 Rational Functions Quiz =====
+  // =====================================================================
+  const cop = (a, b) => gcd(a, b) === 1;
+  const p1 = (p, qq, s, c, t) => ({ q: F(poly(pmul([p, qq], [1, s])), poly(pscale(pmul([1, s], [1, t]), c))), a: F(poly([p, qq]), `${c}(${poly([1, t])})`) });
+  const p2 = (a, sg, b) => ({ q: F(poly([1, 0, 0, sg * a ** 3]), poly(pmul([1, sg * a], [1, 0, b]))), a: F(poly([1, -sg * a, a * a]), poly([1, 0, b])) });
+  const p3 = (u, v, c, p, d) => { const r = new Q(d, c); return { q: `${F(poly([u, v, 0, 0, 0]), poly([c, -c * p, 0]))} · ${F(poly([d, 0, -d * p * p]), poly(pmul([u, v], [1, p])))}`, a: r.d === 1 ? `${coefPre(r)}${X}<sup>2</sup>` : F(`${r.n === 1 ? '' : r.n}${X}<sup>2</sup>`, r.d) }; };
+  const p4 = (a, b, c, e, f, g, h, k) => ({ q: `${F(poly(pmul([a, b], [c, e])), poly(pmul([1, 0], pmul([a, b], [1, f]))))} ÷ ${F(poly(pmul([1, g], [1, h])), poly(pscale(pmul([1, 0], [1, f]), k)))}`, a: F(`${k}(${poly([c, e])})`, `(${poly([1, g])})(${poly([1, h])})`) });
+  const p5 = (a, c, m) => ({ q: `${F(poly([1, 0, 0, a ** 3]), poly([c, -c * a]))} · ${F(polyRev([-1, a]), poly([1, -a, a * a]))} ÷ ${F(poly([1, 0, -a * a]), poly([1, -m]))}`, a: `${M}${F(shiftIn(m), `${c}(${shiftIn(a)})`)}` });
+  const p6 = (p, k, u, v, q2, r, m) => ({ q: `${F(poly([1, -p]), poly(pscale([u, v], k)))} ÷ ${F(poly(pmul([1, -p], [1, -q2])), poly(pmul([u, v], [1, r])))} · ${F(poly([1, -q2]), m)}`, a: F(poly([1, r]), k * m) });
+  const a7 = (a, b, p, qq, c, d) => ({ q: `${F(poly([a, b]), poly(pmul([1, p], [1, qq])))} ${M} ${F(c, poly([d, d * p]))}`, a: ratH(ratSum([{ s: 1, N: [a, b], c: 1, fs: [[1, p], [1, qq]] }, { s: -1, N: [c], c: d, fs: [[1, p]] }])) });
+  const a8 = (a, p, c, k) => ({ q: `${F(`${a === 1 ? '' : a}${X}`, poly([1, 0, -p * p]))} ${M} ${F(c, polyRev([-k, k * p]))}`, a: ratH(ratSum([{ s: 1, N: [a, 0], c: 1, fs: [[1, p], [1, -p]] }, { s: 1, N: [c], c: k, fs: [[1, -p]] }])) });
+  const a9 = (a, b, c, d, e, s) => ({ q: `${F(a, `${b}${X}<sup>2</sup>`)} ${sgnOp(s)} ${F(c, poly([d, d * e, 0]))}`, a: ratH(ratSum([{ s: 1, N: [a], c: b, fs: [[1, 0], [1, 0]] }, { s, N: [c], c: d, fs: [[1, 0], [1, e]] }])) });
+  const a10 = (a, p, qq, k, c) => ({ q: `${F(poly([1, a]), poly(pmul([1, p], [1, qq])))} ${M} ${F(c, poly([k, k * p]))}`, a: ratH(ratSum([{ s: 1, N: [1, a], c: 1, fs: [[1, p], [1, qq]] }, { s: -1, N: [c], c: k, fs: [[1, p]] }])) });
+  const s11 = (a, b, c, d) => { const x = new Q(a * c + b * d, a - b); return { q: `${F(a, poly([b, b * c]))} = ${F(poly([1, d]), poly([1, 0, -c * c]))}`, a: `${a}(${shiftIn(c)}) = ${b}(${poly([1, d])}), so ${Xq}${x.h()}${x.int ? '' : ` (= ${dc(x.v, 2).replace(/0$/, '').replace(/\.$/, '')})`}` }; };
+  const s12 = (A, B, p, qq, r1) => { const L = A - B, N = [A * qq + B * p + L * (r1 + p), -L * r1 * p];
+    return { q: `${F(`${A === 1 ? '' : A}${X}`, shiftIn(p))} ${M} ${F(`${B === 1 ? '' : B}${X}`, poly([1, qq]))} = ${F(poly(N), poly(pmul([1, -p], [1, qq])))}`, a: `${Xq}${sn(r1)} (${Xq}${sn(p)} is extraneous)` }; };
+  const g13 = (a, h, k) => ({ q: `${ratFn(a, h, k)}<br>VA: ____________ &nbsp; HA: ____________`, grid: true, a: `VA: ${Xq}${sn(h)}; HA: ${Yq}${sn(k)}; points ${ratPts(a, h, k)}` });
+  const e15 = (p, k) => ({ q: `Give an example of a rational function that has a vertical asymptote of ${Xq}${sn(p)} and a horizontal asymptote of ${Yq}${sn(k)}. (4 pts)`, a: `Answers vary; e.g. ${Yq}${F(1, shiftIn(p))}${addConst(k)}` });
+
+  EXAMS['ratl.quiz4'] = { title: 'Unit 7: Rational Functions Quiz', unit: 'ratl', kind: 'quiz', day: 4, secs: [
+    { dir: 'Simplify each expression. (5 pts each)', tp: 'ratl.simp', items: [
+      I(p1, [3, -2, -3, 2, 2], () => { const p = pick([2, 3, 5]), qq = rnz(-7, 7), s = rnz(-6, 6), t = rnz(-6, 6); return cop(p, qq) && s !== t ? [p, qq, s, pick([2, 3, 4]), t] : null; }),
+      I(p2, [3, -1, 4], () => [ri(2, 5), pick([1, -1]), ri(1, 9)]),
+    ] },
+    { dir: 'Multiply or divide. Simplify each expression completely. (8 pts each)', tp: 'ratl.muldiv', items: [
+      I(p3, [2, -5, 8, 2, 3], () => { const u = pick([2, 3]), v = rnz(-7, 7), c = pick([4, 5, 6, 8, 10]), d = pick([2, 3, 5, 7]); return cop(u, v) && cop(c, d) ? [u, v, c, rnz(-5, 5), d] : null; }),
+      I(p4, [2, -7, 2, 3, 1, 6, -5, 2], () => { const a = pick([2, 3]), b = rnz(-9, 9), c = pick([2, 3]), e = rnz(-9, 9), f = rnz(-6, 6), g = rnz(-7, 7), h = rnz(-7, 7);
+        return cop(a, b) && cop(c, e) && !(a === c && b === e) && g !== h && f !== g && f !== h ? [a, b, c, e, f, g, h, pick([2, 3])] : null; }),
+      I(p5, [2, 3, 6], () => { const a = pick([1, 2, 3]), m = rnz(-7, 7); return Math.abs(m) !== a ? [a, pick([2, 3, 4, 5]), m] : null; }),
+      I(p6, [5, 2, 2, 3, 6, 4, 5], () => { const p = rnz(-7, 7), q2 = rnz(-7, 7), r = rnz(-6, 6), u = pick([2, 3]), v = rnz(-7, 7); return p !== q2 && r !== -p && r !== -q2 && cop(u, v) ? [p, pick([2, 3]), u, v, q2, r, pick([2, 3, 4, 5])] : null; }),
+    ] },
+    { dir: 'Add or subtract. Simplify each expression completely. (8 pts each)', tp: 'ratl.addsub', items: [
+      I(a7, [4, 5, 4, -1, 4, 3], () => { const a = ri(2, 5), b = rnz(-9, 9), p = rnz(-6, 6), qq = rnz(-6, 6); return cop(a, b) && p !== qq ? [a, b, p, qq, ri(1, 6), pick([2, 3])] : null; }),
+      I(a8, [2, 3, 5, 2], () => [ri(1, 5), ri(2, 6), ri(1, 7), pick([2, 3])]),
+      I(a9, [7, 9, 4, 3, 1, 1], () => { const b = pick([4, 6, 8, 9, 10, 12]), d = pick([2, 3, 4, 5]), a = ri(1, 9), c = ri(1, 9); return gcd(b, d) > 1 && b !== d && cop(a, b) && cop(c, d) ? [a, b, c, d, rnz(-5, 5), pick([1, -1])] : null; }),
+      I(a10, [-2, -1, -3, 2, 1], () => { const p = rnz(-6, 6), qq = rnz(-6, 6), k = pick([2, 3]), c = ri(1, 5), num = p * (k - c) + c * qq; if (p === qq || k === c || num % k) return null; const a = num / k; return a !== p && a !== qq ? [a, p, qq, k, c] : null; }),
+    ] },
+    { dir: 'Solve each equation. Show your work! (8 pts each)', tp: 'ratl.solve', items: [
+      I(s11, [5, 3, 2, 5], () => { const a = ri(2, 9), b = ri(2, 5), c = ri(2, 6), d = rnz(-7, 7); if (a === b || Math.abs(d) === c || gcd(a, b) > 1) return null; const x = new Q(a * c + b * d, a - b); return x.eq(c) || x.eq(-c) || Math.abs(x.v) > 40 ? null : [a, b, c, d]; }),
+      I(s12, [2, 1, 2, 1, -3], () => { const A = ri(1, 4), B = ri(1, 3), p = rnz(-5, 5), qq = rnz(-5, 5), r1 = rnz(-6, 6); if (A === B || p === -qq || r1 === p || r1 === -qq) return null;
+        const L = A - B, N = [A * qq + B * p + L * (r1 + p), -L * r1 * p]; return N[0] && N[1] && (A !== 1 || B !== 1) ? [A, B, p, qq, r1] : null; }),
+    ] },
+    { dir: 'Graph each equation and write the equations of the vertical and horizontal asymptotes. (8 pts each)', tp: 'ratl.asym', items: [
+      I(g13, [-4, 2, 3], () => [pick([-6, -4, -3, -2, 2, 3, 4, 6]), rnz(-5, 5), rnz(-5, 5)]),
+      I(g13, [6, -3, -2], () => [pick([-6, -4, -3, -2, 2, 3, 4, 6]), rnz(-5, 5), rnz(-5, 5)]),
+    ] },
+    { dir: '', tp: 'ratl.asym', items: [
+      I(e15, [5, 2], () => { const p = rnz(-7, 7), k = rnz(-6, 6); return p !== k ? [p, k] : null; }),
+    ] },
+  ] };
+})();
 // EXAMS_DATA_END
 
 (function () {
