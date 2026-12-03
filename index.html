@@ -4123,6 +4123,381 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
   ] };
 })();
+(() => {
+  // ===== private helpers (Unit 4: Polynomials) =====
+  const I = V('i'), fx = (n = 'f') => `${V(n)}(${X})`;
+  const x2 = `${X}<sup>2</sup>`;
+  const eq0 = c => `${poly(c)} = 0`;
+  const lst = a => `${X} = ${a.join(', ')}`;
+  // real roots of f on [lo, hi] by sampling + bisection
+  const roots = (f, lo, hi, n = 4000) => {
+    const out = []; let px = lo, pv = f(lo);
+    for (let i = 1; i <= n; i++) {
+      const x = lo + (hi - lo) * i / n, v = f(x);
+      if (pv === 0) out.push(px);
+      else if (pv * v < 0) { let a = px, b = x; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (f(a) * f(m) <= 0) b = m; else a = m; } out.push((a + b) / 2); }
+      px = x; pv = v;
+    }
+    return out;
+  };
+  const near5 = v => { const t = Math.abs(v * 10) % 1; return Math.abs(t - 0.5) < 0.02; }; // too close to a rounding boundary (tenths)
+  const near5h = v => { const t = Math.abs(v * 100) % 1; return Math.abs(t - 0.5) < 0.05; }; // hundredths
+  const dvd = (n, d) => `(${poly(n)}) ÷ (${poly(d)})`;
+  const sqrtPart = s => { const [o, i] = sroot(s); return radT(o, i); };
+  const imPart = s => { const [o, i] = sroot(s); return imagT(o, i); };
+  const ebTxt = (l, r, fn = fx()) => `As ${X} → ${M}∞, ${fn} → ${l}; as ${X} → ∞, ${fn} → ${r}`;
+  const ends = (deg, lead) => { const r = lead > 0 ? '∞' : `${M}∞`, l = (deg % 2 === 0) === (lead > 0) ? '∞' : `${M}∞`; return [l, r]; };
+  const ebMeaning = (deg, lead) => `the ends go ${deg % 2 ? 'in opposite directions, so the degree is odd' : 'the same direction, so the degree is even'}; the right end ${lead > 0 ? 'rises, so the leading coefficient is positive' : 'falls, so the leading coefficient is negative'}`;
+  const sketchTxt = (deg, lead) => { const [l, r] = ends(deg, lead); return `${l === '∞' ? 'rises' : 'falls'} on the left and ${r === '∞' ? 'rises' : 'falls'} on the right`; };
+  // cubic/quartic "find k" helpers
+  const kTerm = (c, p) => [c, V('k') + xp('x', p)];
+
+  // ---------- Quiz 1 (day 4) ----------
+  // polynomial / not-polynomial function templates for the multiple-choice item
+  const polyT = [
+    () => { const a = ri(2, 6), b = ri(2, 9), n = pick([2, 3, 5, 6, 7, 10, 11]); return { h: `${a}${X}<sup>4</sup> + ${b}${x2} ${M} ${rad(n)}`, why: `every exponent is a whole number, and ${M}${rad(n)} is just a real-number constant` }; },
+    () => { const a = ri(2, 7), d = pick([2, 3, 4, 5]), c = rnz(-9, 9); return { h: tsum([[a, xp('x', 3)], [new Q(-1, d), X], [c, '']]), why: `every exponent is a whole number (a fraction like ${F(1, d)} is fine as a coefficient)` }; },
+    () => { const a = ri(2, 5), n = pick([2, 3, 5, 7]), b = ri(2, 9); return { h: `${a}${X}<sup>5</sup> ${M} ${b}${X}<sup>3</sup> + ${rad(n)}${X}`, why: `every exponent is a whole number, and ${rad(n)} is just a real-number coefficient` }; },
+    () => { const a = ri(2, 9), b = ri(2, 9), c = ri(1, 9); return { h: tsum([[-a, xp('x', 3)], [b, X], [-c, '']]), why: 'every exponent is a whole number and every coefficient is a real number' }; },
+  ];
+  const nonT = [
+    () => { const b = ri(2, 6), c = ri(1, 9); return { h: `${x2} ${M} ${b}${X} + ${F(1, X)} + ${c}`, why: `${F(1, X)} = ${X}<sup>${M}1</sup> has a negative exponent` }; },
+    () => { const a = ri(2, 6), c = ri(1, 9); return { h: `${a}${X}<sup>3</sup> + ${rad(X)} ${M} ${c}`, why: `${rad(X)} = ${X}<sup>1/2</sup> does not have a whole-number exponent` }; },
+    () => { const a = ri(2, 6), b = ri(2, 9); return { h: `${a}${X}<sup>4</sup> ${M} ${b}${X}<sup>${M}2</sup>`, why: `${X}<sup>${M}2</sup> has a negative exponent` }; },
+    () => { const a = ri(2, 6), c = ri(1, 9); return { h: `${a}${x2} + ${F(3, X + '<sup>2</sup>')} + ${c}`, why: `${F(3, X + '<sup>2</sup>')} = 3${X}<sup>${M}2</sup> has a negative exponent` }; },
+    () => { const c = ri(2, 9); return { h: `2<sup>${X}</sup> + ${c}${X}`, why: `the variable is in the exponent (2<sup>${X}</sup>), so it is exponential, not a polynomial` }; },
+  ];
+  const mcQ = (f, h) => `Which of the following are polynomial functions? (multiple choice) (3 pts)<br>I. ${fx('f')} = ${f}<br>II. ${fx('h')} = ${h}<br>A. I only<br>B. II only<br>C. Both I and II<br>D. Neither I nor II`;
+  const quiz1Gen = () => {
+    const p1 = R() < 0.65, p2 = R() < 0.35;
+    const A = (p1 ? pick(polyT) : pick(nonT))(), B = (p2 ? pick(polyT) : pick(nonT))();
+    const L = p1 && p2 ? 'C. Both I and II' : p1 ? 'A. I only' : p2 ? 'B. II only' : 'D. Neither I nor II';
+    const say = (n, ok, o) => `${n} ${ok ? 'is' : 'is not'} a polynomial: ${o.why}.`;
+    return { stem: '', items: [{ q: mcQ(A.h, B.h), a: L }, { q: 'Defend your answer to #1. (3 pts)', a: `Answers vary; e.g. ${say('I', p1, A)} ${say('II', p2, B)}` }] };
+  };
+  // the teacher's end-behavior graph
+  // zeros −5.85, −2, 2.25; flat relative max (0, 1.85); relative min near (−4.6, −8.7), like the teacher's sketch
+  const kg = 6, bg = -kg * (1 / 5.85 + 1 / 2 - 1 / 2.25), cg = 1.85 / (5.85 * 2 * 2.25 * kg);
+  const quizGraph = x => -cg * (x + 5.85) * (x + 2) * (x - 2.25) * (x * x + bg * x + kg);
+  const ebGraphGen = () => {
+    for (let t = 0; t < 200; t++) {
+      const deg = pick([3, 3, 4, 4, 5]), lead = pick([1, -1]);
+      const rs = []; let tries = 0; while (rs.length < Math.min(deg, 4) && tries++ < 100) { const r = ri(-7, 6) + 0.5 * ri(0, 1); if (rs.every(z => Math.abs(z - r) >= 1.8)) rs.push(r); }
+      if (rs.length < Math.min(deg, 4)) continue;
+      const extra = deg - rs.length, k = ri(2, 6); // extra degree from a factor (x^2 + k) when deg 5
+      const g0 = x => rs.reduce((s, r) => s * (x - r), 1) * (extra ? x * x + k : 1);
+      const lo = Math.min(...rs), hi = Math.max(...rs); let mx = 0; for (let x = lo; x <= hi; x += 0.01) mx = Math.max(mx, Math.abs(g0(x)));
+      if (!mx || lo > -1 || hi < 1) continue;
+      const c = 8 / mx, f = x => lead * c * g0(x);
+      const [l, r] = ends(deg, lead);
+      return { q: `Describe the end behavior of the function shown using proper notation. What does the end behavior tell you about the equation for the function? (5 pts)<!-- ${deg}${lead}:${rs.join(',')} -->`, fig: curveSvg(f, { lab: false }), a: `${ebTxt(l, r)}. The graph ${sketchTxt(deg, lead)}: ${ebMeaning(deg, lead)}.` };
+    }
+  };
+  const cubeGraph = (a, h, k) => {
+    const yv = x => a * (x - h) ** 3 + k;
+    return `Center (inflection point) ${pt(h, k)}; points ${pt(h - 1, yv(h - 1))}, ${pt(h + 1, yv(h + 1))}, ${pt(h - 2, yv(h - 2))}, ${pt(h + 2, yv(h + 2))}; the graph of ${Y} = ${a < 0 ? M : ''}${X}<sup>3</sup> shifted ${h ? `${h > 0 ? 'right' : 'left'} ${Math.abs(h)}` : ''}${h && k ? ' and ' : ''}${k ? `${k > 0 ? 'up' : 'down'} ${Math.abs(k)}` : ''}`;
+  };
+  const cubeQ = (a, h, k) => `Graph ${Y} = ${a < 0 ? M : ''}(${shiftIn(h)})<sup>3</sup>${addConst(k)}`;
+  // synthetic division by (ax + b), integer quotient, nonzero remainder
+  const synthAB = () => {
+    for (let t = 0; t < 100; t++) {
+      const a = ri(2, 5), b = rnz(-7, 7); if (gcd(a, b) !== 1) continue;
+      const qt = [1, rnz(-6, 6), rnz(-9, 9)], r = rnz(-20, 20), dv = padd(pmul(qt, [a, b]), [r]);
+      if (dv.length !== 4 || dv.some(c => c === 0)) continue;
+      return { dv, d: [a, b], a: fmtDivAns(qt, r, poly([a, b])) };
+    }
+  };
+  // f = -+x^5 + m x^3 + c sketch
+  const sketch5 = (s, m, c) => {
+    const f = x => s * x ** 5 + m * x ** 3 + c, xc = Math.sqrt(3 * Math.abs(m) / 5);
+    const P = [[-xc, f(-xc)], [xc, f(xc)]], mx = P.reduce((u, v) => (v[1] > u[1] ? v : u)), mn = P.reduce((u, v) => (v[1] < u[1] ? v : u));
+    const X0 = Math.ceil(xc + 1.5), lo = Math.floor((mn[1] - 8) / 5) * 5, hi = Math.ceil((mx[1] + 8) / 5) * 5;
+    const ptD = p => `(${dc(p[0], 2)}, ${dc(p[1], 2)})`;
+    return { q: `Draw a sketch of the graph of ${fx()} = ${poly([s, 0, m, 0, 0, c])}. Include an appropriate viewing window and write the coordinates of each relative min or max. (5 pts)`, a: `Window e.g. ${X}: [${M}${X0}, ${X0}], ${Y}: [${sn(lo)}, ${sn(hi)}]. Relative max ≈ ${ptD(mx)}; relative min ≈ ${ptD(mn)}. (${s < 0 ? 'Rises left, falls right' : 'Falls left, rises right'}; flattens at (0, ${sn(c)}), which is not a max or min.)`, bad: near5h(xc) || near5h(mx[1]) || near5h(mn[1]) };
+  };
+
+  EXAMS['poly.quiz4'] = { title: 'Unit 4: Polynomial Functions – Quiz', unit: 'poly', kind: 'quiz', day: 4, secs: [
+    { dir: '<b>Part 1 – No Calculator</b>', tp: 'poly.ops', fixed: true, gen: quiz1Gen, items: [
+      { q: mcQ(`3${X}<sup>4</sup> + 4${x2} ${M} ${rad(10)}`, `${x2} ${M} 3${X} + ${F(1, X)} + 4`), a: 'A. I only' },
+      { q: 'Defend your answer to #1. (3 pts)', a: `Answers vary; e.g. I is a polynomial: every exponent is a whole number, and ${M}${rad(10)} is just a real-number constant. II is not a polynomial: ${F(1, X)} = ${X}<sup>${M}1</sup> has a negative exponent.` },
+    ] },
+    { dir: '', tp: 'poly.end', items: [
+      { q: 'Describe the end behavior of the function shown using proper notation. What does the end behavior tell you about the equation for the function? (5 pts)', fig: curveSvg(quizGraph, { lab: false }),
+        a: `${ebTxt('∞', `${M}∞`)}. The graph rises on the left and falls on the right: the ends go in opposite directions, so the degree is odd; the right end falls, so the leading coefficient is negative.`, g: ebGraphGen },
+      { q: cubeQ(1, 2, -4), a: cubeGraph(1, 2, -4), grid: true,
+        g: () => { const a = pick([1, 1, 1, -1]), h = rnz(-4, 4), k = rnz(-5, 5); return { q: cubeQ(a, h, k), a: cubeGraph(a, h, k), grid: true }; } },
+    ] },
+    { dir: '<b>Part 2 – Calculator Allowed</b><br><br><b>Perform the indicated operation. (5 pts each)</b>', brk: true, restart: true, tp: 'poly.ops', items: [
+      { q: `(${poly([1, 4, -6])})(${poly([2, -4])})`, a: poly([2, 4, -28, 24]),
+        g: () => { const A = [1, rnz(-6, 6), rnz(-9, 9)], B = [ri(2, 5), rnz(-6, 6)]; return { q: `(${poly(A)})(${poly(B)})`, a: poly(pmul(A, B)) }; } },
+      { q: `(${poly([3, 0, 1, 0, -4])}) ${M} (${poly([1, 0, 1, -2, 0])})`, a: poly([2, 0, 0, 2, -4]),
+        g: () => { for (;;) { const a = ri(2, 7), d = ri(1, a - 1), b = rnz(-6, 6), c = rnz(-9, 9), e = rnz(-6, 6); const A = [a, 0, b, 0, c], B = [d, 0, b, e, 0]; return { q: `(${poly(A)}) ${M} (${poly(B)})`, a: poly(padd(A, pscale(B, -1))) }; } } },
+    ] },
+    { dir: '<b>Determine the value of A, B, C, and D that makes the equation true. (4 pts)</b>', tp: 'poly.ops', items: [
+      { q: `(${poly([7, 3, -4, 1, -5])}) + (3${X}<sup>3</sup> ${M} B${x2} + 3${X} ${M} C) = A${X}<sup>4</sup> + 6${X}<sup>3</sup> ${M} 10${x2} + D${X} ${M} 17`, a: 'A = 7, B = 6, C = 12, D = 4',
+        g: () => { for (let t = 0; t < 200; t++) {
+          const A = ri(2, 9), p3 = rnz(-6, 6), p2 = rnz(-9, 9), p1 = rnz(-6, 6), p0 = rnz(-9, 9), s3 = rnz(-6, 6), s1 = rnz(-6, 6), B = ri(2, 12), Cc = ri(2, 15);
+          const r3 = p3 + s3, r2 = p2 - B, D = p1 + s1, r0 = p0 - Cc; if (!r3 || !r2 || !D || D === 1 || !r0) continue;
+          const rhs = tsum([[1, 'A' + xp('x', 4)], [r3, xp('x', 3)], [r2, xp('x', 2)], [1, 'D' + X], [r0, '']]);
+          const lhs2 = `${tsum([[s3, xp('x', 3)]])} ${M} B${x2} ${s1 < 0 ? M : '+'} ${Math.abs(s1) === 1 ? '' : Math.abs(s1)}${X} ${M} C`;
+          return { q: `(${poly([A, p3, p2, p1, p0])}) + (${lhs2}) = ${rhs}`, a: `A = ${A}, B = ${B}, C = ${Cc}, D = ${sn(D)}` }; } } },
+    ] },
+    { dir: '', tp: 'poly.long', items: [
+      { q: `Divide using long division (5 pts)<br>${dvd([1, 6, -8, -30, 20], [1, 0, -5])}`, a: `${poly([1, 6, -3])} + ${F(5, poly([1, 0, -5]))}`,
+        g: () => { for (;;) { const c = rnz(-7, 7), qt = [1, rnz(-7, 7), rnz(-9, 9)], r = rnz(-9, 9), dv = padd(pmul(qt, [1, 0, c]), [r]); if (dv.some(z => z === 0)) continue;
+          return { q: `Divide using long division (5 pts)<br>${dvd(dv, [1, 0, c])}`, a: fmtDivAns(qt, r, poly([1, 0, c])) }; } } },
+    ] },
+    { dir: '', tp: 'poly.remainder', items: [
+      { q: `Find ${V('k')} so that (${X} + 3) is a factor of<br>(${tsum([[2, xp('x', 4)], [5, xp('x', 3)], [-1, xp('x', 2)], kTerm(2, 1), [15, '']])}) (5 pts)`, a: `${V('k')} = ${fr(11, 2)} (from ${V('f')}(${M}3) = 33 ${M} 6${V('k')} = 0)`,
+        g: () => { for (;;) { const h = rnz(-4, 4), a = ri(1, 3), b = rnz(-6, 6), c = rnz(-6, 6), d = rnz(-20, 20), m = pick([1, 2, 3]);
+          const rest = a * h ** 4 + b * h ** 3 + c * h * h + d; if (!rest) continue; const k = new Q(-rest, m * h); if (Math.abs(k.v) > 30) continue;
+          return { q: `Find ${V('k')} so that (${shiftIn(h)}) is a factor of<br>(${tsum([[a, xp('x', 4)], [b, xp('x', 3)], [c, xp('x', 2)], kTerm(m, 1), [d, '']])}) (5 pts)`, a: `${V('k')} = ${k.h()}` }; } } },
+    ] },
+    { dir: '', tp: 'poly.synth', items: [
+      { q: `Divide using synthetic division ${dvd([4, -1, 9, 10], [4, 3])} (5 pts)`, a: fmtDivAns([1, -1, 3], 1, poly([4, 3])),
+        g: () => { const s = synthAB(); return { q: `Divide using synthetic division ${dvd(s.dv, s.d)} (5 pts)`, a: s.a }; } },
+    ] },
+    { dir: '', tp: 'poly.end', items: [
+      { ...(({ q, a }) => ({ q, a }))(sketch5(-1, 7, 12)),
+        g: () => { for (;;) { const s = pick([1, -1]), m = -s * ri(3, 9), c = rnz(-15, 15), r = sketch5(s, m, c); if (!r.bad) return { q: r.q, a: r.a }; } } },
+    ] },
+    { dir: '', tp: 'poly.cubes', items: [
+      { q: `Factor 27${X}<sup>3</sup> ${M} 8 (5 pts)`, a: `(3${X} ${M} 2)(9${x2} + 6${X} + 4)`,
+        g: () => { for (;;) { const k = ri(2, 5), a = ri(1, 5), s = pick([1, -1]); if (gcd(k, a) !== 1) continue;
+          return { q: `Factor ${poly([k ** 3, 0, 0, s * a ** 3])} (5 pts)`, a: `(${poly([k, s * a])})(${poly([k * k, -s * k * a, a * a])})` }; } } },
+    ] },
+  ] };
+
+  // ---------- Quiz 2 (day 8) ----------
+  // Kora-style long-division work, drawn as SVG
+  const tSvg = (c, e, first) => { // one term as svg tspans
+    const sgn = first ? (c < 0 ? M : '') : (c < 0 ? ` ${M} ` : ' + '), A = Math.abs(c);
+    const co = e > 0 && A === 1 ? '' : String(A);
+    const v = e === 0 ? '' : `<tspan font-style="italic">x</tspan>${e > 1 ? `<tspan dy="-7" font-size="10">${e}</tspan><tspan dy="7"> </tspan>` : ''}`;
+    return `${sgn}${co}${v}`;
+  };
+  const rowSvg = (cells, y, X0, W) => cells.map(([col, c, e], i) => `<text x="${X0 + col * W}" y="${y}" font-size="15">${tSvg(c, e, i === 0)}</text>`).join('');
+  const workSvg = (W0) => { // W0 = { div: [a,b], top: [[col,c,e]...], dvd: [[col,c,e]...], steps: [{ prod: cells, diff: cells }], ans: { qt: [[c,e]..], r } }
+    const W = 62, X0 = 92, ncol = Math.max(...W0.dvd.map(z => z[0])) + 1; let y = 26, s = '';
+    s += rowSvg(W0.top, y, X0 + 4, W); y += 24;
+    s += `<text x="8" y="${y}" font-size="15">${tSvg(W0.div[0], 1, true)}${tSvg(W0.div[1], 0, false)}</text>`;
+    s += `<path d="M${X0 - 8} ${y + 6} Q${X0 - 2} ${y - 6} ${X0 - 6} ${y - 17} L${X0 + ncol * W + 10} ${y - 17}" fill="none" stroke="#222" stroke-width="1.3"/>`;
+    s += rowSvg(W0.dvd, y, X0, W);
+    W0.steps.forEach(st => {
+      y += 22; s += rowSvg(st.prod, y, X0, W);
+      const c0 = Math.min(...st.prod.map(z => z[0])), c1 = Math.max(...st.prod.map(z => z[0]));
+      s += `<line x1="${X0 + c0 * W - 4}" y1="${y + 5}" x2="${X0 + (c1 + 1) * W - 8}" y2="${y + 5}" stroke="#222" stroke-width="1.1"/>`;
+      y += 22; s += rowSvg(st.diff, y, X0, W);
+    });
+    y += 38;
+    const qt = W0.ans.qt.map(([c, e], i) => tSvg(c, e, i === 0)).join(''), r = W0.ans.r;
+    s += `<text x="10" y="${y}" font-size="15">Answer:   ${qt}${r ? (r < 0 ? ` ${M} ` : ' + ') : ''}</text>`;
+    const chars = W0.ans.qt.reduce((n, [c, e], i) => n + String(Math.abs(c)).length * (Math.abs(c) === 1 && e ? 0 : 1) + (e ? 1.6 : 0) + (i ? 3 : (c < 0 ? 1 : 0)), 0);
+    if (r) { const xr = 10 + 72 + 7.6 * chars + 22; s += `<text x="${xr + 22}" y="${y - 8}" font-size="14" text-anchor="middle">${Math.abs(r)}</text><line x1="${xr}" y1="${y - 4}" x2="${xr + 46}" y2="${y - 4}" stroke="#222"/><text x="${xr + 23}" y="${y + 12}" font-size="14" text-anchor="middle">${tSvg(W0.div[0], 1, true)}${tSvg(W0.div[1], 0, false)}</text>`; }
+    return figSvg(X0 + ncol * W + 30, y + 22, s);
+  };
+  const tH = (arr) => tsum(arr.map(([c, e]) => [c, xp('x', e)]));
+  // a student's wrong long division of a degree-4 dividend with a missing x^3 term
+  const koraGen = () => {
+    for (let t = 0; t < 400; t++) {
+      const a = pick([1, 2, 2, 3, 4]), b = rnz(-5, 5), g = a / gcd(a, b), tt = g * ri(1, 2); if (tt > 4) continue;
+      const u = -b * tt / a, qt = [tt, u, rnz(-6, 6), rnz(-6, 6)], r = rnz(-9, 9), D = padd(pmul(qt, [a, b]), [r]);
+      if (D.length !== 5 || D[1] !== 0 || D[2] === 0 || D[3] === 0 || D[4] === 0 || D.some(c => Math.abs(c) > 60)) continue;
+      const correct = fmtDivAns(qt, r, poly([a, b])), divH = poly([a, b]);
+      const type = pick(['placeholder', 'sign']);
+      // student's terms: [coef, exp]
+      let terms = type === 'placeholder' ? [[D[0], 4], [D[2], 2], [D[3], 1], [D[4], 0]] : [[D[0], 4], [0, 3], [D[2], 2], [D[3], 1], [D[4], 0]];
+      const signStep = ri(0, 2); let ok = true; const steps = [], qts = [];
+      let cur = [terms[0], terms[1]], col = 0, note = '';
+      for (let st = 0; st < terms.length - 1; st++) {
+        const [lc, le] = cur[0]; if (lc % a !== 0) { ok = false; break; }
+        const qc = lc / a, qe = le - 1; if (qe < 0) { ok = false; break; }
+        qts.push([qc, qe]);
+        const p1 = qc * a, p2 = qc * b, pe2 = qe; // product terms: p1 x^le, p2 x^qe
+        let nc; const ne = cur[1][1];
+        if (type === 'sign' && st === signStep) { nc = cur[1][0] + p2; note = { st, prod: tH([[p1, le], [p2, pe2]]), was: cur[1][0], should: cur[1][0] - p2, got: nc, e: ne }; }
+        else nc = cur[1][0] - p2;
+        if (type === 'placeholder' && st === 0) note = { prod: tH([[p1, le], [p2, pe2]]), p2, top: cur[1][0], got: nc, e: ne, pe: pe2 };
+        const prod = [[col, p1, le], [col + 1, p2, pe2]];
+        const next = terms[col + 2];
+        const diff = next ? [[col + 1, nc, ne], [col + 2, next[0], next[1]]] : [[col + 1, nc, ne]];
+        steps.push({ prod, diff });
+        if (!next) { qts.r = nc; break; }
+        cur = [[nc, ne], next]; col++;
+        if (nc === 0) { ok = false; break; }
+      }
+      if (!ok || qts.r === undefined || qts.some(z => z[0] === 0)) continue;
+      const stud = fmtDivAns(qts.map(z => z[0]), 0, '').replace(/^/, ''); // not used directly
+      const studQt = qts.map(([c, e]) => [c, e]);
+      const studStr = tH(studQt) + (qts.r ? (qts.r < 0 ? ` ${M} ` : ' + ') + F(Math.abs(qts.r), divH) : '');
+      if (studStr === correct || Math.abs(qts.r) > 99 || studQt.some(z => Math.abs(z[0]) > 40)) continue;
+      const topCols = type === 'placeholder' ? studQt.map((z, i) => [i + 1, z[0], z[1]]) : studQt.map((z) => [4 - z[1], z[0], z[1]]);
+      const fig = workSvg({ div: [a, b], top: topCols, dvd: terms.map((z, i) => [i, z[0], z[1]]), steps, ans: { qt: studQt, r: qts.r } });
+      let why;
+      if (type === 'placeholder') why = `Kora did not write a placeholder 0${X}<sup>3</sup> for the missing ${X}<sup>3</sup> term. When she subtracted ${note.prod}, she lined the ${tH([[note.p2, note.pe]])} term up under ${tH([[note.top, note.e]])} and combined unlike terms, getting ${tH([[note.got, note.e]])}. With the placeholder, the ${X}<sup>3</sup> terms cancel to ${tH([[-note.p2, 3]])} and ${tH([[note.top, note.e]])} is brought down.`;
+      else why = `In step ${note.st + 1} Kora added instead of subtracting: (${tH([[note.was, note.e]])}) ${M} (${tH([[note.was - note.should, note.e]])}) = ${tH([[note.should, note.e]])}, but she wrote ${tH([[note.got, note.e]])} (she did not subtract the second term of ${note.prod}). Everything after that step is wrong.`;
+      return { q: `Below is the work for a problem from Kora’s last quiz. She was asked to divide ${poly(D)} by ${divH}. Her teacher marked it wrong, but Kora is not sure why. Identify Kora’s mistake and write a brief explanation of what she did wrong. (4 pts)`, fig, a: `${why} Correct answer: ${correct}` };
+    }
+  };
+  const rrtList = (a, c) => { const ps = [], qs = []; for (let i = 1; i <= Math.abs(c); i++) if (c % i === 0) ps.push(i); for (let i = 1; i <= Math.abs(a); i++) if (a % i === 0) qs.push(i);
+    const m = new Map(); ps.forEach(p => qs.forEach(qq => { const v = new Q(p, qq); m.set(v.v, v); })); return [...m.values()].sort((u, v) => u.v - v.v); };
+  const rrtAns = (a, c) => rrtList(a, c).map(z => `±${z.h()}`).join(', ');
+
+  EXAMS['poly.quiz8'] = { title: 'Unit 4: Polynomial Functions Quiz 2', unit: 'poly', kind: 'quiz', day: 8, secs: [
+    { dir: '<b>Factor each expression completely. (4 points each)</b>', tp: 'poly.cubes', items: [
+      { q: poly([8, 0, -14, 0, 3]), a: `(2${x2} ${M} 3)(2${X} ${M} 1)(2${X} + 1)`,
+        g: () => { for (;;) { const A = pick([1, 2, 3, 5]), s = pick([2, 3, 5, 6, 7]), m = pick([1, 2, 3]), n = ri(1, 5); if (gcd(A, s) !== 1 || gcd(m, n) !== 1 || (A === 1 && m === 1)) continue;
+          const P = [A * m * m, 0, -(A * n * n + s * m * m), 0, s * n * n]; if (Math.abs(P[2]) > 60 || P[0] > 45 || P[4] > 80) continue;
+          return { q: poly(P), a: `(${poly([A, 0, -s])})(${poly([m, -n])})(${poly([m, n])})` }; } } },
+      { q: poly([8, 0, 0, -1]), a: `(2${X} ${M} 1)(4${x2} + 2${X} + 1)`,
+        g: () => { for (;;) { const k = ri(1, 5), a = ri(1, 5), s = pick([1, -1]); if (gcd(k, a) !== 1 || k === a) continue;
+          return { q: poly([k ** 3, 0, 0, s * a ** 3]), a: `(${poly([k, s * a])})(${poly([k * k, -s * k * a, a * a])})` }; } } },
+      { q: poly([1, 0, 0, 0, -256]), a: `(${x2} + 16)(${X} + 4)(${X} ${M} 4)`,
+        g: () => { for (;;) { const m = pick([1, 1, 1, 2, 3]), n = ri(1, 5); if (gcd(m, n) !== 1 || m === n) continue;
+          return { q: poly([m ** 4, 0, 0, 0, -(n ** 4)]), a: `(${poly([m * m, 0, n * n])})(${poly([m, n])})(${poly([m, -n])})` }; } } },
+    ] },
+    { dir: '<b>Draw a rough sketch of the <u>end behavior</u> of the function. Then describe the end behavior using proper notation. (4pts)</b>', tp: 'poly.end', items: [
+      { q: `${fx()} = 32352383${X}<sup>77</sup> + 383928748${X}<sup>35</sup> ${M} 849237393${X}<sup>20</sup> + 800000000087${X}`, a: `Sketch: falls on the left, rises on the right (odd degree, positive leading coefficient). ${ebTxt(`${M}∞`, '∞')}`,
+        g: () => { const es = []; while (es.length < 3) { const e = ri(2, 98); if (!es.includes(e)) es.push(e); } es.sort((u, v) => v - u); es.push(1);
+          const big = () => ri(1, 9) * 10 ** ri(6, 8) + ri(0, 9999999), cs = es.map((e, i) => (i === 3 ? ri(1, 9) * 10 ** 11 + ri(0, 99) : big()) * (R() < 0.35 ? -1 : 1));
+          const [l, r] = ends(es[0], cs[0]);
+          return { q: `${fx()} = ${tsum(cs.map((c, i) => [c, xp('x', es[i])]))}`, a: `Sketch: ${sketchTxt(es[0], cs[0])} (${es[0] % 2 ? 'odd' : 'even'} degree, ${cs[0] > 0 ? 'positive' : 'negative'} leading coefficient). ${ebTxt(l, r)}` }; } },
+    ] },
+    { dir: '', tp: 'poly.long', items: [
+      { q: `Below is the work for a problem from Kora’s last quiz. She was asked to divide ${poly([4, 0, -24, -16, 11])} by ${poly([4, 4])}. Her teacher marked it wrong, but Kora is not sure why. Identify Kora’s mistake and write a brief explanation of what she did wrong. (4 pts)`, fig: imgFig('kora', 256), wide: true,
+        a: `Kora did not write a placeholder 0${X}<sup>3</sup> for the missing ${X}<sup>3</sup> term. ${X}<sup>3</sup>(4${X} + 4) = 4${X}<sup>4</sup> + 4${X}<sup>3</sup> (she wrote ${M}4${X}<sup>3</sup>), and she lined the ${X}<sup>3</sup> term up under ${M}24${x2} and combined unlike terms to get 20${x2}. Correct answer: ${fmtDivAns([1, -1, -5, 1], 7, poly([4, 4]))}`,
+        g: () => ({ ...koraGen(), wide: true }) },
+    ] },
+    { dir: '', tp: 'poly.rrt', items: [
+      { q: `List all the possible rational roots of ${eq0([6, 3, 0, -4, 0, 2, 8])} (4 pts)`, a: rrtAns(6, 8),
+        g: () => { for (;;) { const a = pick([2, 3, 4, 6, 8, 9, 10, 12]), c = pick([4, 6, 8, 9, 10, 12, 15, 16]) * pick([1, -1]); if (gcd(a, c) === a) continue;
+          const P = [a, ...[0, 1, 2, 3, 4].map(() => (R() < 0.35 ? 0 : rnz(-6, 6))), c]; return { q: `List all the possible rational roots of ${eq0(P)} (4 pts)`, a: rrtAns(a, c) }; } } },
+    ] },
+    { dir: '<b>Find all solutions to each polynomial using <u>any method</u>. You may use your calculator to help you, but all answers must be supported algebraically. All answers must be exact values—NO decimals. You do not need to write out a list of all possible solutions. (6 pts each)</b>', tp: 'poly.solve', items: [
+      { q: eq0([9, 24, 16, 0]), a: `${X}(3${X} + 4)<sup>2</sup> = 0, so ${lst(['0', fr(-4, 3)])}`,
+        g: () => { for (;;) { const p = ri(2, 5), r = rnz(-7, 7); if (gcd(p, r) !== 1) continue; const P = pmul([1, 0], pmul([p, r], [p, r]));
+          return { q: eq0(P), a: `${X}(${poly([p, r])})<sup>2</sup> = 0, so ${lst(['0', fr(-r, p)])}` }; } } },
+      { q: eq0([1, 2, -11, -12]), a: lst(['−4', '−1', '3']),
+        g: () => { for (;;) { const rs = [rnz(-6, 6), rnz(-6, 6), rnz(-6, 6)]; if (new Set(rs).size < 3) continue; const P = pprod(rs.map(r => [1, -r])); if (P.some(c => c === 0)) continue;
+          return { q: eq0(P), a: lst(rs.sort((u, v) => u - v).map(sn)) }; } } },
+      { q: eq0([1, 5, -4, -20]), a: `(${X} + 5)(${X} + 2)(${X} ${M} 2) = 0, so ${lst(['−5', '±2'])}`,
+        g: () => { for (;;) { const r = rnz(-7, 7), n = ri(1, 5); if (Math.abs(r) === n) continue; const P = pmul([1, -r], [1, 0, -n * n]);
+          return { q: eq0(P), a: `(${shiftIn(r)})(${shiftIn(-n)})(${shiftIn(n)}) = 0, so ${lst([sn(r), `±${n}`])}` }; } } },
+      { q: eq0([1, -1, -12, -8, -160]), a: `(${X} ${M} 5)(${X} + 4)(${x2} + 8) = 0, so ${lst(['5', '−4', `±2${I}${rad(2)}`])}`,
+        g: () => { for (;;) { const r1 = rnz(-6, 6), r2 = rnz(-6, 6), m = pick([2, 3, 5, 6, 7, 8, 10, 12, 18, 20]); if (r1 === r2) continue; const P = pmul(pmul([1, -r1], [1, -r2]), [1, 0, m]); if (P.some(c => c === 0)) continue;
+          return { q: eq0(P), a: `(${shiftIn(r1)})(${shiftIn(r2)})(${x2} + ${m}) = 0, so ${lst([sn(r1), sn(r2), `±${imPart(m)}`])}` }; } } },
+    ] },
+  ] };
+
+  // ---------- Test (day 13) ----------
+  const fuel = x => -0.026 * x ** 3 + 0.47 * x ** 2 - 2.2 * x + 72;
+  const fuelQ = T => `From 1990 to 2010, the total fuel consumption T (in billions of gallons) by cars in the United States can be modeled by the function ${V('t')}(${X}) = ${M}0.026${X}<sup>3</sup> + 0.47${x2} ${M} 2.2${X} + 72 where ${X} is the number of years since 1990. In what year <u>during that time span</u> was the total fuel consumption about ${T} billion gallons? (4 pts)`;
+  // quartic analysis f = a x^4 + b x^2 + c x + d
+  const quartic = (a, b, c, d, strict = true) => {
+    const f = x => a * x ** 4 + b * x * x + c * x + d, fp = x => 4 * a * x ** 3 + 2 * b * x + c;
+    const zs = roots(f, -10, 10), cs = roots(fp, -10, 10);
+    if (cs.length !== 3 || zs.length < 2) return null;
+    if (cs[1] - cs[0] < 0.3 || cs[2] - cs[1] < 0.3) return null;
+    if (strict && cs.some(c => Math.abs(f(c)) < 0.3)) return null;
+    if (strict && (zs.some(z => Math.abs(fp(z)) < 1 || near5(z)) || cs.some(z => near5(z) || near5(f(z))))) return null;
+    const ys = cs.map(f); if (new Set(ys.map(y => dc(y))).size < 3 || Math.abs(ys[1] - ys[0]) < 0.3 || Math.abs(ys[2] - ys[1]) < 0.3) return null;
+    const P = x => `(${dc(x)}, ${dc(f(x))})`, down = a < 0;
+    const mx = down ? [cs[0], cs[2]] : [cs[1]], mn = down ? [cs[1]] : [cs[0], cs[2]];
+    const inc = down ? `(${M}∞, ${dc(cs[0])}) ∪ (${dc(cs[1])}, ${dc(cs[2])})` : `(${dc(cs[0])}, ${dc(cs[1])}) ∪ (${dc(cs[2])}, ∞)`;
+    const dec = down ? `(${dc(cs[0])}, ${dc(cs[1])}) ∪ (${dc(cs[2])}, ∞)` : `(${M}∞, ${dc(cs[0])}) ∪ (${dc(cs[1])}, ${dc(cs[2])})`;
+    const zt = `${X} ≈ ${zs.map(z => dc(z)).join(', ')}`, ext = `Relative max: ${mx.map(P).join(' and ')}; relative min: ${mn.map(P).join(' and ')}`;
+    const stem = `${fx()} = ${tsum([[a, xp('x', 4)], [b, xp('x', 2)], [c, X], [d, '']])}`;
+    return { stem, items: [
+      { q: 'Graph the function', a: `${down ? 'Both ends go down' : 'Both ends go up'}; ${Y}-intercept (0, ${sn(d)}); zeros ${zt.replace(`${X} ≈ `, '≈ ')}; ${ext.charAt(0).toLowerCase() + ext.slice(1)}` },
+      { q: 'State the real zeros.', a: zt },
+      { q: 'State all relative max/mins.', a: ext },
+      { q: 'State the increasing/ decreasing intervals.', a: `Increasing: ${inc}; decreasing: ${dec}` },
+    ] };
+  };
+  const QORIG = quartic(-2, 5, 3, 4, false);
+  // fish tank: height x + h0, width p x − q, length r x − s
+  const tankSvg = (H, Wd, L) => figSvg(340, 150, `<g transform="translate(40 0)"><g fill="none" stroke="#333" stroke-width="1.6"><path d="M40 50 L210 50 L210 120 L40 120 Z"/><path d="M40 50 L80 22 L250 22 L210 50 M250 22 L250 92 L210 120"/></g><path d="M44 62 q8 -4 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 M210 62 L248 35" fill="none" stroke="#5B87C7" stroke-width="1.2"/><text x="34" y="90" font-size="13" text-anchor="end">${H} in.</text><text x="125" y="140" font-size="13" text-anchor="middle">${L} in.</text><text x="236" y="118" font-size="13">${Wd} in.</text></g>`);
+  const svgLin = (k, c) => `${k === 1 ? '' : k}<tspan font-style="italic">x</tspan> ${c < 0 ? M : '+'} ${Math.abs(c)}`;
+  const tankItems = (h0, p, qq, r, s, x) => {
+    const H = x + h0, Wd = p * x - qq, L = r * x - s, Vol = H * Wd * L, gal = (H - 1) * Wd * L / 231;
+    return [
+      { q: `Given that the volume of the tank is ${Vol.toLocaleString('en-US')} in<sup>3</sup>, find the dimensions of the tank. If a graph is used, please provide it and evidence of your problem solving. (4pts)`, a: `(${shiftIn(-h0)})(${poly([p, -qq])})(${poly([r, -s])}) = ${Vol.toLocaleString('en-US')} gives ${X} = ${x}, so the tank is ${H} in. tall, ${Wd} in. wide, and ${L} in. long.` },
+      { q: 'You fill the tank with water such that it has one inch of air above the water line. Given that there are 231 cubic inches in every gallon of water, how many of gallons will fill the tank to the given measurements? (2pts)', a: `Water: ${H - 1} × ${Wd} × ${L} = ${((H - 1) * Wd * L).toLocaleString('en-US')} in<sup>3</sup>; ÷ 231 ≈ ${dc(gal)} gallons` },
+    ];
+  };
+  const tankGen = () => {
+    for (let t = 0; t < 400; t++) {
+      const h0 = ri(1, 4), p = ri(2, 3), qq = ri(1, 3), r = ri(5, 10), s = ri(1, 5), x = ri(6, 12);
+      if (r === p || near5((x + h0 - 1) * (p * x - qq) * (r * x - s) / 231)) continue;
+      const Vol = (x + h0) * (p * x - qq) * (r * x - s), f = z => (z + h0) * (p * z - qq) * (r * z - s) - Vol;
+      const good = roots(f, -30, 60, 9000).filter(z => z + h0 > 0 && p * z - qq > 0 && r * z - s > 0);
+      if (good.length !== 1 || Math.abs(good[0] - x) > 1e-6) continue;
+      return { stem: tankSvg(svgLin(1, h0), svgLin(p, -qq), svgLin(r, -s)), items: tankItems(h0, p, qq, r, s, x) };
+    }
+  };
+  const p3write = (r, s, a, x0, x1) => {
+    const P = pscale(pmul([1, -r], [1, 0, -s]), a);
+    return { q: `The ${X}-intercepts of a 3<sup>rd</sup> degree polynomial function are ${sn(r)} and ±${rad(s)}. If ${V('p')}(${sn(x0)}) = ${sn(peval(P, x0))},<br>a. Find ${V('p')}(${X}) (4 pts)<br>b. Find ${V('p')}(${sn(x1)}) (2 pts)`,
+      a: `a. ${V('p')}(${X}) = ${a === -1 ? M : a === 1 ? '' : sn(a)}(${shiftIn(r)})(${x2} ${M} ${s}) = ${poly(P)}<br>b. ${V('p')}(${sn(x1)}) = ${sn(peval(P, x1))}` };
+  };
+
+  EXAMS['poly.test13'] = { title: 'Unit 4: Polynomials Test', unit: 'poly', kind: 'test', day: 13, secs: [
+    { dir: '<b>Solve each polynomial by factoring. (4 pts each)</b>', tp: 'poly.solve', items: [
+      { q: eq0([5, 0, 0, -40]), a: `5(${X} ${M} 2)(${x2} + 2${X} + 4) = 0, so ${lst(['2', `${M}1 ± ${I}${rad(3)}`])}`,
+        g: () => { for (;;) { const a = ri(2, 5), m = ri(1, 3), sg = pick([1, -1]); if (a * m ** 3 > 140 || (m === 1 && R() < 0.6)) continue;
+          const qd = solveQuad(1, sg * m, m * m); return { q: eq0([a, 0, 0, sg * a * m ** 3]), a: `${a}(${shiftIn(-sg * m)})(${poly([1, -sg * m, m * m])}) = 0, so ${lst([sn(-sg * m), solveQuad(1, -sg * m, m * m).list[0]])}` }; } } },
+      { q: eq0([1, 0, 4, 0, -32]), a: `(${x2} + 8)(${x2} ${M} 4) = 0, so ${lst(['±2', `±2${I}${rad(2)}`])}`,
+        g: () => { for (;;) { const n = ri(1, 5), p = ri(1, 12); if (p === n * n) continue; const P = pmul([1, 0, p], [1, 0, -n * n]); if (P[2] === 0) continue;
+          return { q: eq0(P), a: `(${x2} + ${p})(${x2} ${M} ${n * n}) = 0, so ${lst([`±${n}`, `±${imPart(p)}`])}` }; } } },
+      { q: eq0([1, -3, 4, -12]), a: `(${X} ${M} 3)(${x2} + 4) = 0, so ${lst(['3', `±2${I}`])}`,
+        g: () => { const r = rnz(-6, 6), s = pick([1, 2, 3, 4, 5, 9, 16, 25]); return { q: eq0(pmul([1, -r], [1, 0, s])), a: `(${shiftIn(r)})(${x2} + ${s}) = 0, so ${lst([sn(r), `±${imPart(s)}`])}` }; } },
+    ] },
+    { dir: '', tp: 'poly.synth', items: [
+      { q: `Divide using <b>synthetic division (4 pts)</b><br>${dvd([3, -4, 3, 12], [3, 5])}`, a: fmtDivAns([1, -3, 6], -18, poly([3, 5])),
+        g: () => { const s = synthAB(); return { q: `Divide using <b>synthetic division (4 pts)</b><br>${dvd(s.dv, s.d)}`, a: s.a }; } },
+    ] },
+    { dir: '', tp: 'poly.long', items: [
+      { q: `Divide using <b>long division (4 pts)</b><br>${dvd([2, 0, -68, 78, 53], [2, -10])}`, a: fmtDivAns([1, 5, -9, -6], -7, poly([2, -10])),
+        g: () => { for (;;) { const a = pick([2, 2, 3]), h = rnz(-6, 6), qt = [1, h, rnz(-9, 9), rnz(-9, 9)], r = rnz(-9, 9), dv = padd(pmul(qt, [a, -a * h]), [r]);
+          if (Math.abs(h) < 2 || dv[2] === 0 || dv[3] === 0 || dv[4] === 0) continue; return { q: `Divide using <b>long division (4 pts)</b><br>${dvd(dv, [a, -a * h])}`, a: fmtDivAns(qt, r, poly([a, -a * h])) }; } } },
+    ] },
+    { dir: '', tp: 'poly.end', items: [
+      { q: `Give an example of the equation of a function with the following end behavior: (4 pts)<br>As ${X} → ∞, ${Y} → ${M}∞<br>As ${X} → ${M}∞, ${Y} → ∞`, a: `Answers vary; any odd-degree polynomial with a negative leading coefficient, e.g. ${Y} = ${M}${X}<sup>3</sup>`,
+        g: () => { const [l, r] = pick([['∞', '∞'], [`${M}∞`, `${M}∞`], [`${M}∞`, '∞'], ['∞', `${M}∞`]]); const odd = l !== r, pos = r === '∞', fy = pick([Y, fx()]);
+          const lines = [`As ${X} → ∞, ${fy} → ${r}`, `As ${X} → ${M}∞, ${fy} → ${l}`]; if (R() < 0.5) lines.reverse();
+          return { q: `Give an example of the equation of a function with the following end behavior: (4 pts)<br>${lines.join('<br>')}`, a: `Answers vary; any ${odd ? 'odd' : 'even'}-degree polynomial with a ${pos ? 'positive' : 'negative'} leading coefficient, e.g. ${fy} = ${pos ? '' : M}${X}<sup>${odd ? 3 : 2}</sup>` }; } },
+    ] },
+    { dir: '', tp: 'poly.write', items: [
+      { q: `Write the <u>quadratic</u> equation whose roots are ${F(3, 2)} ± ${F(5, 2)}${I} (note there is NO COMMA!) (4pts)`, a: `2${x2} ${M} 6${X} + 17 = 0 (or ${x2} ${M} 3${X} + ${F(17, 2)} = 0)`,
+        g: () => { const p = 2 * ri(-4, 3) + 1, b = 2 * ri(0, 4) + 1, cc = (p * p + b * b) / 2;
+          return { q: `Write the <u>quadratic</u> equation whose roots are ${new Q(p, 2).h()} ± ${F(b, 2)}${I} (note there is NO COMMA!) (4pts)`, a: `${eq0([2, -2 * p, cc])} (or ${poly([1, -p, new Q(cc, 2)])} = 0)` }; } },
+    ] },
+    { dir: '', tp: 'poly.remainder', items: [
+      { q: `Find ${V('k')} so that when ${tsum([[1, xp('x', 3)], kTerm(2, 2), kTerm(1, 1), [-6, '']])} is divided by (${X} + 3), the remainder is 12. (4 pts)`, a: `${V('k')} = 3 (${V('f')}(${M}3) = 15${V('k')} ${M} 33 = 12)`,
+        g: () => { for (;;) { const h = rnz(-4, 4), m = rnz(-3, 3), n = rnz(-3, 3), c = rnz(-9, 9), k = rnz(-5, 5), co = m * h * h + n * h; if (!co) continue; const Rr = h ** 3 + k * co + c;
+          return { q: `Find ${V('k')} so that when ${tsum([[1, xp('x', 3)], kTerm(m, 2), kTerm(n, 1), [c, '']])} is divided by (${shiftIn(h)}), the remainder is ${sn(Rr)}. (4 pts)`, a: `${V('k')} = ${sn(k)}` }; } } },
+    ] },
+    { dir: '', tp: 'poly.rrt', items: [
+      { q: `Solve ${eq0([1, 0, -12, -8, 3])}. Solutions must be exact, no rounding. (4 pts)`, a: `(${X} + 1)(${X} + 3)(${x2} ${M} 4${X} + 1) = 0, so ${lst(['−3', '−1', `2 ± ${rad(3)}`])}`,
+        g: () => { for (;;) { const r1 = rnz(-4, 4), r2 = rnz(-4, 4), m = rnz(-3, 3), s = pick([2, 3, 5, 6, 7]); if (r1 >= r2) continue;
+          const Qd = [1, -2 * m, m * m - s], P = pmul(pmul([1, -r1], [1, -r2]), Qd); if (P[1] !== 0 && R() < 0.5) continue; if (P.slice(1).some(c => Math.abs(c) > 40) || P[4] === 0) continue;
+          return { q: `Solve ${eq0(P)}. Solutions must be exact, no rounding. (4 pts)`, a: `(${shiftIn(r1)})(${shiftIn(r2)})(${poly(Qd)}) = 0, so ${lst([sn(r1), sn(r2), `${sn(m)} ± ${rad(s)}`])}` }; } } },
+    ] },
+    { dir: '', tp: 'poly.word', items: [
+      { q: fuelQ(50), a: `${M}0.026${X}<sup>3</sup> + 0.47${x2} ${M} 2.2${X} + 72 = 50 gives ${X} ≈ 16.1, so in 2006`, wide: true,
+        g: () => { for (;;) { const T = ri(15, 66); const z = roots(x => fuel(x) - T, 0, 20); if (z.length !== 1 || z[0] % 1 > 0.25) continue;
+          return { q: fuelQ(T), a: `${M}0.026${X}<sup>3</sup> + 0.47${x2} ${M} 2.2${X} + 72 = ${T} gives ${X} ≈ ${dc(z[0])}, so in ${1990 + Math.floor(z[0])}`, wide: true }; } } },
+    ] },
+    { dir: '<b>Use the function below to answer the following questions. Round to the nearest tenth. (2pts each)</b>', tp: 'poly.end', stem: QORIG.stem,
+      gen: () => { for (;;) { const a = pick([-3, -2, -2, -1, 1, 2]), b = -Math.sign(a) * ri(2, 8), c = rnz(-5, 5), d = rnz(-8, 8), G = quartic(a, b, c, d); if (G) return G; } },
+      items: QORIG.items },
+    { dir: '<b>You have a fish tank that you need to fill. The diagram below gives its dimensions.</b>', tp: 'poly.word', stem: imgFig('fishtank', 289), gen: tankGen,
+      items: tankItems(2, 2, 1, 10, 3, 10).map(it => ({ ...it, wide: true })) },
+    { dir: '', tp: 'poly.write', items: [
+      { ...p3write(3, 2, -2, 1, -1), g: () => { for (;;) { const r = rnz(-4, 4), s = pick([2, 3, 5, 6, 7]), a = pick([-3, -2, -1, 2, 3, 4]), x0 = ri(-2, 2), x1 = ri(-3, 3); if (x0 === r || x1 === x0 || x1 === r) continue; return p3write(r, s, a, x0, x1); } } },
+    ] },
+  ] };
+})();
 // EXAMS_DATA_END
 
 (function () {
