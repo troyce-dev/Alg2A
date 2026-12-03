@@ -3421,7 +3421,15 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       g: () => { const k = pick([2, 3, 4]), Xv = ri(5, 15), p = rnz(-5, 5), r = ri(-9, -1), m = (6 - k) * Xv + p + 5 * r; const lin = (c, t) => tsum([[c, X], [t, '']]);
         return { q: `The first term of an arithmetic sequence is (${lin(1, p)}). The sixth term is ${lin(k, m)}. The common difference is (${lin(1, r)}). Find the value of ${X}. (Do not guess and check.)`, a: `${X} = ${Xv}` }; } },
     { q: 'The first row in a theater has 20 seats and each successive row has 2 additional seats. If there are 132 seats in the last row, how many rows are there and how many seats are there in the theater?', a: '57 rows; 4,332 seats', wide: true,
-      g: () => { const a1 = ri(12, 30), d = pick([1, 2, 3]), n = ri(20, 50), last = a1 + (n - 1) * d; return { q: `The first row in a theater has ${a1} seats and each successive row has ${d} additional seat${d === 1 ? '' : 's'}. If there are ${last} seats in the last row, how many rows are there and how many seats are there in the theater?`, a: `${n} rows; ${(n * (a1 + last) / 2).toLocaleString()} seats` }; } },
+      g: () => { const a1 = ri(12, 30), d = pick([1, 2, 3]), n = ri(20, 50), last = a1 + (n - 1) * d, tot = (n * (a1 + last) / 2).toLocaleString(), pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+        return pick([
+          () => ({ q: `The first row in a theater has ${a1} seats and each successive row has ${pl(d, 'additional seat')}. If there are ${last} seats in the last row, how many rows are there and how many seats are there in the theater?`, a: `${n} rows; ${tot} seats` }),
+          () => ({ q: `In one section of a football stadium, the lowest row has ${a1} seats, and each row going up has ${pl(d, 'more seat')} than the row below it. The top row of the section has ${last} seats. How many rows does the section have, and how many seats are in the section altogether?`, a: `${n} rows; ${tot} seats` }),
+          () => ({ q: `On the first day of training for a race, Ana runs for ${a1} minutes. Each day after that she runs ${pl(d, 'minute')} longer than the day before. On her last day of training she runs for ${last} minutes. How many days did she train, and how many minutes did she run in all?`, a: `${n} days; ${tot} minutes` }),
+          () => ({ q: `Marcus puts $${a1} into a savings jar the first week. Every week after that, he puts in $${d} more than the week before. His last deposit is $${last}. For how many weeks did he save, and how much did he save in all?`, a: `${n} weeks; $${tot}` }),
+          () => ({ q: `A brick wall is built in courses (layers). The top course has ${a1} bricks, and each course below it has ${pl(d, 'more brick')} than the course above it. The bottom course has ${last} bricks. How many courses are in the wall, and how many bricks are used in all?`, a: `${n} courses; ${tot} bricks` }),
+          () => ({ q: `An outdoor amphitheater has ${a1} seats in the front row. Each row farther back has ${pl(d, 'more seat')} than the row in front of it, and the back row has ${last} seats. How many rows are in the amphitheater, and how many people can it seat?`, a: `${n} rows; ${tot} people` }),
+        ])(); } },
     { q: `Find the sum of the series: ${sig(25, `${V('n')} = 5`, `(5${V('n')} + 2)`)}`, a: '1617',
       g: () => { const a = ri(2, 7), b = rnz(-6, 6), lo = ri(2, 6), hi = ri(18, 30); let s = 0; for (let n = lo; n <= hi; n++) s += a * n + b; return { q: `Find the sum of the series: ${sig(hi, `${V('n')} = ${lo}`, `(${poly([a, b], 'n')})`)}`, a: sn(s) }; } },
     { q: 'Write in summation notation: 9 + 12 + 15 + … + 135.', a: sig(43, `${V('n')} = 1`, `(3${V('n')} + 6)`),
@@ -3516,34 +3524,125 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
 
   // ---- Unit 2 Test pieces ----
   const cannonStem = (A, B, Cc) => `Some harbor police departments have fire-fighting boats with water cannons. The boats are used to fight fires that occur within the harbor. The function ${Yeq(dpoly([A, B, Cc]))} models the path of the water shot by a cannon where x is the horizontal distance in feet and y is the corresponding height in feet.`;
-  const cannonItems = (A, B, Cc) => { const { h, k, rs } = quadInfo(A, B, Cc), far = rs[1];
+  const cannonItems = (A, B, Cc, S = WSTORY[0]) => { const { h, k, rs } = quadInfo(A, B, Cc), far = rs[1];
     return [
       { q: 'Graph the function using your calculator (make sure ALL key features are visible and your window is appropriate) (4 pts)', a: `e.g. window ${X}: [${sn(Math.floor(rs[0] / 10) * 10)}, ${Math.ceil(far / 10) * 10}], ${Y}: [${sn(-5)}, ${Math.ceil(k / 5) * 5 + 5}]; vertex ≈ (${t1(h)}, ${t1(k)}), ${Y}-intercept (0, ${dn(Cc)}), ${X}-intercepts ≈ ${t1(rs[0])} and ${t1(far)}` },
-      { q: 'How far can the water cannon shoot? <b>(Round to nearest foot)</b> (4 pts)', a: `${Math.round(far)} ft (positive ${X}-intercept ≈ ${dc(far, 2)})` },
-      { q: 'What is the maximum height of the water? (<b>Round to nearest foot)</b> (4 pts)', a: `${Math.round(k)} ft (vertex ≈ (${t1(h)}, ${dc(k, 2)}))` },
+      { q: `${S.far} <b>(Round to nearest ${S.uw})</b> (4 pts)`, a: `${Math.round(far)} ${S.u} (positive ${X}-intercept ≈ ${dc(far, 2)})` },
+      { q: `${S.max} (<b>Round to nearest ${S.uw})</b> (4 pts)`, a: `${Math.round(k)} ${S.u} (vertex ≈ (${t1(h)}, ${dc(k, 2)}))` },
     ]; };
   const gardenQ = Fn => `A rectangular garden is to be enclosed on three sides by fencing. The fourth side is a side of the house. (2 points each)<br>a. What are the dimensions of the largest garden that can be enclosed by ${Fn} meters of fencing?<br>b. What is the maximum area?`;
   const gardenA = Fn => `a. ${dn(Fn / 4)} m (the two sides from the house) by ${dn(Fn / 2)} m (side parallel to the house); A = ${X}(${Fn} ${M} 2${X}) is greatest at ${X} = ${dn(Fn / 4)}<br>b. ${dn(Fn * Fn / 8)} m²`;
   const cartQ = (N, p, k) => `A go-cart track has about ${N} racers per week and charges each racer $${p} to race. The owner estimates that there will be ${k} more racers per week for every $1 reduction in the price per racer. What should the owner of the go-cart track charge in order to maximize weekly revenue? (4 pts)`;
-  const cartA = (N, p, k) => { const x = (k * p - N) / (2 * k); return `$${dn(p - x)} per racer (R = (${p} ${M} ${X})(${N} + ${k}${X}) is greatest at ${X} = ${dn(x)}; revenue ${money((p - x) * (N + k * x))} per week)`; };
+  const cartA = (N, p, k, S = { per: 'racer', when: 'week' }) => { const x = (k * p - N) / (2 * k); return `$${dn(p - x)} per ${S.per} (R = (${p} ${M} ${X})(${N} + ${k}${X}) is greatest at ${X} = ${dn(x)}; revenue ${money((p - x) * (N + k * x))} per ${S.when})`; };
 
   // artillery: y = a x^2 + b x + c through cannon (3, y3), mountain (−1, y_1), target (−2, y_2)
-  const artFig = (a, b, c) => { const f = x => a * x * x + b * x + c, top = Math.max(f(-b / (2 * a)), 100), W = 320, H = 190, X0 = 30, sx = 40, Y0 = 160, sy = 130 / top;
+  const artFig = (a, b, c, label = 'RIVER') => { const f = x => a * x * x + b * x + c, top = Math.max(f(-b / (2 * a)), 100), W = 320, H = 190, X0 = 30, sx = 40, Y0 = 160, sy = 130 / top;
     const P = (x, y) => `${(X0 + (x + 2.5) * sx).toFixed(1)} ${(Y0 - y * sy).toFixed(1)}`;
     let path = ''; for (let i = 0; i <= 50; i++) { const x = -2 + 5 * i / 50; path += (i ? ' L' : 'M') + P(x, f(x)); }
     const lab = (x, y, t, dy = -6) => `<circle cx="${P(x, y).split(' ')[0]}" cy="${P(x, y).split(' ')[1]}" r="3" fill="#222"/><text x="${P(x, y).split(' ')[0]}" y="${(+P(x, y).split(' ')[1] + dy).toFixed(1)}" font-size="10" text-anchor="middle" font-family="Arial, sans-serif">${t}</text>`;
     let tk = ''; for (let x = -2; x <= 4; x++) tk += `<line x1="${P(x, 0).split(' ')[0]}" y1="${Y0}" x2="${P(x, 0).split(' ')[0]}" y2="${Y0 + 4}" stroke="#222"/><text x="${P(x, 0).split(' ')[0]}" y="${Y0 + 15}" font-size="10" text-anchor="middle" font-family="Arial, sans-serif">${sn(x)}</text>`;
-    return figSvg(W, H, `<line x1="10" y1="${Y0}" x2="${W - 10}" y2="${Y0}" stroke="#222"/><line x1="${P(0, 0).split(' ')[0]}" y1="10" x2="${P(0, 0).split(' ')[0]}" y2="${Y0 + 20}" stroke="#222"/>${tk}<path d="${path}" fill="none" stroke="#1F4FB8" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${P(1, 0).split(' ')[0]}" y="${Y0 - 4}" font-size="9" text-anchor="middle" font-family="Arial, sans-serif">RIVER</text>${lab(-2, f(-2), pt(-2, f(-2)))}${lab(-1, f(-1), pt(-1, f(-1)))}${lab(3, f(3), pt(3, f(3)))}`); };
-  const artStem = (y3, y2, y1) => `Artillerymen on a hillside are trying to hit a target behind a mountain on the other side of the river. Their cannon is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in kilometers and ${Y} is in meters. The target is at (${M}2, ${y2}). In order to avoid hitting the mountain on the other side of the river, the projectile from the cannon must go through the point (${M}1, ${y1}).<br><b>Round all answers to the <u>nearest hundredth</u> if necessary.</b>`;
-  const artItems = (a, b, c, L, plane, fig) => { const f = x => a * x * x + b * x + c, D = b * b - 4 * a * (c - L), rs = [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((u, v) => u - v), h = -b / (2 * a), k = f(h);
+    return figSvg(W, H, `<line x1="10" y1="${Y0}" x2="${W - 10}" y2="${Y0}" stroke="#222"/><line x1="${P(0, 0).split(' ')[0]}" y1="10" x2="${P(0, 0).split(' ')[0]}" y2="${Y0 + 20}" stroke="#222"/>${tk}<path d="${path}" fill="none" stroke="#1F4FB8" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${P(1, 0).split(' ')[0]}" y="${Y0 - 4}" font-size="9" text-anchor="middle" font-family="Arial, sans-serif">${label}</text>${lab(-2, f(-2), pt(-2, f(-2)))}${lab(-1, f(-1), pt(-1, f(-1)))}${lab(3, f(3), pt(3, f(3)))}`); };
+  const artStem = (y3, y2, y1, S = ART[0]) => `${S.stem(y3, y2, y1)}<br><b>Round all answers to the <u>nearest hundredth</u> if necessary.</b>`;
+  const artItems = (a, b, c, L, plane, fig, S = ART[0]) => { const f = x => a * x * x + b * x + c, D = b * b - 4 * a * (c - L), rs = [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((u, v) => u - v), h = -b / (2 * a), k = f(h);
     const onPath = rs.find(r => r >= -2 && r <= 3), other = rs.find(r => r !== onPath);
     return [
-      { q: 'Write the equation of the parabolic path of the projectile. (4 pts) (NOTE: If you CANNOT find this equation, come talk to me. I will give you the equation at the cost of the points for this problem.)', fig, wide: true, a: `${Yeq(poly([a, b, c]))} (solve the system 9${V('a')} + 3${V('b')} + ${V('c')} = ${f(3)}, 4${V('a')} ${M} 2${V('b')} + ${V('c')} = ${f(-2)}, ${V('a')} ${M} ${V('b')} + ${V('c')} = ${f(-1)})` },
-      { q: `How high above the river will the projectile be when it crosses the right riverbank at ${X} = 2? (4 pts)`, a: `${sn(f(2))} m` },
-      { q: `How high above the river will the projectile be when it crosses the left riverbank at ${X} = 0? (4 pts)`, a: `${sn(f(0))} m` },
-      { q: `To the nearest tenth, where will the projectile be when ${Y} = ${L}? (4 pts)`, a: `${X} ≈ ${t1(onPath)} km, i.e. at (${t1(onPath)}, ${L}) on its way down to the target (the other solution, ${X} ≈ ${t1(other)}, is behind the cannon)` },
-      { q: `A reconnaissance plane is flying at ${plane} meters above the river. Is it in danger of being hit by projectiles fired along this parabolic route? Explain and verify your answer. (4 pts)`, a: `${k >= plane ? 'Yes' : 'No'}. The highest point is the vertex: ${X} = ${F(sn(-b), sn(2 * a))} = ${dc(h, 2).replace(/\.?0+$/, '')}, ${Y} = ${dc(k, 2).replace(/\.00$/, '')} m, which is ${k >= plane ? 'at or above' : 'below'} ${plane} m${k >= plane ? ', so the plane could be hit' : ', so the projectiles never reach the plane'}.` },
+      { q: `Write the equation of the parabolic path of the ${S.proj}. (4 pts) (NOTE: If you CANNOT find this equation, come talk to me. I will give you the equation at the cost of the points for this problem.)`, fig, wide: true, a: `${Yeq(poly([a, b, c]))} (solve the system 9${V('a')} + 3${V('b')} + ${V('c')} = ${f(3)}, 4${V('a')} ${M} 2${V('b')} + ${V('c')} = ${f(-2)}, ${V('a')} ${M} ${V('b')} + ${V('c')} = ${f(-1)})` },
+      { q: `How high above the ${S.gap} will the ${S.proj} be when it crosses the ${S.rE} at ${X} = 2? (4 pts)`, a: `${sn(f(2))} m` },
+      { q: `How high above the ${S.gap} will the ${S.proj} be when it crosses the ${S.lE} at ${X} = 0? (4 pts)`, a: `${sn(f(0))} m` },
+      { q: `To the nearest tenth, where will the ${S.proj} be when ${Y} = ${L}? (4 pts)`, a: `${X} ≈ ${t1(onPath)} ${S.xu}, i.e. at (${t1(onPath)}, ${L}) on its way down to the ${S.target} (the other solution, ${X} ≈ ${t1(other)}, is behind the ${S.launcher})` },
+      { q: `${S.air(plane)} Is it in danger of being hit by ${S.proj}s fired along this parabolic route? Explain and verify your answer. (4 pts)`, a: `${k >= plane ? 'Yes' : 'No'}. The highest point is the vertex: ${X} = ${F(sn(-b), sn(2 * a))} = ${dc(h, 2).replace(/\.?0+$/, '')}, ${Y} = ${dc(k, 2).replace(/\.00$/, '')} m, which is ${k >= plane ? 'at or above' : 'below'} ${plane} m${k >= plane ? `, so the ${S.airN} could be hit` : `, so the ${S.proj}s never reach the ${S.airN}`}.` },
     ]; };
+
+
+  // ================= story pools for regenerated word problems =================
+  const rr = ([lo, hi, div = 1]) => ri(lo, hi) / div;
+  // vertex-form flight (golf): a. vertex  b. maximum height
+  const VSTORY = [
+    { intro: e => `The flight of a particular golf shot can be modeled by the function ${e} where ${X} is the horizontal distance (in yards) from the impact point and ${Y} is the height (in yards) of the golf ball.`, obj: 'the golf ball', u: 'yards', as: [0.01, 0.02, 0.03, 0.04, 0.05], h: [9, 16, 10], k: [10, 30] },
+    { intro: e => `A punter kicks a football. The path of the ball can be modeled by ${e} where ${X} is the horizontal distance (in feet) from where the ball was kicked and ${Y} is the height of the ball (in feet).`, obj: 'the football', u: 'feet', as: [0.04, 0.05, 0.06, 0.08], h: [20, 35], k: [30, 55], y0: [0, 6] },
+    { intro: e => `A jet of water from a decorative fountain follows the path ${e} where ${X} is the horizontal distance (in feet) from the nozzle and ${Y} is the height of the water (in feet).`, obj: 'the water', u: 'feet', as: [0.5, 0.75, 1.25, 1.5, 2], h: [2, 5], k: [6, 14], y0: [0, 4] },
+    { intro: e => `A dolphin leaps out of the water at an aquarium show. Its path is modeled by ${e} where ${X} is the horizontal distance (in feet) from where it left the water and ${Y} is its height (in feet) above the water.`, obj: 'the dolphin', u: 'feet', as: [0.25, 0.5, 0.75, 1.5, 2], h: [3, 6], k: [4, 12], y0: [-3, 0] },
+    { intro: e => `A basketball shot follows the path ${e} where ${X} is the horizontal distance (in feet) from the shooter and ${Y} is the height of the ball (in feet).`, obj: 'the basketball', u: 'feet', as: [0.05, 0.1, 0.15, 0.2], h: [8, 14], k: [12, 18], y0: [5, 9] },
+    { intro: e => `An archer shoots an arrow at a distant target. The arrow’s path is modeled by ${e} where ${X} is the horizontal distance (in meters) from the archer and ${Y} is the height of the arrow (in meters).`, obj: 'the arrow', u: 'meters', as: [0.001, 0.002, 0.003, 0.004], h: [40, 90], k: [5, 15], y0: [0.5, 3] },
+  ];
+  const gFlight = () => { const S = pick(VSTORY); for (let t = 0; ; t++) { const a = pick(S.as), h = ri(S.h[0], S.h[1]) * (S.h[2] || 1), k = ri(...S.k), y0 = k - a * h * h; if (S.y0 && t < 5000 && (y0 < S.y0[0] || y0 > S.y0[1])) continue;
+    const e = Yeq(`${M}${dn(a, false)}(${X} ${M} ${h})<sup>2</sup> + ${k}`);
+    return { q: `${S.intro(e)} (No, you do not need a calculator for this!)<br>a. What is the vertex? (2 pts)<br>b. What is the maximum height of ${S.obj}? (2 pts)`, a: `a. (${h}, ${k})<br>b. ${k} ${S.u}`, wide: true }; } };
+
+  // intercept-form leap (Lizzie): a. how high  b. how far
+  const LSTORY = [
+    { intro: e => `Lucky Lizzie, the lovely leaping lizard can leap according to the quadratic model ${e}, where ${X} represents the horizontal distance of her leap (in feet) and ${Y} represents the height (in feet).`, a1: 'How high can Lizzie leap?', b1: 'How far (horizontally) can Lizzie leap?', u: 'ft', a: [4, 9, 100], d: [3, 6] },
+    { intro: e => `A frog jumps from one lily pad to another. The path of its jump is modeled by ${e}, where ${X} is the horizontal distance (in feet) from where it took off and ${Y} is its height (in feet).`, a1: 'What is the greatest height the frog reaches?', b1: 'How far (horizontally) does the frog jump?', u: 'ft', a: [10, 30, 100], d: [2, 4] },
+    { intro: e => `A grasshopper’s hop can be described by ${e}, where ${X} is how far it has traveled forward (in inches) and ${Y} is its height off the ground (in inches).`, a1: 'How high does the grasshopper hop?', b1: 'How far forward does the grasshopper land from where it started?', u: 'in.', a: [5, 15, 100], d: [5, 15] },
+    { intro: e => `A kangaroo’s bound across a field follows the model ${e}, where ${X} is the horizontal distance (in feet) and ${Y} is the kangaroo’s height (in feet).`, a1: 'What is the maximum height of the kangaroo during the bound?', b1: 'How long (horizontally) is one bound?', u: 'ft', a: [5, 15, 100], d: [7, 13] },
+    { intro: e => `A house cat jumps from the floor onto a nearby rug. The path of the jump is modeled by ${e}, where ${X} is the horizontal distance (in feet) and ${Y} is the cat’s height above the floor (in feet).`, a1: 'How high does the cat jump?', b1: 'How far (horizontally) does the cat jump?', u: 'ft', a: [20, 50, 100], d: [2, 4] },
+    { intro: e => `A mountain goat leaps across a gap between two rocks at the same level. Its path is modeled by ${e}, where ${X} is the horizontal distance (in feet) from its starting rock and ${Y} is its height (in feet) above the rocks.`, a1: 'How high above the rocks does the goat rise?', b1: 'How wide a gap (horizontally) can the goat leap?', u: 'ft', a: [10, 25, 100], d: [4, 7] },
+  ];
+  const gLeap = () => { const S = pick(LSTORY), a = rr(S.a), d = 2 * ri(...S.d), e = Yeq(`${dn(-a)}${X}(${X} ${M} ${d})`);
+    return { q: `${S.intro(e)} (No, you don’t need a calculator to do this!)<br>a. ${S.a1} (5 pts)<br>b. ${S.b1} (5 pts)`, wide: true,
+      a: `a. The vertex is halfway between the ${X}-intercepts 0 and ${d}, at ${X} = ${d / 2}: ${Y} = ${dn(-a)}(${d / 2})(${sn(-d / 2)}) = ${dn(a * d * d / 4)} ${S.u} high<br>b. ${d} ${S.u} (the ${X}-intercepts are 0 and ${d})` }; };
+
+  // calculator launch (catapult): a. Quadrant I graph  b. max height  c. how far  d. starting height
+  const CSTORY = [
+    { intro: e => `The path of a large stone fired from a catapult can be modeled by ${e} where ${X} is the horizontal distance the stone travels (in yards) and ${Y} is the height of the stone (in yards).`, obj: 'stone', c: 'How far from the catapult can the stone go?', d: 'From what height is the stone thrown?', u: 'yards', A: [300, 800, 100000], B: [800, 1500, 1000], C: [10, 30, 10] },
+    { intro: e => `The path of a shot put throw can be modeled by ${e} where ${X} is the horizontal distance (in feet) from the thrower and ${Y} is the height of the shot (in feet).`, obj: 'shot', c: 'How far from the thrower does the shot land?', d: 'From what height is the shot released?', u: 'feet', A: [150, 350, 10000], B: [600, 1000, 1000], C: [50, 70, 10] },
+    { intro: e => `A softball is hit so that its path is modeled by ${e} where ${X} is the horizontal distance (in feet) from home plate and ${Y} is the height of the ball (in feet).`, obj: 'ball', c: 'How far from home plate does the ball land?', d: 'From what height is the ball hit?', u: 'feet', A: [20, 50, 10000], B: [700, 1100, 1000], C: [25, 45, 10] },
+    { intro: e => `A water rocket is launched from a platform. Its path is modeled by ${e} where ${X} is the horizontal distance (in meters) from the platform and ${Y} is the height of the rocket (in meters).`, obj: 'rocket', c: 'How far from the platform does the rocket land?', d: 'From what height is the rocket launched?', u: 'meters', A: [20, 60, 1000], B: [1200, 2000, 1000], C: [10, 30, 10] },
+    { intro: e => `A signal flare is fired from the deck of a boat. The flare’s path is modeled by ${e} where ${X} is the horizontal distance (in meters) from the boat and ${Y} is the height of the flare above the water (in meters).`, obj: 'flare', c: 'How far from the boat does the flare come down?', d: 'From what height is the flare fired?', u: 'meters', A: [30, 80, 10000], B: [800, 1300, 1000], C: [20, 50, 10] },
+    { intro: e => `At a fall festival, a compressed-air cannon launches a pumpkin. The pumpkin’s path is modeled by ${e} where ${X} is the horizontal distance (in feet) from the cannon and ${Y} is the height of the pumpkin (in feet).`, obj: 'pumpkin', c: 'How far from the cannon does the pumpkin land?', d: 'From what height is the pumpkin launched?', u: 'feet', A: [100, 300, 100000], B: [700, 1200, 1000], C: [40, 90, 10] },
+  ];
+  const gLaunch = () => { const S = pick(CSTORY); for (;;) { const A = -rr(S.A), B = rr(S.B), Cc = rr(S.C); if (calcTie(A, B, Cc) || quadInfo(A, B, Cc).k > 100) continue;
+    return { q: `${S.intro(Yeq(dpoly([A, B, Cc])))}<br>a. Make a Quadrant I graph of the function<br>b. What is the maximum height of the ${S.obj}?<br>c. ${S.c}<br>d. ${S.d}`, a: catapult(A, B, Cc, S.u), wide: true }; } };
+
+  // calculator group (harbor water cannon): stem + graph / how far / max height, nearest whole unit
+  const WSTORY = [
+    { stem: e => `Some harbor police departments have fire-fighting boats with water cannons. The boats are used to fight fires that occur within the harbor. The function ${e} models the path of the water shot by a cannon where x is the horizontal distance in feet and y is the corresponding height in feet.`, far: 'How far can the water cannon shoot?', max: 'What is the maximum height of the water?', u: 'ft', uw: 'foot', A: [20, 60, 10000], B: [300, 700, 1000], C: [50, 120, 10] },
+    { stem: e => `A firefighter standing on a ladder truck sprays water from a hose. The function ${e} models the path of the water, where x is the horizontal distance in feet from the nozzle and y is the height of the water in feet.`, far: 'How far from the nozzle does the water hit the ground?', max: 'How high does the stream of water reach?', u: 'ft', uw: 'foot', A: [40, 90, 10000], B: [400, 800, 1000], C: [150, 300, 10] },
+    { stem: e => `A snow blower throws snow out of its chute. The function ${e} models the path of the snow, where x is the horizontal distance in feet from the chute and y is the height of the snow in feet.`, far: 'How far from the chute does the snow land?', max: 'What is the greatest height the snow reaches?', u: 'ft', uw: 'foot', A: [200, 600, 10000], B: [500, 1000, 1000], C: [25, 40, 10] },
+    { stem: e => `A fountain in a city park shoots an arc of water from a nozzle on top of a statue. The function ${e} models the path of the water, where x is the horizontal distance in feet from the nozzle and y is the height in feet above the pool.`, far: 'How far from the nozzle does the water land in the pool?', max: 'What is the maximum height of the arc of water?', u: 'ft', uw: 'foot', A: [300, 800, 10000], B: [800, 1500, 1000], C: [50, 120, 10] },
+    { stem: e => `A large irrigation gun sprays water across a farm field. The function ${e} models the path of the water, where x is the horizontal distance in meters from the sprinkler and y is the height of the water in meters.`, far: 'How far does the irrigation gun spray?', max: 'What is the maximum height of the water?', u: 'm', uw: 'meter', A: [100, 300, 10000], B: [400, 800, 1000], C: [15, 30, 10] },
+    { stem: e => `Students at a science fair test a potato launcher. The function ${e} models the path of the potato, where x is the horizontal distance in feet from the launcher and y is the height of the potato in feet.`, far: 'How far from the launcher does the potato land?', max: 'What is the maximum height of the potato?', u: 'ft', uw: 'foot', A: [20, 60, 10000], B: [400, 800, 1000], C: [30, 60, 10] },
+  ];
+  const gWater = () => { const S = pick(WSTORY); for (;;) { const A = -rr(S.A), B = rr(S.B), Cc = rr(S.C); const { k, rs } = quadInfo(A, B, Cc); if (Math.abs(rs[1] - Math.round(rs[1])) > 0.45 || Math.abs(k - Math.round(k)) > 0.45) continue;
+    return { stem: S.stem(Yeq(dpoly([A, B, Cc]))), items: cannonItems(A, B, Cc, S) }; } };
+
+  // three-sided fencing (garden): a. dimensions  b. maximum area
+  const FSTORY = [
+    { t: F0 => `A rectangular garden is to be enclosed on three sides by fencing. The fourth side is a side of the house. (2 points each)<br>a. What are the dimensions of the largest garden that can be enclosed by ${F0} meters of fencing?`, wall: 'house', u: 'm', r: [10, 45] },
+    { t: F0 => `A farmer is building a rectangular dog pen against the side of a barn, so fencing is needed on only three sides. (2 points each)<br>a. What are the dimensions of the largest pen that can be built with ${F0} feet of fencing?`, wall: 'barn', u: 'ft', r: [20, 80] },
+    { t: F0 => `A rancher wants to fence in a rectangular corral along a straight river. No fence is needed along the river. (2 points each)<br>a. What are the dimensions of the largest corral the rancher can make with ${F0} yards of fencing?`, wall: 'river', u: 'yd', r: [20, 60] },
+    { t: F0 => `A lifeguard is marking off a rectangular swimming area at a beach with a rope and floats. The shoreline forms one side, so rope is needed for only the other three sides. (2 points each)<br>a. What are the dimensions of the largest swimming area that can be marked off with ${F0} meters of rope?`, wall: 'shoreline', u: 'm', r: [20, 75] },
+    { t: F0 => `A school is building a rectangular play area against one wall of the gym. A fence will go on the other three sides. (2 points each)<br>a. What are the dimensions of the largest play area that can be enclosed by ${F0} feet of fencing?`, wall: 'gym wall', u: 'ft', r: [30, 90] },
+    { t: F0 => `A rectangular chicken run is being built against the back of a shed, using wire fencing for the other three sides. (2 points each)<br>a. What are the dimensions of the largest chicken run that can be built with ${F0} feet of fencing?`, wall: 'shed', u: 'ft', r: [10, 30] },
+  ];
+  const gFence = () => { const S = pick(FSTORY), F0 = 2 * ri(...S.r);
+    return { q: `${S.t(F0)}<br>b. What is the maximum area?`, wide: true,
+      a: `a. ${dn(F0 / 4)} ${S.u} (the two sides that meet the ${S.wall}) by ${dn(F0 / 2)} ${S.u} (side parallel to the ${S.wall}); A = ${X}(${F0} ${M} 2${X}) is greatest at ${X} = ${dn(F0 / 4)}<br>b. ${dn(F0 * F0 / 8)} ${S.u}²` }; };
+
+  // price drop revenue (go-cart)
+  const RSTORY = [
+    { t: (N, p, k) => `A go-cart track has about ${N} racers per week and charges each racer $${p} to race. The owner estimates that there will be ${k} more racers per week for every $1 reduction in the price per racer. What should the owner of the go-cart track charge in order to maximize weekly revenue? (4 pts)`, per: 'racer', when: 'week', p: [20, 45], ks: [10, 20, 25, 30] },
+    { t: (N, p, k) => `A small movie theater sells about ${N} tickets each night at $${p} per ticket. The manager estimates that for every $1 decrease in the ticket price, ${k} more tickets will be sold each night. What ticket price will maximize the theater’s nightly revenue? (4 pts)`, per: 'ticket', when: 'night', p: [12, 24], ks: [10, 15, 20, 25] },
+    { t: (N, p, k) => `A yoga studio has ${N} members who each pay $${p} per month. A survey shows that for every $1 decrease in the monthly fee, ${k} more people would join. What monthly fee should the studio charge to maximize its monthly revenue? (4 pts)`, per: 'member', when: 'month', p: [40, 80], ks: [4, 5, 6, 8, 10] },
+    { t: (N, p, k) => `A car wash washes about ${N} cars per week and charges $${p} per wash. The owner estimates that ${k} more cars will come each week for every $1 the price is lowered. What price per wash will give the greatest weekly revenue? (4 pts)`, per: 'wash', when: 'week', p: [12, 25], ks: [15, 20, 25, 30, 40] },
+    { t: (N, p, k) => `A skating rink averages ${N} skaters each Saturday and charges $${p} for admission. For every $1 decrease in admission, the rink expects ${k} more skaters. What admission price will maximize the rink’s Saturday revenue? (4 pts)`, per: 'skater', when: 'Saturday', p: [10, 20], ks: [10, 15, 20, 25] },
+    { t: (N, p, k) => `A food truck sells about ${N} burritos a day at $${p} each. The owner estimates that ${k} more burritos would sell each day for every $1 drop in price. What price per burrito will maximize daily revenue? (4 pts)`, per: 'burrito', when: 'day', p: [9, 16], ks: [10, 15, 20, 25] },
+  ];
+  const gRevenue = () => { const S = pick(RSTORY), k = pick(S.ks), p = ri(...S.p), xs = ri(2, Math.floor(p / 3)), N = k * p - 2 * k * xs;
+    return { q: S.t(N, p, k), a: cartA(N, p, k, S), wide: true }; };
+
+  const ART = [
+    { stem: (y3, y2, y1) => `Artillerymen on a hillside are trying to hit a target behind a mountain on the other side of the river. Their cannon is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in kilometers and ${Y} is in meters. The target is at (${M}2, ${y2}). In order to avoid hitting the mountain on the other side of the river, the projectile from the cannon must go through the point (${M}1, ${y1}).`,
+      proj: 'projectile', gap: 'river', rE: 'right riverbank', lE: 'left riverbank', xu: 'km', launcher: 'cannon', target: 'target', air: P => `A reconnaissance plane is flying at ${P} meters above the river.`, airN: 'plane', label: 'RIVER' },
+    { stem: (y3, y2, y1) => `A rescue team on a cliff fires a line-throwing rocket toward a ledge on the far side of a canyon. Their launcher is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in hundreds of meters and ${Y} is in meters. The ledge is at (${M}2, ${y2}). To clear a rocky ridge on the far side of the canyon, the rocket must pass through the point (${M}1, ${y1}). The canyon floor runs from ${X} = 0 to ${X} = 2.`,
+      proj: 'rocket', gap: 'canyon floor', rE: 'near edge of the canyon floor', lE: 'far edge of the canyon floor', xu: 'hundred meters', launcher: 'launcher', target: 'ledge', air: P => `A news helicopter is hovering at ${P} meters above the canyon floor.`, airN: 'helicopter', label: 'CANYON' },
+    { stem: (y3, y2, y1) => `A park ranger on a hilltop fires a signal flare toward a campsite on the far side of a lake. The ranger is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in kilometers and ${Y} is in meters. The campsite is at (${M}2, ${y2}). To clear a ridge on the far shore, the flare must pass through the point (${M}1, ${y1}). The lake stretches from ${X} = 0 to ${X} = 2.`,
+      proj: 'flare', gap: 'lake', rE: 'near shore of the lake', lE: 'far shore of the lake', xu: 'km', launcher: 'ranger', target: 'campsite', air: P => `A small seaplane is flying at ${P} meters above the lake.`, airN: 'seaplane', label: 'LAKE' },
+    { stem: (y3, y2, y1) => `Volcano researchers on a ridge fire a sensor probe at a target inside a crater. Their launcher is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in kilometers and ${Y} is in meters. The target is at (${M}2, ${y2}). To clear the crater rim, the probe must pass through the point (${M}1, ${y1}). Between the ridge and the crater is a lava channel from ${X} = 0 to ${X} = 2.`,
+      proj: 'probe', gap: 'lava channel', rE: 'right edge of the lava channel', lE: 'left edge of the lava channel', xu: 'km', launcher: 'launcher', target: 'target', air: P => `A survey airplane is flying at ${P} meters above the lava channel.`, airN: 'airplane', label: 'LAVA' },
+    { stem: (y3, y2, y1) => `A ski patrol uses a compressed-air launcher to send a snow-control charge to a slope on the other side of a valley. The launcher is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in kilometers and ${Y} is in meters. The slope target is at (${M}2, ${y2}). To clear a ridge in front of the slope, the charge must pass through the point (${M}1, ${y1}). The valley floor runs from ${X} = 0 to ${X} = 2.`,
+      proj: 'charge', gap: 'valley floor', rE: 'right edge of the valley floor', lE: 'left edge of the valley floor', xu: 'km', launcher: 'launcher', target: 'slope', air: P => `A rescue helicopter is hovering at ${P} meters above the valley floor.`, airN: 'helicopter', label: 'VALLEY' },
+  ];
 
   // ================= Quiz 1 (day 5) =================
   EXAMS['quadf.quiz5'] = { title: 'Unit 2: Quadratics Quiz 1', unit: 'quadf', kind: 'quiz', day: 5, secs: [
@@ -3573,7 +3672,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
     { dir: '', tp: 'quadf.word', items: [
       { q: golfQ(-0.02, 130, 18), a: 'a. (130, 18)<br>b. 18 yards', wide: true,
-        g: () => { const a = -pick([1, 2, 3, 4, 5]) / 100, h = 10 * ri(9, 16), k = ri(10, 30); return { q: golfQ(a, h, k), a: `a. (${h}, ${k})<br>b. ${k} yards` }; } },
+        g: gFlight },
       { q: `Solve ${'2'} ${M} ${F(2, 3)}(3${X} ${M} 1) = ${F(1, 4)}(${X} + 3) You MUST eliminate the fractions. (4 pts)`, a: `Multiply by 12: 24 ${M} 8(3${X} ${M} 1) = 3(${X} + 3) → 32 ${M} 24${X} = 3${X} + 9 → ${X} = ${fr(23, 27)}`, g: gSolve1 },
     ] },
   ] };
@@ -3597,7 +3696,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
     { dir: '', tp: 'quadf.word', items: [
       { q: lizQ(0.06, 8), a: lizA(0.06, 8), wide: true,
-        g: () => { const a = ri(4, 9) / 100, d = 2 * ri(3, 6); return { q: lizQ(a, d), a: lizA(a, d) }; } },
+        g: gLeap },
     ] },
     { dir: '<b>Part 2 – Calculator</b><br><b>Round answers to <u>tenths</u> if necessary [2 for each part]</b><br>a. Graph each of the following in a window that shows the vertex, all intercepts, and is centered in the window.<br>b. Find the vertex.<br>c. Find the x-intercept(s).<br>d. Find the y-intercept(s)', brk: true, restart: true, tp: 'quadf.calc', items: [
       { q: Yeq(dpoly([-1.6, -5.3, 10.6])), a: calcAns(-1.6, -5.3, 10.6), g: gCalcStd },
@@ -3605,7 +3704,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
     { dir: '', tp: 'quadf.calc', items: [
       { q: catQ(-0.00545, 1.145, 1.2), a: catapult(-0.00545, 1.145, 1.2), wide: true,
-        g: () => { for (;;) { const A = -ri(300, 800) / 100000, B = ri(800, 1500) / 1000, Cc = ri(10, 30) / 10; const { k, rs } = quadInfo(A, B, Cc); if (k > 100 || rs[1] > 400 || calcTie(A, B, Cc)) continue; return { q: catQ(A, B, Cc), a: catapult(A, B, Cc) }; } } },
+        g: gLaunch },
     ] },
   ] };
 
@@ -3644,21 +3743,21 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
         g: () => { const a = pick([2, 3, -2, 4, -1]), [p, r] = sameParity(-8, 9); return { q: `What is the ${X} coordinate of the vertex in the function ${V('f')}(${X}) = ${ipf(a, p, r)}? <b>(4 points)</b>`, a: `${X} = ${sn((p + r) / 2)} (halfway between the zeros ${sn(p)} and ${sn(r)})` }; } },
     ] },
     { dir: '<b>Part 2- Calculator allowed</b>', brk: true, restart: true, tp: 'quadf.calc', fixed: true, stem: cannonStem(-0.0035, 0.504, 8.2),
-      gen: () => { for (;;) { const A = -ri(20, 60) / 10000, B = ri(300, 700) / 1000, Cc = ri(50, 120) / 10; const { k, rs } = quadInfo(A, B, Cc); if (Math.abs(rs[1] - Math.round(rs[1])) > 0.45 || Math.abs(k - Math.round(k)) > 0.45) continue; return { stem: cannonStem(A, B, Cc), items: cannonItems(A, B, Cc) }; } },
+      gen: gWater,
       items: cannonItems(-0.0035, 0.504, 8.2) },
     { dir: '', tp: 'quadf.word', items: [
-      { q: gardenQ(30), a: gardenA(30), wide: true, g: () => { const Fn = 2 * ri(10, 45); return { q: gardenQ(Fn), a: gardenA(Fn) }; } },
+      { q: gardenQ(30), a: gardenA(30), wide: true, g: gFence },
     ] },
     { dir: '', tp: 'quadf.word', fixed: true, stem: artStem(250, 50, 410),
       gen: () => { for (;;) { const A = ri(5, 10), a = -10 * A, B = ri(4, 28), b = 10 * B, h = b / (-2 * a); if (h < 0.3 || h > 1.5) continue; const c = 10 * ri(45, 75), f = x => a * x * x + b * x + c;
           const y1 = f(-1), y2 = f(-2), y3 = f(3); if (y2 < 20 || y2 > y1 - 150 || y3 < 60 || y3 > y1 + 200 || f(2) <= 0) continue;
           const lo = Math.ceil((y2 + 40) / 10), hi = Math.floor((Math.min(y3, y1) - 40) / 10); if (hi < lo) continue; const L = 10 * ri(lo, hi);
           const k = f(h), plane = 5 * Math.round(k / 5) + pick([-15, -10, -5, 5, 10, 15]);
-          return { stem: artStem(y3, y2, y1), items: artItems(a, b, c, L, plane, artFig(a, b, c)) }; } },
+          const S = pick(ART); return { stem: artStem(y3, y2, y1, S), items: artItems(a, b, c, L, plane, artFig(a, b, c, S.label), S) }; } },
       items: artItems(-80, 120, 610, 130, 660, imgFig('artillery', 320)) },
     { dir: '', tp: 'quadf.word', items: [
       { q: cartQ(380, 35, 20), a: cartA(380, 35, 20), wide: true,
-        g: () => { const k = pick([10, 20, 25, 30]), p = ri(20, 45), xs = ri(2, Math.floor(p / 3)), N = k * p - 2 * k * xs; return { q: cartQ(N, p, k), a: cartA(N, p, k) }; } },
+        g: gRevenue },
     ] },
   ] };
 })();
@@ -3699,8 +3798,31 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return { q: `${LG(u ** a, String(v ** bb))} · ${LG(v ** c, String(u ** e))}`, a: big ? `${new Q(bb, a).h()} · ${new Q(e, c).h()} = ${new Q(bb * e, a * c).h()}` : `${bb} · ${e} = ${bb * e}` };
   });
   const rootBase = () => until(() => { const c = pick([2, 3, 5, 6, 7]), k = ri(1, 3); if (c ** k > 216) return null; return { q: LOG(rad(c), `${c ** k}${rad(c)}`), a: `${c}<sup>${F(2 * k + 1, 2)}</sup> = (${rad(c)})<sup>${2 * k + 1}</sup>, so the answer is ${2 * k + 1}` }; });
-  const contInt = (big) => () => { const P = ri(10, 90) * 100, r = ri(5, 13) / 2, t = big ? ri(2, 15) : ri(4, 30) / 2, A = P * Math.exp(r / 100 * t);
-    return { q: `If $${P} is deposited in an account that pays ${r}% APR compounded <u>continuously</u>, how much will be in the account after ${t} years? ${big ? '<b>Round to the nearest dollar. (6 points)</b>' : '<b>(Round to the nearest dollar)</b> (4pts)'}`, a: `${V('A')} = ${P}${V('e')}<sup>${+(r / 100).toFixed(4)}(${t})</sup> ≈ ${money(Math.round(A), false)}` }; };
+  // continuous interest: a pool of stories (same question: amount after t years, nearest dollar)
+  const NAMES = ['Maya', 'Jordan', 'Luis', 'Priya', 'Ethan', 'Aaliyah', 'Noah', 'Sofia', 'Marcus', 'Grace'];
+  const INT_STORIES = [
+    (P, r, t) => `If $${P} is deposited in an account that pays ${r}% APR compounded <u>continuously</u>, how much will be in the account after ${t} years?`,
+    (P, r, t, n) => `When ${n} was born, ${n}’s parents put $${P} into a college fund that earns ${r}% interest compounded <u>continuously</u>. If no other money is added, how much will the college fund be worth ${t} years later?`,
+    (P, r, t) => `A bank sells a certificate of deposit (CD) that pays ${r}% annual interest compounded <u>continuously</u>. If you buy a $${P} CD, how much will it be worth when it matures in ${t} years?`,
+    (P, r, t, n) => `For ${n}’s birthday, a grandparent gives ${n} $${P}, which ${n} deposits in a savings account earning ${r}% APR compounded <u>continuously</u>. If ${n} makes no withdrawals, how much money will be in the savings account after ${t} years?`,
+    (P, r, t, n) => `${n} is saving up to buy a car and invests $${P} in an account that earns ${r}% per year, compounded <u>continuously</u>. How much will ${n} have saved toward the car after ${t} years?`,
+    (P, r, t, n) => `At age 40, ${n} puts $${P} into a retirement account that pays ${r}% APR compounded <u>continuously</u>. What will the retirement account be worth ${t} years later?`,
+  ];
+  const contInt = (big) => () => { const P = ri(10, 90) * 100, r = ri(5, 13) / 2, t = big ? ri(2, 15) : ri(4, 30) / 2, A = P * Math.exp(r / 100 * t), st = R() < 0.15 ? INT_STORIES[0] : pick(INT_STORIES.slice(1));
+    return { q: `${st(P, r, t, pick(NAMES))} ${big ? '<b>Round to the nearest dollar. (6 points)</b>' : '<b>(Round to the nearest dollar)</b> (4pts)'}`, a: `${V('A')} = ${P}${V('e')}<sup>${+(r / 100).toFixed(4)}(${t})</sup> ≈ ${money(Math.round(A), false)}` }; };
+  // exponential model a(b)^t + c, "in what year": a pool of stories
+  const MODEL_STORIES = [
+    { y0: 1980, L: 'B', what: `the number of recreational boats ${V('B')} (in millions) in the U.S.`, ask: T => `were there approximately ${T} million boats` },
+    { y0: 2005, L: 'S', what: `the number of subscribers ${V('S')} (in millions) to a video streaming service`, ask: T => `did the service have approximately ${T} million subscribers` },
+    { y0: 1995, L: 'V', what: `the number of yearly visitors ${V('V')} (in hundreds of thousands) to a state park`, ask: T => `did the park have approximately ${T} hundred thousand visitors` },
+    { y0: 2000, L: 'H', what: `the number of hybrid cars ${V('H')} (in thousands) registered in a county`, ask: T => `were approximately ${T} thousand hybrid cars registered in the county` },
+    { y0: 1990, L: 'C', what: `the number of coffee shops ${V('C')} (in hundreds) in a large city`, ask: T => `were there approximately ${T} hundred coffee shops in the city` },
+    { y0: 2000, L: 'N', what: `the number of students ${V('N')} (in thousands) taking online classes at a state university`, ask: T => `were approximately ${T} thousand students taking online classes` },
+  ];
+  const genModel = () => until(() => { const S = R() < 0.15 ? MODEL_STORIES[0] : pick(MODEL_STORIES.slice(1)), a = ri(40, 90) / 10, g = pick([1.02, 1.025, 1.03, 1.035, 1.04, 1.045]), c = ri(20, 50) / 10, tt = ri(8, 24), T = Math.round((a * g ** tt + c) * 10) / 10, D = Math.round((T - c) * 10) / 10, t = Math.log(D / a) / Math.log(g), fr0 = t - Math.floor(t);
+    if (Math.abs(fr0 - 0.5) < 0.06 || t > 25 || t < 1 || a % 1 === 0 || c % 1 === 0) return null; const Lh = V(S.L);
+    return { q: `From ${S.y0} to ${S.y0 + 25}, ${S.what} can be modeled by the equation ${Lh} = ${f1(a)}(${g})<sup>${V('t')}</sup> + ${f1(c)} where ${V('t')} represents the number of years since ${S.y0}. In what year ${S.ask(f1(T))}? Use logs to solve. <b>(Round to the nearest year)</b> (4pts)`,
+      a: `${f1(T)} = ${f1(a)}(${g})<sup>${V('t')}</sup> + ${f1(c)} → (${g})<sup>${V('t')}</sup> = ${F(f1(D), f1(a))} → ${V('t')} = ${F(`log(${F(f1(D), f1(a))})`, `log ${g}`)} ≈ ${dc(t, 1)} years after ${S.y0} → the year ${S.y0 + Math.round(t)}` }; });
   const contAns = (P, r, t) => `${V('A')} = ${P}${V('e')}<sup>${+(r / 100).toFixed(4)}(${t})</sup> ≈ ${money(Math.round(P * Math.exp(r / 100 * t)), false)}`;
   // a(b)^(x + s) = N
   const solveA = (a, b, s, N) => ({ q: `${a}(${b})<sup>${poly([1, s])}</sup> = ${N}`, a: `(${b})<sup>${poly([1, s])}</sup> = ${F(N, a)} → ${poly([1, s])} = ${F(`log(${F(N, a)})`, `log ${b}`)} → ${X} ≈ ${d3(Math.log(N / a) / Math.log(b) - s)}` });
@@ -3724,28 +3846,63 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   const invExpC = (c, b, h) => ({ q: `${Y} = ${c}(${b})<sup>${shiftIn(h)}</sup>`, a: `${Y} = ${LG(b, F(X, c))}${addConst(h)}` });
   const invExpK = (b, h, k) => ({ q: `${Y} = ${sn(k)} + ${b}<sup>${shiftIn(h)}</sup>`, a: `${Y} = ${LG(b, shiftIn(k))}${addConst(h)}` });
 
-  // ---- Newton's Law of Cooling (Test Part II) ----
-  const cool = (A, B, C, t0, T) => {
-    const hot = A > 0, H0 = A + C, Ht = A * B ** t0 + C, tt = Math.log((T - C) / A) / Math.log(B), Ah = A < 0 ? `${M}${-A}` : A;
-    const Hf = `${V('H')}(${V('t')})`, fig = curveSvg([{ f: t => A * B ** t + C, dom: [0, 42], ends: ['dot', 'none'] }], { sx: 5, sy: 25, asym: [['y', C]] });
+  // ---- Newton's Law of Cooling (Test Part II): a pool of stories ----
+  // each story: L = function letter, desc(Hf) = sentence ending the stem, q1 = first question, obj = the thing, start = when t = 0,
+  // amb = name of the surroundings, rng() = { A, B, C, t0 } numbers, hotWord/coldWord for item 1
+  const COOL_STORIES = [
+    { id: 'coffee', L: 'H', obj: 'coffee', start: 'when it is handed to you', amb: 'room', unit: 'minutes',
+      desc: Hf => `where ${Hf} describes the temperature of a beverage (in degrees F) and ${V('t')} is the minutes after a barista at a coffee shop hands it to you.`,
+      q1: 'Is the beverage hot coffee or iced coffee? How can you tell by looking at the equation?', a1: hot => hot ? 'Hot coffee' : 'Iced coffee',
+      rng: () => R() < 0.7 ? { A: ri(80, 110), C: ri(65, 74) } : (C => ({ A: -(C - ri(32, 40)), C }))(ri(65, 74)) },
+    { id: 'pizza', L: 'P', obj: 'pizza', start: 'when it comes out of the oven', amb: 'kitchen', unit: 'minutes',
+      desc: Hf => `where ${Hf} describes the temperature of a pizza (in degrees F) and ${V('t')} is the minutes after it is taken out of the oven and set on the kitchen counter.`,
+      q1: 'Is the pizza heating up or cooling down? How can you tell by looking at the equation?', a1: hot => hot ? 'Cooling down' : 'Heating up',
+      rng: () => ({ A: ri(230, 300), C: ri(68, 74) }) },
+    { id: 'bath', L: 'W', obj: 'bath water', start: 'when the tub is filled', amb: 'bathroom', unit: 'minutes', slow: true,
+      desc: Hf => `where ${Hf} describes the temperature of the water in a bathtub (in degrees F) and ${V('t')} is the minutes after the tub is filled.`,
+      q1: 'Is the bath water warming up or cooling down? How can you tell by looking at the equation?', a1: hot => hot ? 'Cooling down' : 'Warming up',
+      rng: () => ({ A: ri(30, 40), C: ri(68, 72) }) },
+    { id: 'lemonade', L: 'L', obj: 'lemonade', start: 'when it is poured', amb: 'outdoor', unit: 'minutes',
+      desc: Hf => `where ${Hf} describes the temperature of a glass of iced lemonade (in degrees F) and ${V('t')} is the minutes after it is poured and set on a table on the patio.`,
+      q1: 'Is the lemonade warming up or cooling down? How can you tell by looking at the equation?', a1: hot => hot ? 'Cooling down' : 'Warming up',
+      rng: () => (C => ({ A: -(C - ri(34, 40)), C }))(ri(78, 88)) },
+    { id: 'engine', L: 'E', obj: 'engine', start: 'when it is turned off', amb: 'outside air', unit: 'minutes',
+      desc: Hf => `where ${Hf} describes the temperature of a car’s engine (in degrees F) and ${V('t')} is the minutes after the driver parks outside and turns the engine off.`,
+      q1: 'Is the engine heating up or cooling down? How can you tell by looking at the equation?', a1: hot => hot ? 'Cooling down' : 'Heating up',
+      rng: () => ({ A: ri(120, 160), C: ri(50, 70) }) },
+    { id: 'soda', L: 'S', obj: 'soda', start: 'when it comes out of the refrigerator', amb: 'room', unit: 'minutes',
+      desc: Hf => `where ${Hf} describes the temperature of a can of soda (in degrees F) and ${V('t')} is the minutes after it is taken out of the refrigerator and left on the counter.`,
+      q1: 'Did the soda start out colder or warmer than the room? How can you tell by looking at the equation?', a1: hot => hot ? 'Warmer than the room' : 'Colder than the room',
+      rng: () => (C => ({ A: -(C - ri(36, 42)), C }))(ri(68, 74)) },
+    { id: 'cocoa', L: 'C', obj: 'cocoa', start: 'when it is poured', amb: 'cabin', unit: 'minutes',
+      desc: Hf => `where ${Hf} describes the temperature of a mug of hot cocoa (in degrees F) and ${V('t')} is the minutes after it is poured in a ski cabin.`,
+      q1: 'Is the cocoa getting warmer or cooler? How can you tell by looking at the equation?', a1: hot => hot ? 'Getting cooler' : 'Getting warmer',
+      rng: () => ({ A: ri(85, 115), C: ri(62, 70) }) },
+  ];
+  const COFFEE0 = { ...COOL_STORIES[0], desc: Hf => `where ${Hf} describes the temperature of a beverage (in degrees F) and ${V('t')} is the minutes after a Dunkin’ Donuts employee hands it to you.` };
+  const cool = (A, B, C, t0, T, S = COFFEE0) => {
+    const hot = A > 0, H0 = A + C, Ht = A * B ** t0 + C, tt = Math.log((T - C) / A) / Math.log(B), Ah = A < 0 ? `${M}${-A}` : A, Lh = V(S.L), o = S.obj;
+    const Hf = `${Lh}(${V('t')})`, sy = Math.max(H0, C) / 25 <= 7.8 ? 25 : 50, sx = S.slow ? 10 : 5;
+    const fig = curveSvg([{ f: t => A * B ** t + C, dom: [0, 8.2 * sx], ends: ['dot', 'none'] }], { sx, sy, asym: [['y', C]] });
+    const ambT = `${S.amb === 'room' ? 'room' : 'the ' + S.amb} temperature`;
     return {
-      stem: `This relationship can be modeled by the equation ${Hf} = ${Ah}(${B})<sup>${V('t')}</sup> + ${C} where ${Hf} describes the temperature of a beverage (in degrees F) and ${V('t')} is the minutes after a Dunkin’ Donuts employee hands it to you.`,
+      stem: `This relationship can be modeled by the equation ${Hf} = ${Ah}(${B})<sup>${V('t')}</sup> + ${C} ${S.desc(Hf)}`,
       items: [
-        { q: 'Is the beverage hot coffee or iced coffee? How can you tell by looking at the equation?', a: hot ? `Hot coffee: ${V('a')} = ${A} is positive, so the coffee starts ${A}° above the room temperature (${C}°F) and cools down toward it (decreasing).` : `Iced coffee: ${V('a')} = ${M}${-A} is negative, so the coffee starts ${-A}° below the room temperature (${C}°F) and warms up toward it (increasing).` },
-        { q: `What is the asymptote of the graph of ${Hf} and what does it mean in the context of this problem? (Be specific)`, a: `${V('H')} = ${C}. The room (ambient) temperature is ${C}°F; the coffee ${hot ? 'cools' : 'warms'} toward ${C}°F but never actually reaches it.` },
-        { q: `Sketch a quadrant 1 graph of ${Hf} that matches the situation given.`, a: `${hot ? 'Decreasing' : 'Increasing'} curve starting at (0, ${H0}) and leveling off toward the asymptote ${V('H')} = ${C}.<br>${fig}` },
-        { q: `Calculate the coordinates of the y-intercept of ${Hf}. Show or explain how you found them. What do they mean in the context of the problem?`, a: `${V('H')}(0) = ${Ah}(${B})<sup>0</sup> + ${C} = ${Ah} + ${C} = ${H0}, so (0, ${H0}). The coffee is ${H0}°F when it is handed to you.` },
-        { q: `What is the range of ${Hf}? (remember, only quadrant 1) What meaning does it have in the context of the problem?`, a: hot ? `${C} &lt; ${V('H')}(${V('t')}) ≤ ${H0}: the temperature is at most ${H0}°F (when handed to you) and stays above the room temperature of ${C}°F.` : `${H0} ≤ ${V('H')}(${V('t')}) &lt; ${C}: the temperature is at least ${H0}°F (when handed to you) and stays below the room temperature of ${C}°F.` },
-        { q: `What is the value of ${V('H')}(${t0}) and what meaning does it have in context? Show or explain how you found it.`, a: `${V('H')}(${t0}) = ${Ah}(${B})<sup>${t0}</sup> + ${C} ≈ ${dc(Ht, 1)}. After ${t0} minutes the coffee is about ${dc(Ht, 1)}°F.` },
+        { q: S.q1, a: `${S.a1(hot)}: ${V('a')} = ${Ah} is ${hot ? 'positive' : 'negative'}, so the ${o} starts ${Math.abs(A)}° ${hot ? 'above' : 'below'} the ${S.amb} temperature (${C}°F) and ${hot ? 'cools down' : 'warms up'} toward it (${hot ? 'decreasing' : 'increasing'}).` },
+        { q: `What is the asymptote of the graph of ${Hf} and what does it mean in the context of this problem? (Be specific)`, a: `${Lh} = ${C}. The ${S.amb === 'room' ? 'room (ambient)' : S.amb} temperature is ${C}°F; the ${o} ${hot ? 'cools' : 'warms'} toward ${C}°F but never actually reaches it.` },
+        { q: `Sketch a quadrant 1 graph of ${Hf} that matches the situation given.`, a: `${hot ? 'Decreasing' : 'Increasing'} curve starting at (0, ${H0}) and leveling off toward the asymptote ${Lh} = ${C}.<br>${fig}` },
+        { q: `Calculate the coordinates of the y-intercept of ${Hf}. Show or explain how you found them. What do they mean in the context of the problem?`, a: `${Lh}(0) = ${Ah}(${B})<sup>0</sup> + ${C} = ${Ah} + ${C} = ${H0}, so (0, ${H0}). The ${o} is ${H0}°F ${S.start}.` },
+        { q: `What is the range of ${Hf}? (remember, only quadrant 1) What meaning does it have in the context of the problem?`, a: hot ? `${C} &lt; ${Hf} ≤ ${H0}: the temperature is at most ${H0}°F (${S.start}) and stays above the ${S.amb} temperature of ${C}°F.` : `${H0} ≤ ${Hf} &lt; ${C}: the temperature is at least ${H0}°F (${S.start}) and stays below the ${S.amb} temperature of ${C}°F.` },
+        { q: `What is the value of ${Lh}(${t0}) and what meaning does it have in context? Show or explain how you found it.`, a: `${Lh}(${t0}) = ${Ah}(${B})<sup>${t0}</sup> + ${C} ≈ ${dc(Ht, 1)}. After ${t0} minutes the ${o} is about ${dc(Ht, 1)}°F.` },
         { q: `Exactly when does the temperature hit ${T}°? Solve using logs. Show the equation and all work!`, a: `${T} = ${Ah}(${B})<sup>${V('t')}</sup> + ${C} → (${B})<sup>${V('t')}</sup> = ${F(Math.abs(T - C), Math.abs(A))} → ${V('t')} = ${F(`log(${F(Math.abs(T - C), Math.abs(A))})`, `log ${B}`)} ≈ ${d3(tt)} minutes` },
       ],
     };
   };
   const genCool = () => until(() => {
-    const hot = R() < 0.7, C = ri(65, 74), B = ri(85, 95) / 100, t0 = ri(5, 15);
-    const A = hot ? ri(80, 110) : -(C - ri(32, 40));
+    const S = R() < 0.15 ? COOL_STORIES[0] : pick(COOL_STORIES.slice(1)), { A, C } = S.rng(), B = S.slow ? ri(95, 98) / 100 : ri(85, 95) / 100, t0 = S.slow ? ri(8, 25) : ri(5, 15), hot = A > 0;
+    if (A + C <= 0) return null;
     const lo = hot ? C + 8 : C + A + 6, hi = hot ? C + A - 15 : C - 6; const T = 5 * ri(Math.ceil(lo / 5), Math.floor(hi / 5)); if (T < lo || T > hi) return null;
-    return cool(A, B, C, t0, T);
+    return cool(A, B, C, t0, T, S);
   });
   const COOL0 = cool(93, 0.91, 68, 10, 90);
 
@@ -3796,10 +3953,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       { q: `If $2300 is deposited in an account that pays 3.5% APR compounded <u>continuously</u>, how much will be in the account after 9.5 years? <b>(Round to the nearest dollar)</b> (4pts)`, a: contAns(2300, 3.5, 9.5), g: contInt(false) },
       { q: `From 1980 to 2005, the number of recreational boats ${V('B')} (in millions) in the U.S. can be modeled by the equation ${V('B')} = 6.2(1.03)<sup>${V('t')}</sup> + 3.4 where ${V('t')} represents the number of years since 1980. In what year were there approximately 14.7 million boats? Use logs to solve. <b>(Round to the nearest year)</b> (4pts)`, wide: true,
         a: `14.7 = 6.2(1.03)<sup>${V('t')}</sup> + 3.4 → (1.03)<sup>${V('t')}</sup> = ${F('11.3', '6.2')} → ${V('t')} = ${F(`log(${F('11.3', '6.2')})`, 'log 1.03')} ≈ 20.3 → the year 2000`,
-        g: () => until(() => { const a = ri(40, 90) / 10, g = pick([1.02, 1.025, 1.03, 1.035, 1.04, 1.045]), c = ri(20, 50) / 10, tt = ri(8, 24), T = Math.round((a * g ** tt + c) * 10) / 10, D = Math.round((T - c) * 10) / 10, t = Math.log(D / a) / Math.log(g), fr0 = t - Math.floor(t);
-          if (Math.abs(fr0 - 0.5) < 0.06 || t > 25 || t < 1 || a % 1 === 0 || c % 1 === 0) return null;
-          return { q: `From 1980 to 2005, the number of recreational boats ${V('B')} (in millions) in the U.S. can be modeled by the equation ${V('B')} = ${f1(a)}(${g})<sup>${V('t')}</sup> + ${f1(c)} where ${V('t')} represents the number of years since 1980. In what year were there approximately ${f1(T)} million boats? Use logs to solve. <b>(Round to the nearest year)</b> (4pts)`,
-            a: `${f1(T)} = ${f1(a)}(${g})<sup>${V('t')}</sup> + ${f1(c)} → (${g})<sup>${V('t')}</sup> = ${F(f1(D), f1(a))} → ${V('t')} = ${F(`log(${F(f1(D), f1(a))})`, `log ${g}`)} ≈ ${dc(t, 1)} → the year ${1980 + Math.round(t)}` }; }) },
+        g: genModel },
     ] },
     { dir: '<b>Solve – Round to three decimal places if necessary. (6 points each)</b>', tp: 'exp.logsolve', items: [
       { ...solveA(5, 3, 2, 8), g: genSolveA },
@@ -4297,6 +4451,16 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return figSvg(X0 + ncol * W + 30, y + 22, s);
   };
   const tH = (arr) => tsum(arr.map(([c, e]) => [c, xp('x', e)]));
+  // student names (name, pronoun, possessive) and framing sentences for the find-the-mistake item
+  const KIDS = [['Kora', 'she', 'her'], ['Marcus', 'he', 'his'], ['Priya', 'she', 'her'], ['Diego', 'he', 'his'], ['Aisha', 'she', 'her'], ['Liam', 'he', 'his'], ['Mei', 'she', 'her'], ['Tyrese', 'he', 'his']];
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const FRAMES = [
+    (N, pr, ps, D, d) => `Below is the work for a problem from ${N}’s last quiz. ${cap(pr)} was asked to divide ${D} by ${d}. ${cap(ps)} teacher marked it wrong, but ${N} is not sure why. Identify ${N}’s mistake and write a brief explanation of what ${pr} did wrong. (4 pts)`,
+    (N, pr, ps, D, d) => `${N} used long division to divide ${D} by ${d}, and ${ps} work is shown below. The answer key says ${ps} answer is wrong. Find ${N}’s error and briefly explain what ${pr} did wrong. (4 pts)`,
+    (N, pr, ps, D, d) => `On last night’s homework, ${N} had to find (${D}) ÷ (${d}). Here is the work ${pr} turned in. Something went wrong along the way. Identify the mistake and write a brief explanation of what ${N} did wrong. (4 pts)`,
+    (N, pr, ps, D, d) => `Your classmate ${N} asks you to check ${ps} long division of ${D} by ${d}, because ${ps} answer does not match the one in the back of the book. Identify ${N}’s mistake and briefly explain what ${pr} did wrong. (4 pts)`,
+    (N, pr, ps, D, d) => `${N} checked ${ps} answer to (${D}) ÷ (${d}) by multiplying it back out, and it did not give the original polynomial. ${N}’s work is shown below. Identify the mistake and write a brief explanation of what ${pr} did wrong. (4 pts)`,
+  ];
   // a student's wrong long division of a degree-4 dividend with a missing x^3 term
   const koraGen = () => {
     for (let t = 0; t < 400; t++) {
@@ -4307,7 +4471,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       const type = pick(['placeholder', 'sign']);
       // student's terms: [coef, exp]
       let terms = type === 'placeholder' ? [[D[0], 4], [D[2], 2], [D[3], 1], [D[4], 0]] : [[D[0], 4], [0, 3], [D[2], 2], [D[3], 1], [D[4], 0]];
-      const signStep = ri(0, 2); let ok = true; const steps = [], qts = [];
+      const signStep = ri(1, 2); let ok = true; const steps = [], qts = [];
       let cur = [terms[0], terms[1]], col = 0, note = '';
       for (let st = 0; st < terms.length - 1; st++) {
         const [lc, le] = cur[0]; if (lc % a !== 0) { ok = false; break; }
@@ -4333,10 +4497,11 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       if (studStr === correct || Math.abs(qts.r) > 99 || studQt.some(z => Math.abs(z[0]) > 40)) continue;
       const topCols = type === 'placeholder' ? studQt.map((z, i) => [i + 1, z[0], z[1]]) : studQt.map((z) => [4 - z[1], z[0], z[1]]);
       const fig = workSvg({ div: [a, b], top: topCols, dvd: terms.map((z, i) => [i, z[0], z[1]]), steps, ans: { qt: studQt, r: qts.r } });
+      const [N, pr, ps] = pick(KIDS), fr0 = pick(FRAMES);
       let why;
-      if (type === 'placeholder') why = `Kora did not write a placeholder 0${X}<sup>3</sup> for the missing ${X}<sup>3</sup> term. When she subtracted ${note.prod}, she lined the ${tH([[note.p2, note.pe]])} term up under ${tH([[note.top, note.e]])} and combined unlike terms, getting ${tH([[note.got, note.e]])}. With the placeholder, the ${X}<sup>3</sup> terms cancel to ${tH([[-note.p2, 3]])} and ${tH([[note.top, note.e]])} is brought down.`;
-      else why = `In step ${note.st + 1} Kora added instead of subtracting: (${tH([[note.was, note.e]])}) ${M} (${tH([[note.was - note.should, note.e]])}) = ${tH([[note.should, note.e]])}, but she wrote ${tH([[note.got, note.e]])} (she did not subtract the second term of ${note.prod}). Everything after that step is wrong.`;
-      return { q: `Below is the work for a problem from Kora’s last quiz. She was asked to divide ${poly(D)} by ${divH}. Her teacher marked it wrong, but Kora is not sure why. Identify Kora’s mistake and write a brief explanation of what she did wrong. (4 pts)`, fig, a: `${why} Correct answer: ${correct}` };
+      if (type === 'placeholder') why = `${N} did not write a placeholder 0${X}<sup>3</sup> for the missing ${X}<sup>3</sup> term. When ${pr} subtracted ${note.prod}, ${pr} lined the ${tH([[note.p2, note.pe]])} term up under ${tH([[note.top, note.e]])} and combined unlike terms, getting ${tH([[note.got, note.e]])}. With the placeholder, the ${X}<sup>3</sup> terms cancel to ${tH([[-note.p2, 3]])} and ${tH([[note.top, note.e]])} is brought down.`;
+      else why = `In step ${note.st + 1} ${N} added instead of subtracting: (${tH([[note.was, note.e]])}) ${M} (${tH([[note.was - note.should, note.e]])}) = ${tH([[note.should, note.e]])}, but ${pr} wrote ${tH([[note.got, note.e]])} (${pr} did not subtract the second term of ${note.prod}). Everything after that step is wrong.`;
+      return { q: fr0(N, pr, ps, poly(D), divH), fig, a: `${why} Correct answer: ${correct}` };
     }
   };
   const rrtList = (a, c) => { const ps = [], qs = []; for (let i = 1; i <= Math.abs(c); i++) if (c % i === 0) ps.push(i); for (let i = 1; i <= Math.abs(a); i++) if (a % i === 0) qs.push(i);
@@ -4391,6 +4556,24 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
 
   // ---------- Test (day 13) ----------
   const fuel = x => -0.026 * x ** 3 + 0.47 * x ** 2 - 2.2 * x + 72;
+  // cubic-model "in what year was it about T?" stories: [coefs, start year, function letter, question(model, T), answer unit]
+  const cubD = cs => { const ts = []; cs.forEach((c, i) => { if (!c) return; const e = 3 - i, A = Math.abs(c), v = e === 0 ? '' : e === 1 ? X : `${X}<sup>${e}</sup>`; ts.push([c < 0, `${A}${v}`]); }); return ts.map(([neg, t], i) => (i ? (neg ? ` ${M} ` : ' + ') : (neg ? M : '')) + t).join(''); };
+  const YEARS = [
+    { cs: [-0.026, 0.47, -2.2, 72], y0: 1990, f: 't', q: (m, T) => fuelQ(T) },
+    { cs: [0.015, -0.2, 2.5, 28], y0: 1995, f: 'P', q: (m, T, y0) => `The average price of a ticket to a major concert from ${y0} to ${y0 + 20} can be modeled by ${m}, where ${V('P')} is the price in dollars and ${X} is the number of years after ${y0}. During which year in that period did the average ticket cost about $${T}? (4 pts)` },
+    { cs: [-0.01, 0.12, -1.1, 85], y0: 1985, f: 'A', q: (m, T, y0) => `A county tracked how much of its land was used for farming between ${y0} and ${y0 + 20}. The farmland, in thousands of acres, is modeled by ${m}, where ${X} is the number of years since ${y0}. In what year <u>during that time span</u> did the county have about ${T} thousand acres of farmland? (4 pts)` },
+    { cs: [0.02, -0.45, 4, 60], y0: 2002, f: 'V', q: (m, T, y0) => `The number of visitors to a state park each year, in thousands, from ${y0} through ${y0 + 20} is modeled by ${m}, where ${X} is the number of years after ${y0}. In which year of that span did the park have about ${T} thousand visitors? (4 pts)` },
+    { cs: [0.003, 0.05, 0.2, 12], y0: 2005, f: 'E', q: (m, T, y0) => `A growing school district’s enrollment, in thousands of students, is modeled by ${m} for the years ${y0} to ${y0 + 20}, where ${X} is the number of years since ${y0}. In what year <u>during that period</u> was enrollment about ${T} thousand students? (4 pts)` },
+    { cs: [-0.03, 0.6, -3.1, 95], y0: 1998, f: 'H', q: (m, T, y0) => `From ${y0} to ${y0 + 20}, the honey produced by the beekeepers in one region, in thousands of pounds, can be modeled by ${m}, where ${X} is the number of years after ${y0}. In what year <u>during those 20 years</u> was about ${T} thousand pounds of honey produced? (4 pts)` },
+  ];
+  const yearGen = () => {
+    const St = R() < 0.2 ? YEARS[0] : pick(YEARS.slice(1)), [a, b, c, d] = St.cs, f = x => a * x ** 3 + b * x * x + c * x + d;
+    let lo = Infinity, hi = -Infinity; for (let x = 0; x <= 20; x += 0.05) { lo = Math.min(lo, f(x)); hi = Math.max(hi, f(x)); }
+    for (let t = 0; t < 500; t++) { const T = ri(Math.ceil(lo), Math.floor(hi)), z = roots(x => f(x) - T, 0, 20); if (z.length !== 1 || z[0] % 1 > 0.25 || z[0] < 2 || z[0] > 19 || (St === YEARS[0] && T === 50)) continue;
+      const m = `${V(St.f)}(${X}) = ${cubD(St.cs)}`;
+      return { q: St.q(m, T, St.y0), a: `${cubD(St.cs)} = ${T} gives ${X} ≈ ${dc(z[0])}, so in ${St.y0 + Math.floor(z[0])}`, wide: true }; }
+    return yearGen();
+  };
   const fuelQ = T => `From 1990 to 2010, the total fuel consumption T (in billions of gallons) by cars in the United States can be modeled by the function ${V('t')}(${X}) = ${M}0.026${X}<sup>3</sup> + 0.47${x2} ${M} 2.2${X} + 72 where ${X} is the number of years since 1990. In what year <u>during that time span</u> was the total fuel consumption about ${T} billion gallons? (4 pts)`;
   // quartic analysis f = a x^4 + b x^2 + c x + d
   const quartic = (a, b, c, d, strict = true) => {
@@ -4415,24 +4598,53 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] };
   };
   const QORIG = quartic(-2, 5, 3, 4, false);
-  // fish tank: height x + h0, width p x − q, length r x − s
-  const tankSvg = (H, Wd, L) => figSvg(340, 150, `<g transform="translate(40 0)"><g fill="none" stroke="#333" stroke-width="1.6"><path d="M40 50 L210 50 L210 120 L40 120 Z"/><path d="M40 50 L80 22 L250 22 L210 50 M250 22 L250 92 L210 120"/></g><path d="M44 62 q8 -4 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 M210 62 L248 35" fill="none" stroke="#5B87C7" stroke-width="1.2"/><text x="34" y="90" font-size="13" text-anchor="end">${H} in.</text><text x="125" y="140" font-size="13" text-anchor="middle">${L} in.</text><text x="236" y="118" font-size="13">${Wd} in.</text></g>`);
+  // box-volume stories (fish tank and parallel ones): height x + h0, width p x − q, length r x − s
+  const tankSvg = (H, Wd, L, u) => figSvg(340, 150, `<g transform="translate(40 0)"><g fill="none" stroke="#333" stroke-width="1.6"><path d="M40 50 L210 50 L210 120 L40 120 Z"/><path d="M40 50 L80 22 L250 22 L210 50 M250 22 L250 92 L210 120"/></g><path d="M44 62 q8 -4 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 M210 62 L248 35" fill="none" stroke="#5B87C7" stroke-width="1.2"/><text x="34" y="90" font-size="13" text-anchor="end">${H} ${u}</text><text x="125" y="140" font-size="13" text-anchor="middle">${L} ${u}</text><text x="236" y="118" font-size="13">${Wd} ${u}</text></g>`);
   const svgLin = (k, c) => `${k === 1 ? '' : k}<tspan font-style="italic">x</tspan> ${c < 0 ? M : '+'} ${Math.abs(c)}`;
-  const tankItems = (h0, p, qq, r, s, x) => {
-    const H = x + h0, Wd = p * x - qq, L = r * x - s, Vol = H * Wd * L, gal = (H - 1) * Wd * L / 231;
+  const cu = u => `${u}<sup>3</sup>`, cm = n => n.toLocaleString('en-US');
+  const BOXES = [
+    { stem: 'You have a fish tank that you need to fill. The diagram below gives its dimensions.', u: 'in.', U: 'in', thing: 'tank', tall: 'tall', gap: 1, x: [6, 12], h: [1, 4], p: [2, 3], q: [1, 3], r: [5, 10], s: [1, 5],
+      q1: V0 => `Given that the volume of the tank is ${cm(V0)} ${cu('in')}, find the dimensions of the tank. If a graph is used, please provide it and evidence of your problem solving. (4pts)`,
+      q2: 'You fill the tank with water such that it has one inch of air above the water line. Given that there are 231 cubic inches in every gallon of water, how many of gallons will fill the tank to the given measurements? (2pts)',
+      a2: (d, v) => `Water: ${d} = ${cm(v)} ${cu('in')}; ÷ 231 ≈ ${dc(v / 231)} gallons`, out: v => v / 231 },
+    { stem: 'A farmer is building a water trough for her horses. The diagram below shows its inside dimensions in inches.', u: 'in.', U: 'in', thing: 'trough', tall: 'deep', gap: 2, x: [8, 14], h: [2, 6], p: [1, 2], q: [1, 4], r: [4, 8], s: [1, 6],
+      q1: V0 => `When it is completely full, the trough holds ${cm(V0)} ${cu('in')}. Find the dimensions of the trough. If a graph is used, please provide it and evidence of your problem solving. (4pts)`,
+      q2: 'The farmer fills the trough with water to 2 inches below the top edge. If one gallon of water takes up 231 cubic inches, how many gallons of water are in the trough? (2pts)',
+      a2: (d, v) => `Water: ${d} = ${cm(v)} ${cu('in')}; ÷ 231 ≈ ${dc(v / 231)} gallons`, out: v => v / 231 },
+    { stem: 'A community center is building a rectangular swimming pool with a flat bottom. Its dimensions, in feet, are shown in the diagram below.', u: 'ft', U: 'ft', thing: 'pool', tall: 'deep', gap: 1, x: [3, 6], h: [1, 2], p: [2, 4], q: [1, 3], r: [4, 7], s: [1, 4],
+      q1: V0 => `The pool holds ${cm(V0)} ${cu('ft')} when it is filled to the very top. Find the depth, width, and length of the pool. If a graph is used, please provide it and evidence of your problem solving. (4pts)`,
+      q2: 'The pool is filled to 1 foot below the edge. If each cubic foot holds about 7.48 gallons of water, about how many gallons of water are in the pool? (2pts)',
+      a2: (d, v) => `Water: ${d} = ${cm(v)} ${cu('ft')}; × 7.48 ≈ ${cm(+dc(v * 7.48))} gallons`, out: v => v * 7.48 },
+    { stem: 'You are building a raised garden bed and need to fill it with soil. The diagram below gives its dimensions in inches.', u: 'in.', U: 'in', thing: 'garden bed', tall: 'tall', gap: 2, x: [8, 12], h: [2, 4], p: [3, 4], q: [1, 5], r: [6, 10], s: [1, 6],
+      q1: V0 => `The garden bed has a volume of ${cm(V0)} ${cu('in')}. Find its dimensions. If a graph is used, please provide it and evidence of your problem solving. (4pts)`,
+      q2: 'You fill the bed with soil up to 2 inches below the top. Soil is sold by the cubic foot, and there are 1,728 cubic inches in a cubic foot. How many cubic feet of soil do you need? (2pts)',
+      a2: (d, v) => `Soil: ${d} = ${cm(v)} ${cu('in')}; ÷ 1,728 ≈ ${dc(v / 1728)} ${cu('ft')}`, out: v => v / 1728 },
+    { stem: 'A farm stores corn in a rectangular bin. The diagram below gives the bin’s dimensions in feet.', u: 'ft', U: 'ft', thing: 'bin', tall: 'tall', gap: 1, x: [4, 7], h: [1, 3], p: [1, 2], q: [1, 2], r: [2, 3], s: [1, 3],
+      q1: V0 => `The bin has a capacity of ${cm(V0)} ${cu('ft')}. Find the height, width, and length of the bin. If a graph is used, please provide it and evidence of your problem solving. (4pts)`,
+      q2: 'The bin is filled with corn up to 1 foot below the top. If one bushel of corn takes up about 1.25 cubic feet, about how many bushels of corn are in the bin? (2pts)',
+      a2: (d, v) => `Corn: ${d} = ${cm(v)} ${cu('ft')}; ÷ 1.25 ≈ ${dc(v / 1.25)} bushels`, out: v => v / 1.25 },
+    { stem: 'A company ships glassware in a wooden crate packed with foam pellets. The crate’s inside dimensions, in inches, are shown below.', u: 'in.', U: 'in', thing: 'crate', tall: 'tall', gap: 3, x: [10, 16], h: [3, 6], p: [2, 3], q: [1, 4], r: [3, 5], s: [1, 4],
+      q1: V0 => `The inside volume of the crate is ${cm(V0)} ${cu('in')}. Find the inside dimensions of the crate. If a graph is used, please provide it and evidence of your problem solving. (4pts)`,
+      q2: 'Workers pour foam pellets into the empty crate up to 3 inches below the lid. There are 1,728 cubic inches in a cubic foot. How many cubic feet of pellets do they use? (2pts)',
+      a2: (d, v) => `Pellets: ${d} = ${cm(v)} ${cu('in')}; ÷ 1,728 ≈ ${dc(v / 1728)} ${cu('ft')}`, out: v => v / 1728 },
+  ];
+  const tankItems = (B, h0, p, qq, r, s, x) => {
+    const H = x + h0, Wd = p * x - qq, L = r * x - s, Vol = H * Wd * L, v2 = (H - B.gap) * Wd * L, U = B.U === 'in' ? 'in.' : 'ft';
     return [
-      { q: `Given that the volume of the tank is ${Vol.toLocaleString('en-US')} in<sup>3</sup>, find the dimensions of the tank. If a graph is used, please provide it and evidence of your problem solving. (4pts)`, a: `(${shiftIn(-h0)})(${poly([p, -qq])})(${poly([r, -s])}) = ${Vol.toLocaleString('en-US')} gives ${X} = ${x}, so the tank is ${H} in. tall, ${Wd} in. wide, and ${L} in. long.` },
-      { q: 'You fill the tank with water such that it has one inch of air above the water line. Given that there are 231 cubic inches in every gallon of water, how many of gallons will fill the tank to the given measurements? (2pts)', a: `Water: ${H - 1} × ${Wd} × ${L} = ${((H - 1) * Wd * L).toLocaleString('en-US')} in<sup>3</sup>; ÷ 231 ≈ ${dc(gal)} gallons` },
+      { q: B.q1(Vol), a: `(${shiftIn(-h0)})(${poly([p, -qq])})(${poly([r, -s])}) = ${cm(Vol)} gives ${X} = ${x}, so the ${B.thing} is ${H} ${U} ${B.tall}, ${Wd} ${U} wide, and ${L} ${U} long.` },
+      { q: B.q2, a: B.a2(`${H - B.gap} × ${Wd} × ${L}`, v2) },
     ];
   };
   const tankGen = () => {
-    for (let t = 0; t < 400; t++) {
-      const h0 = ri(1, 4), p = ri(2, 3), qq = ri(1, 3), r = ri(5, 10), s = ri(1, 5), x = ri(6, 12);
-      if (r === p || near5((x + h0 - 1) * (p * x - qq) * (r * x - s) / 231)) continue;
-      const Vol = (x + h0) * (p * x - qq) * (r * x - s), f = z => (z + h0) * (p * z - qq) * (r * z - s) - Vol;
+    for (let t = 0; t < 1000; t++) {
+      const B = R() < 0.2 ? BOXES[0] : pick(BOXES.slice(1)), g = k => ri(B[k][0], B[k][1]);
+      const h0 = g('h'), p = g('p'), qq = g('q'), r = g('r'), s = g('s'), x = g('x');
+      const H = x + h0, Wd = p * x - qq, L = r * x - s;
+      if (r === p || Wd < 2 || L <= Wd || near5(B.out((H - B.gap) * Wd * L))) continue;
+      const Vol = H * Wd * L, f = z => (z + h0) * (p * z - qq) * (r * z - s) - Vol;
       const good = roots(f, -30, 60, 9000).filter(z => z + h0 > 0 && p * z - qq > 0 && r * z - s > 0);
       if (good.length !== 1 || Math.abs(good[0] - x) > 1e-6) continue;
-      return { stem: tankSvg(svgLin(1, h0), svgLin(p, -qq), svgLin(r, -s)), items: tankItems(h0, p, qq, r, s, x) };
+      return { stem: `<b>${B.stem}</b><br>${tankSvg(svgLin(1, h0), svgLin(p, -qq), svgLin(r, -s), B.u)}`, items: tankItems(B, h0, p, qq, r, s, x).map(it => ({ ...it, wide: true })) };
     }
   };
   const p3write = (r, s, a, x0, x1) => {
@@ -4485,14 +4697,14 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
     { dir: '', tp: 'poly.word', items: [
       { q: fuelQ(50), a: `${M}0.026${X}<sup>3</sup> + 0.47${x2} ${M} 2.2${X} + 72 = 50 gives ${X} ≈ 16.1, so in 2006`, wide: true,
-        g: () => { for (;;) { const T = ri(15, 66); const z = roots(x => fuel(x) - T, 0, 20); if (z.length !== 1 || z[0] % 1 > 0.25) continue;
-          return { q: fuelQ(T), a: `${M}0.026${X}<sup>3</sup> + 0.47${x2} ${M} 2.2${X} + 72 = ${T} gives ${X} ≈ ${dc(z[0])}, so in ${1990 + Math.floor(z[0])}`, wide: true }; } } },
+        g: yearGen },
     ] },
     { dir: '<b>Use the function below to answer the following questions. Round to the nearest tenth. (2pts each)</b>', tp: 'poly.end', stem: QORIG.stem,
       gen: () => { for (;;) { const a = pick([-3, -2, -2, -1, 1, 2]), b = -Math.sign(a) * ri(2, 8), c = rnz(-5, 5), d = rnz(-8, 8), G = quartic(a, b, c, d); if (G) return G; } },
       items: QORIG.items },
-    { dir: '<b>You have a fish tank that you need to fill. The diagram below gives its dimensions.</b>', tp: 'poly.word', stem: imgFig('fishtank', 289), gen: tankGen,
-      items: tankItems(2, 2, 1, 10, 3, 10).map(it => ({ ...it, wide: true })) },
+    // the story sentence lives in the stem (not dir) so a regenerated version can switch to a different story
+    { dir: '', tp: 'poly.word', stem: `<b>${BOXES[0].stem}</b><br>${imgFig('fishtank', 289)}`, gen: tankGen,
+      items: tankItems(BOXES[0], 2, 2, 1, 10, 3, 10).map(it => ({ ...it, wide: true })) },
     { dir: '', tp: 'poly.write', items: [
       { ...p3write(3, 2, -2, 1, -1), g: () => { for (;;) { const r = rnz(-4, 4), s = pick([2, 3, 5, 6, 7]), a = pick([-3, -2, -1, 2, 3, 4]), x0 = ri(-2, 2), x1 = ri(-3, 3); if (x0 === r || x1 === x0 || x1 === r) continue; return p3write(r, s, a, x0, x1); } } },
     ] },
@@ -4582,33 +4794,123 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const [b, k, m, n] = pick(opts); return { q: `${F(1, 2)}${LG(b, m * m)} ${M} 2${LG(b, n)}`, a: `${LG(b, F(m, n * n))} = ${LG(b, F(1, b ** k))} = ${sn(-k)}` }; };
   const gCE4 = () => { let s, w, j; do { s = pick([2, 3]); w = ri(2, 5); j = pick([1, 1, 2]); } while (!notPow(s, w) || w * s ** j > 50); const b = s * s, u = w * s ** j, r = new Q(1 - 2 * j, 2);
     return { q: `${F(1, 3)}${LG(b, s ** 3)} ${M} (2${LG(b, u)} ${M} ${F(2, 3)}${LG(b, w ** 3)})`, a: `${LG(b, s)} ${M} ${LG(b, F(u * u, w * w))} = ${LG(b, s)} ${M} ${LG(b, (u / w) ** 2)} = ${F(1, 2)} ${M} ${j} = ${r.h()}` }; };
-  // ---------- calculator word problems ----------
+  // ---------- calculator word problems (each generator picks one of several stories) ----------
   const nearest = x => money(Math.round(x), false);
-  const wpWork = () => { // quiz Part 2 #1
-    for (;;) { const Y0 = 1930 + 5 * ri(0, 9), a = ri(40, 95) / 10, r = ri(2, 6), span = ri(25, 40), t1 = ri(12, span - 5), b = 1 - r / 100, yr = Y0 + t1;
+  const NAMES = ['Maya', 'Jordan', 'Luis', 'Priya', 'Owen', 'Aisha', 'Mateo', 'Hannah', 'Devon', 'Grace', 'Tariq', 'Elena'];
+  const nm = () => pick(NAMES);
+  const RU = s => `<b><u>${s}</u></b>`;
+  // quiz Part 2 #1: decay model, 4 parts
+  const DECAY = [
+    { y: [1930, 1975], intro: (Y0, a, sp, r) => `In ${Y0}, about ${a} million U.S. workers worked from their home. Over the next ${sp} years, the number of people working at home decreased by ${r}% per year.`, c: yr => `How many people were working from home in ${yr}?`, d: g => `In what year were there approximately ${g} million people working from their homes?`, u: 'million', unit: 'millions', ax: 'millions of workers', rd: 'tenth of a million' },
+    { y: [1950, 1985], intro: (Y0, a, sp, r) => `In ${Y0}, a state had about ${a} thousand dairy farms. Over the next ${sp} years, the number of dairy farms in the state fell by ${r}% each year.`, c: yr => `About how many dairy farms did the state have in ${yr}?`, d: g => `In what year did the state have approximately ${g} thousand dairy farms?`, u: 'thousand farms', unit: 'thousands of farms', ax: 'thousands of farms', rd: 'tenth of a thousand' },
+    { y: [1925, 1950], intro: (Y0, a, sp, r) => `In ${Y0}, about ${a} million passengers rode a city's streetcars each week. As more families bought cars, weekly ridership dropped by ${r}% per year for the next ${sp} years.`, c: yr => `What was the weekly streetcar ridership in ${yr}?`, d: g => `In what year did weekly ridership fall to about ${g} million passengers?`, u: 'million passengers', unit: 'millions of passengers per week', ax: 'weekly riders (millions)', rd: 'tenth of a million' },
+    { y: [1960, 1990], intro: (Y0, a, sp, r) => `A survey in ${Y0} estimated that a large lake held about ${a} thousand trout. After a new predator fish was introduced, the trout population declined by ${r}% per year over the next ${sp} years.`, c: yr => `Estimate the trout population in ${yr}.`, d: g => `In what year was the trout population about ${g} thousand?`, u: 'thousand trout', unit: 'thousands of trout', ax: 'trout (thousands)', rd: 'tenth of a thousand' },
+    { y: [1950, 1985], intro: (Y0, a, sp, r) => `In ${Y0}, a coastal county had about ${a} thousand acres of wetland. For the next ${sp} years, development shrank the wetland area by ${r}% each year.`, c: yr => `How many acres of wetland were left in ${yr}?`, d: g => `In what year were there approximately ${g} thousand acres of wetland left?`, u: 'thousand acres', unit: 'thousands of acres', ax: 'wetland (thousands of acres)', rd: 'tenth of a thousand acres' },
+    { y: [1940, 1970], intro: (Y0, a, sp, r) => `In ${Y0}, a country had about ${a} million working draft horses on its farms. Over the next ${sp} years, as tractors took over, the number of draft horses decreased by ${r}% per year.`, c: yr => `How many draft horses were there in ${yr}?`, d: g => `In what year were there approximately ${g} million draft horses?`, u: 'million horses', unit: 'millions of horses', ax: 'horses (millions)', rd: 'tenth of a million' },
+  ];
+  const wpWork = () => { const S = pick(DECAY);
+    for (;;) { const Y0 = S.y[0] + 5 * ri(0, (S.y[1] - S.y[0]) / 5), a = ri(40, 95) / 10, r = ri(2, 6), span = ri(25, 40), t1 = ri(12, span - 5), b = 1 - r / 100, yr = Y0 + t1;
       const tgt = ri(Math.ceil(a * b ** (span - 3) * 10), Math.floor(a * b ** 4 * 10)) / 10; if (!(tgt < a)) continue; const tt = Math.log(tgt / a) / Math.log(b); if (tt > span) continue;
-      return { q: `In ${Y0}, about ${a} million U.S. workers worked from their home. Over the next ${span} years, the number of people working at home decreased by ${r}% per year.<br>a. Write a model for the situation.<br>b. Use your calculator to make a <b>Quadrant I</b> graph of the model. Sketch it here. Be sure to label your axes.<br>c. How many people were working from home in ${yr}? <b><u>(Round to the nearest tenth of a million)</u></b><br>d. In what year were there approximately ${tgt} million people working from their homes? <b><u>(Round the answer to the nearest year.)</u></b>`,
-        a: `a. ${Y} = ${a}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${Y0}, ${Y} in millions<br>b. Decreasing curve starting at (0, ${a}) toward the ${T}-axis; ${T}-axis: years since ${Y0}, ${Y}-axis: millions of workers<br>c. ${T} = ${t1}: ${a}(${amt(b)})<sup>${t1}</sup> ≈ ${dc(a * b ** t1, 1)} million<br>d. ${a}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, so ${Y0 + Math.round(tt)}`, wide: true }; } };
-  const wpGrand = () => { const P = 100 * ri(10, 60), r = pick([2, 2.5, 3, 3.5, 4, 4.5, 5]), nn = pick([[12, 'monthly'], [4, 'quarterly']]), age = pick([18, 21, 25]), A = P * (1 + r / 100 / nn[0]) ** (nn[0] * age);
-    return { q: `When you were born, your grandfather deposited $${P} in an account that pays ${r}% annual interest compounded ${nn[1]}. To the <b><u>nearest dollar</u></b>, how much will be in the account when you turn ${age}?`, a: `${V('A')} = ${P}(1 + ${F(r / 100, nn[0])})<sup>${nn[0]}(${age})</sup> ≈ ${nearest(A)}`, wide: true }; };
+      return { q: `${S.intro(Y0, a, span, r)}<br>a. Write a model for the situation.<br>b. Use your calculator to make a <b>Quadrant I</b> graph of the model. Sketch it here. Be sure to label your axes.<br>c. ${S.c(yr)} ${RU(`(Round to the nearest ${S.rd})`)}<br>d. ${S.d(tgt)} ${RU('(Round the answer to the nearest year.)')}`,
+        a: `a. ${Y} = ${a}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${Y0}, ${Y} in ${S.unit}<br>b. Decreasing curve starting at (0, ${a}) toward the ${T}-axis; ${T}-axis: years since ${Y0}, ${Y}-axis: ${S.ax}<br>c. ${T} = ${t1}: ${a}(${amt(b)})<sup>${t1}</sup> ≈ ${dc(a * b ** t1, 1)} ${S.u}<br>d. ${a}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, so ${Y0 + Math.round(tt)}`, wide: true }; } };
+  // compound interest: future value to the nearest dollar
+  const ND = RU('nearest dollar');
+  const FV = [
+    () => { const age = pick([18, 21, 25]); return { t: age, s: (P, r, c) => `When you were born, your grandfather deposited $${P} in an account that pays ${r}% annual interest compounded ${c}. To the ${ND}, how much will be in the account when you turn ${age}?` }; },
+    () => { const t = ri(5, 15), n = nm(); return { t, s: (P, r, c) => `${n} puts ${money(P, false)} earned at a summer job into a savings account that pays ${r}% annual interest compounded ${c}. If no more money is added, how much will be in the account after ${t} years? Give your answer to the ${ND}.` }; },
+    () => { const s0 = ri(1, 6); return { t: 18 - s0, s: (P, r, c) => `When their daughter turns ${s0}, a family opens a college fund with ${money(P, false)}. The fund earns ${r}% annual interest compounded ${c}. To the ${ND}, how much will be in the fund when she turns 18?` }; },
+    () => { const t = ri(4, 12); return { t, s: (P, r, c) => `A small bakery sets aside ${money(P, false)} in a reserve account that earns ${r}% annual interest compounded ${c}. To the ${ND}, what will the reserve be worth in ${t} years?` }; },
+    () => { const t = ri(5, 12), n = nm(); return { t, s: (P, r, c) => `${n} wins ${money(P, false)} in an essay contest and puts it in a certificate of deposit that pays ${r}% annual interest compounded ${c}. What will the certificate be worth after ${t} years? Round to the ${ND}.` }; },
+    () => { const a0 = ri(22, 30), n = nm(); return { t: 65 - a0, s: (P, r, c) => `At age ${a0}, ${n} deposits ${money(P, false)} into a retirement account that pays ${r}% annual interest compounded ${c}. To the ${ND}, how much will be in the account at age 65 if nothing else is deposited?` }; },
+  ];
+  const wpGrand = () => { const S = pick(FV)(), P = 100 * ri(10, 60), r = pick([2, 2.5, 3, 3.5, 4, 4.5, 5]), nn = pick([[12, 'monthly'], [4, 'quarterly']]), t = S.t, A = P * (1 + r / 100 / nn[0]) ** (nn[0] * t);
+    return { q: S.s(P, r, nn[1]), a: `${V('A')} = ${P}(1 + ${F(r / 100, nn[0])})<sup>${nn[0]}(${t})</sup> ≈ ${nearest(A)}`, wide: true }; };
+  // compound interest: deposit needed, to the nearest dollar
+  const RND = RU('Round the answer to the nearest dollar');
+  const PVS = [
+    (A, t, r, c) => `You want to have ${A} in an account after ${t} years. Find the amount you would have to deposit if the account pays ${r}% annual interest compounded ${c}. ${RND}`,
+    (A, t, r, c) => `${nm()} wants to have ${A} for a down payment on a house in ${t} years. How much should be deposited today in an account that pays ${r}% annual interest compounded ${c}? ${RND}`,
+    (A, t, r, c) => `A school band will need ${A} for new uniforms in ${t} years. How much must the band put into an account paying ${r}% annual interest compounded ${c} now in order to have enough? ${RND}`,
+    (A, t, r, c) => `Your parents would like to have ${A} saved for a family vacation ${t} years from now. How much should they invest today at ${r}% annual interest compounded ${c}? ${RND}`,
+    (A, t, r, c) => `A town plans to replace its playground equipment in ${t} years at a cost of ${A}. How much should the town invest now in a fund that earns ${r}% annual interest compounded ${c}? ${RND}`,
+    (A, t, r, c) => `${nm()} hopes to buy a used car for ${A} in ${t} years. What single deposit made today in an account paying ${r}% annual interest compounded ${c} would grow to that amount? ${RND}`,
+  ];
   const wpPV = () => { const A = 500 * ri(4, 20), t = ri(3, 8), r = pick([3, 3.5, 4, 4.5, 5, 5.5, 6, 7]), nn = pick([[4, 'quarterly'], [12, 'monthly']]), P = A / (1 + r / 100 / nn[0]) ** (nn[0] * t);
-    return { q: `You want to have ${money(A, false)} in an account after ${t} years. Find the amount you would have to deposit if the account pays ${r}% annual interest compounded ${nn[1]}. <b><u>Round the answer to the nearest dollar</u></b>`, a: `${A} = ${V('P')}(1 + ${F(r / 100, nn[0])})<sup>${nn[0]}(${t})</sup> → ${V('P')} ≈ ${nearest(P)}`, wide: true }; };
-  const wpProp = () => { for (;;) { const P = 1000 * ri(10, 40), r = ri(3, 8), t = ri(3, 8), b = 1 + r / 100, tgt = 1000 * Math.round(P * pick([1.8, 2, 2.2, 2.5]) / 1000), tt = Math.log(tgt / P) / Math.log(b); if (tt > 20) continue;
-    return { q: `You buy a piece of property for ${money(P, false)}. Over the next 20 years, the value of the property increases by about ${r}% each year.<br>a. Write a model for the value of the property.<br>b. Make a Quadrant I graph of the model.<br>c. To the <b><u>nearest dollar</u></b>, what will the property be worth after ${t} years?<br>d. After how many years will the property be worth ${money(tgt, false)}? <b><u>(Round to the nearest year)</u></b>`,
-      a: `a. ${Y} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years<br>b. Increasing curve starting at (0, ${big(P)}); ${T}-axis: years, ${Y}-axis: value ($)<br>c. ${P}(${amt(b)})<sup>${t}</sup> ≈ ${nearest(P * b ** t)}<br>d. ${P}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, about ${Math.round(tt)} years`, wide: true }; } };
+    return { q: pick(PVS)(money(A, false), t, r, nn[1]), a: `${A} = ${V('P')}(1 + ${F(r / 100, nn[0])})<sup>${nn[0]}(${t})</sup> → ${V('P')} ≈ ${nearest(P)}`, wide: true }; };
+  // growth model, 4 parts (value in dollars)
+  const GROW = [
+    { buy: P => `You buy a piece of property for ${P}.`, ch: r => `the value of the property increases by about ${r}% each year`, m: 'the value of the property', it: 'the property' },
+    { buy: P => `${nm()} buys a rare vintage guitar for ${P}.`, ch: r => `the guitar's value is expected to rise by about ${r}% per year`, m: 'the value of the guitar', it: 'the guitar' },
+    { buy: P => `A family buys a small lakeside cabin for ${P}.`, ch: r => `cabins in the area are expected to gain about ${r}% in value each year`, m: 'the value of the cabin', it: 'the cabin' },
+    { buy: P => `An art collector pays ${P} for a painting by a young artist.`, ch: r => `the painting's value grows by about ${r}% annually`, m: "the painting's value", it: 'the painting' },
+    { buy: P => `${nm()} invests ${P} in a stock fund.`, ch: r => `the fund's value grows by about ${r}% each year`, m: 'the value of the investment', it: 'the investment' },
+    { buy: P => `A restaurant owner buys the building her restaurant is in for ${P}.`, ch: r => `the building's value climbs by about ${r}% per year`, m: 'the value of the building', it: 'the building' },
+  ];
+  const wpProp = () => { const S = pick(GROW); for (;;) { const P = 1000 * ri(10, 40), r = ri(3, 8), t = ri(3, 8), b = 1 + r / 100, tgt = 1000 * Math.round(P * pick([1.8, 2, 2.2, 2.5]) / 1000), tt = Math.log(tgt / P) / Math.log(b); if (tt > 20) continue;
+    return { q: `${S.buy(money(P, false))} Over the next 20 years, ${S.ch(r)}.<br>a. Write a model for ${S.m}.<br>b. Make a Quadrant I graph of the model.<br>c. To the ${ND}, what will ${S.it} be worth after ${t} years?<br>d. After how many years will ${S.it} be worth ${money(tgt, false)}? ${RU('(Round to the nearest year)')}`,
+      a: `a. ${Y} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years<br>b. Increasing curve starting at (0, ${big(P)}); ${T}-axis: years, ${Y}-axis: value of ${S.it.replace(/^the /, '')} ($)<br>c. ${P}(${amt(b)})<sup>${t}</sup> ≈ ${nearest(P * b ** t)}<br>d. ${P}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, about ${Math.round(tt)} years`, wide: true }; } };
+  // continuous interest: future value
+  const CFV = [
+    (P, r, t) => `You invest ${P} into an account that pays ${r}% interest compounded continuously. How much money will you have in the account after ${t} years?`,
+    (P, r, t) => `When a baby is born, her aunt gives her ${P}, which is placed in an account earning ${r}% interest compounded continuously. How much will be in the account after ${t} years?`,
+    (P, r, t) => `${nm()} deposits a ${P} work bonus into an account that pays ${r}% interest compounded continuously. What will the balance be ${t} years later?`,
+    (P, r, t) => `A robotics club puts the ${P} it raised at a car wash into an account that pays ${r}% interest compounded continuously. How much will the club have after ${t} years?`,
+    (P, r, t) => `${nm()} inherits ${P} and leaves it in a money market account that earns ${r}% interest compounded continuously. How much will the account be worth in ${t} years?`,
+    (P, r, t) => `A scholarship fund starts with ${P} and earns ${r}% interest compounded continuously. If no money is withdrawn, how much will be in the fund after ${t} years?`,
+  ];
   const wpCont = () => { const P = 100 * ri(2, 20), r = pick([0.5, 0.75, 1, 1.5, 2, 2.5, 3.25, 4]), t = ri(5, 30);
-    return { q: `You invest ${money(P, false)} into an account that pays ${r}% interest compounded continuously. How much money will you have in the account after ${t} years?`, a: `${V('A')} = ${P}${E(`${r / 100}(${t})`)} ≈ ${money(P * Math.exp(r / 100 * t))}`, wide: true }; };
+    return { q: pick(CFV)(money(P, false), r, t), a: `${V('A')} = ${P}${E(`${r / 100}(${t})`)} ≈ ${money(P * Math.exp(r / 100 * t))}`, wide: true }; };
+  // continuous interest: deposit needed
+  const CPV = [
+    (A, t, r) => `You want to have ${A} in ${t} years so that you can afford to buy a car after college. How much would you need to invest in a CD that pays ${r}% interest compounded continuously in order to meet your goal?`,
+    (A, t, r) => `${nm()} wants ${A} in ${t} years to pay for a trip abroad. How much should be invested now in an account that pays ${r}% interest compounded continuously to reach that goal?`,
+    (A, t, r) => `An engaged couple wants to have ${A} for their wedding in ${t} years. How much must they deposit today in an account that earns ${r}% interest compounded continuously?`,
+    (A, t, r) => `A family expects to need ${A} for a new roof in ${t} years. What amount should they invest now at ${r}% interest compounded continuously so the money is there when they need it?`,
+    (A, t, r) => `${nm()} plans to spend ${A} on new equipment for a small photography business in ${t} years. How much needs to be invested today at ${r}% interest compounded continuously?`,
+    (A, t, r) => `Parents want ${A} ready for their son's first year of college, which starts in ${t} years. How much should they put into a savings plan that pays ${r}% interest compounded continuously?`,
+  ];
   const wpContPV = () => { const A = 500 * ri(10, 40), t = ri(3, 8), r = pick([1.75, 2.15, 2.4, 2.65, 3.1, 3.35]);
-    return { q: `You want to have ${money(A, false)} in ${t} years so that you can afford to buy a car after college. How much would you need to invest in a CD that pays ${r}% interest compounded continuously in order to meet your goal?`, a: `${big(A)} = ${V('P')}${E(`${r / 100}(${t})`)} → ${V('P')} ≈ ${money(A / Math.exp(r / 100 * t))}`, wide: true }; };
-  const comic = (yr, P, r) => { const b = 1 + r / 100, n = NOW(), t = n - yr;
-    return { q: `In ${yr} Peter bought a copy of Amazing Fantasy 15, the first appearance of Spiderman, for ${money(P, false)}. Since then, the value of that particular comic has increased by about ${r}% each year. How much would the comic be worth now?`,
-      a: `${V('V')} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${yr}. Now (${n}, ${T} = ${t}): ${P}(${amt(b)})<sup>${t}</sup> ≈ ${money(P * b ** t)}`, wide: true }; };
-  const car = (y0, P, r, yc, tgt) => { const b = 1 - r / 100, tc = yc - y0, tt = Math.log(tgt / P) / Math.log(b);
-    return { q: `Kali bought a new Toyota Corolla in ${y0} for ${money(P, false)}. The value of the car depreciates by about ${r}% each year.<br>a. Write a model for this situation.<br>b. Make a Quadrant I graph of the model.<br>c. To the nearest dollar, how much will the car be worth in ${yc}?<br>d. In what year will the car be worth ${money(tgt, false)}?`,
-      a: `a. ${V('V')} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${y0}<br>b. Decreasing curve starting at (0, ${big(P)}) toward the ${T}-axis; ${T}-axis: years since ${y0}, ${V('V')}-axis: value ($)<br>c. ${T} = ${tc}: ${P}(${amt(b)})<sup>${tc}</sup> ≈ ${nearest(P * b ** tc)}<br>d. ${P}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, so during ${y0 + Math.floor(tt)}`, wide: true }; };
-  const bank = (P, r, G) => { const tm = Math.log(G / P) / (12 * Math.log(1 + r / 100 / 12)), tc = Math.log(G / P) / (r / 100), d = tm - tc;
-    return { q: `You have ${money(P, false)} that you would like to invest. There are two different choices for where you can invest it. The first account is with the bank that you currently use. It offers ${r}% annual interest compounded monthly. Alternatively, you could open a new account with a nearby credit union that offers ${r}% compounded continuously. You know that compound interest leads to more money faster, but opening an account at a new bank is a bit of a hassle. If you know you plan to withdraw the money once it reaches a balance of ${money(G, false)}, is it worth the effort to open the new account? How much faster would you reach your goal?`,
-      a: `Monthly: ${P}(1 + ${F(r / 100, 12)})<sup>12${T}</sup> = ${G} → ${T} ≈ ${dc(tm, 2)} years. Continuous: ${P}${E(`${r / 100}${T}`)} = ${G} → ${T} ≈ ${dc(tc, 2)} years. Continuous is only about ${dc(d, 2)} year (≈ ${Math.round(d * 365)} days) faster, so it is probably not worth the hassle.`, wide: true }; };
+    return { q: pick(CPV)(money(A, false), t, r), a: `${big(A)} = ${V('P')}${E(`${r / 100}(${t})`)} → ${V('P')} ≈ ${money(A / Math.exp(r / 100 * t))}`, wide: true }; };
+  // test Part 2 #1: collectible growth, worth "now"
+  const COLL = [
+    (yr, P, r) => `In ${yr} Peter bought a copy of Amazing Fantasy 15, the first appearance of Spiderman, for ${P}. Since then, the value of that particular comic has increased by about ${r}% each year. How much would the comic be worth now?`,
+    (yr, P, r) => `In ${yr} ${nm()} bought a rookie baseball card for ${P}. Since then, the card's value has gone up by about ${r}% each year. How much would the card be worth now?`,
+    (yr, P, r) => `In ${yr} a collector paid ${P} for a factory-sealed copy of a classic video game. The game's value has grown by about ${r}% per year since then. What would the game be worth today?`,
+    (yr, P, r) => `In ${yr} ${nm()} paid ${P} for a rare silver coin. Since then, the coin's value has increased about ${r}% annually. How much is the coin worth now?`,
+    (yr, P, r) => `In ${yr} a fan bought a signed championship jersey for ${P}. The jersey has gained about ${r}% in value each year since then. How much would it be worth now?`,
+    (yr, P, r) => `In ${yr} a bookstore owner bought a signed first-edition novel for ${P}. The book's value has risen by about ${r}% each year since. What is the book worth now?`,
+  ];
+  const collect = (S, yr, P, r) => { const b = 1 + r / 100, n = NOW(), t = n - yr;
+    return { q: S(yr, money(P, false), r), a: `${V('V')} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${yr}. Now (${n}, ${T} = ${t}): ${P}(${amt(b)})<sup>${t}</sup> ≈ ${money(P * b ** t)}`, wide: true }; };
+  const comic = (yr, P, r) => collect(COLL[0], yr, P, r);
+  const gComic = () => collect(pick(COLL), ri(2004, 2016), 500 * ri(6, 24), ri(80, 200) / 10);
+  // test Part 2 #2: depreciation, 4 parts
+  const DEP = [
+    { buy: (y0, P) => `Kali bought a new Toyota Corolla in ${y0} for ${P}.`, it: 'the car', ax: 'value ($)', ch: r => `The value of the car depreciates by about ${r}% each year.` },
+    { buy: (y0, P) => `${nm()} bought a new fishing boat in ${y0} for ${P}.`, it: 'the boat', ch: r => `The boat loses about ${r}% of its value every year.` },
+    { buy: (y0, P) => `In ${y0}, ${nm()} paid ${P} for a brand-new motorcycle.`, it: 'the motorcycle', ch: r => `Its value drops by about ${r}% per year.` },
+    { buy: (y0, P) => `A landscaping company bought a new pickup truck in ${y0} for ${P}.`, it: 'the truck', ch: r => `The truck's value decreases by about ${r}% each year.` },
+    { buy: (y0, P) => `A farmer purchased a small tractor in ${y0} for ${P}.`, it: 'the tractor', ch: r => `The tractor depreciates at a rate of about ${r}% per year.` },
+    { buy: (y0, P) => `The Garcia family bought a new travel trailer in ${y0} for ${P}.`, it: 'the trailer', ch: r => `Each year the trailer loses about ${r}% of its value.` },
+  ];
+  const deprec = (S, y0, P, r, yc, tgt) => { const b = 1 - r / 100, tc = yc - y0, tt = Math.log(tgt / P) / Math.log(b);
+    return { q: `${S.buy(y0, money(P, false))} ${S.ch(r)}<br>a. Write a model for this situation.<br>b. Make a Quadrant I graph of the model.<br>c. To the nearest dollar, how much will ${S.it} be worth in ${yc}?<br>d. In what year will ${S.it} be worth ${money(tgt, false)}?`,
+      a: `a. ${V('V')} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${y0}<br>b. Decreasing curve starting at (0, ${big(P)}) toward the ${T}-axis; ${T}-axis: years since ${y0}, ${V('V')}-axis: ${S.ax || `value of ${S.it.replace(/^the /, '')} ($)`}<br>c. ${T} = ${tc}: ${P}(${amt(b)})<sup>${tc}</sup> ≈ ${nearest(P * b ** tc)}<br>d. ${P}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, so during ${y0 + Math.floor(tt)}`, wide: true }; };
+  const car = (y0, P, r, yc, tgt) => deprec(DEP[0], y0, P, r, yc, tgt);
+  const gCar = () => { const S = pick(DEP); for (;;) { const y0 = ri(2016, 2024), P = 500 * ri(30, 64), r = ri(10, 20), yc = y0 + ri(5, 10), tgt = 1000 * ri(5, 14); if (tgt > P * (1 - r / 100) * 0.95 || tgt < P * (1 - r / 100) ** 12) continue; return deprec(S, y0, P, r, yc, tgt); } };
+  // test Part 2 #3: monthly vs continuous, is it worth switching?
+  const CMP = [
+    (P, r, G) => `You have ${P} that you would like to invest. There are two different choices for where you can invest it. The first account is with the bank that you currently use. It offers ${r}% annual interest compounded monthly. Alternatively, you could open a new account with a nearby credit union that offers ${r}% compounded continuously. You know that compound interest leads to more money faster, but opening an account at a new bank is a bit of a hassle. If you know you plan to withdraw the money once it reaches a balance of ${G}, is it worth the effort to open the new account? How much faster would you reach your goal?`,
+    (P, r, G) => { const n = nm(); return `${n} has ${P} saved from a part-time job. The savings app ${n} already uses pays ${r}% annual interest compounded monthly. A different app pays ${r}% interest compounded continuously, but switching means a long sign-up and an identity check. ${n} will move the money out as soon as the balance reaches ${G}. Is switching apps worth the trouble? How much sooner would ${n} reach the goal?`; },
+    (P, r, G) => `Two parents put ${P} aside for their child's college costs. Their current bank pays ${r}% annual interest compounded monthly. An investment firm across town offers ${r}% compounded continuously, but moving the money takes several forms and an in-person meeting. They plan to use the money when it grows to ${G}. Should they bother moving it? How much faster would the account reach ${G}?`,
+    (P, r, G) => `A small business keeps ${P} in a savings account that earns ${r}% annual interest compounded monthly. Another bank offers ${r}% compounded continuously, but switching would mean new paperwork and new account numbers. The owner will spend the money on a new delivery van once the account reaches ${G}. Is it worth switching banks? How much sooner would the business reach ${G}?`,
+    (P, r, G) => `The treasurer of a hiking club holds ${P} of club money in an account that pays ${r}% annual interest compounded monthly. A credit union offers ${r}% compounded continuously, but moving the money requires a vote of the whole club. The club will buy new tents when the balance hits ${G}. Is the move worth the effort? How much faster would the club reach its goal?`,
+    (P, r, G) => `A grandmother wants to grow a ${P} gift for her grandson. Her own bank offers ${r}% annual interest compounded monthly, while a bank in the next town offers ${r}% compounded continuously but would require her to drive there to open the account. She will give him the money once it reaches ${G}. Is the longer drive worth it? How much sooner would the gift reach ${G}?`,
+  ];
+  const compare = (S, P, r, G) => { const tm = Math.log(G / P) / (12 * Math.log(1 + r / 100 / 12)), tc = Math.log(G / P) / (r / 100), d = tm - tc;
+    return { q: S(money(P, false), r, money(G, false)), a: `Monthly: ${P}(1 + ${F(r / 100, 12)})<sup>12${T}</sup> = ${G} → ${T} ≈ ${dc(tm, 2)} years. Continuous: ${P}${E(`${r / 100}${T}`)} = ${G} → ${T} ≈ ${dc(tc, 2)} years. Continuous is only about ${dc(d, 2)} year (≈ ${Math.round(d * 365)} days) faster, so it is probably not worth the hassle.`, wide: true }; };
+  const bank = (P, r, G) => compare(CMP[0], P, r, G);
+  const gBank = () => { const P = 500 * ri(2, 10); return compare(pick(CMP), P, pick([3, 3.5, 4, 4.5, 5, 5.5, 6]), 1000 * Math.max(Math.round(P * ri(25, 40) / 10000), Math.ceil(P * 2.2 / 1000))); };
 
   EXAMS['exp.quiz4'] = { title: 'Unit 6: Exponentials Quiz', unit: 'exp', kind: 'quiz', day: 4, secs: [
     { dir: '<b>Part 1 – No Calculator</b><br><b>Graph each equation. (4 pts each)</b>', tp: 'exp.graph', items: [
@@ -4681,9 +4983,9 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       { q: `${F(1, 3)}${LG(9, 27)} ${M} (2${LG(9, 6)} ${M} ${F(2, 3)}${LG(9, 8)})`, a: `${LG(9, 3)} ${M} ${LG(9, F(36, 4))} = ${LG(9, 3)} ${M} ${LG(9, 9)} = ${F(1, 2)} ${M} 1 = ${new Q(-1, 2).h()}`, g: gCE4 },
     ] },
     { dir: '<b>CALCULATOR ALLOWED</b><br><b>Complete each problem below. Make sure you indicate <u>how</u> you found your answers. (4pts each)</b>', brk: true, restart: true, tp: 'exp.growth', items: [
-      { ...comic(2010, 7000, 17.3), g: () => comic(ri(2004, 2016), 500 * ri(6, 24), ri(80, 200) / 10) },
-      { ...car(2020, 19500, 15, 2028, 10000), g: () => { for (;;) { const y0 = ri(2016, 2024), P = 500 * ri(30, 64), r = ri(10, 20), yc = y0 + ri(5, 10), tgt = 1000 * ri(5, 14); if (tgt > P * (1 - r / 100) * 0.95 || tgt < P * (1 - r / 100) ** 12) continue; return car(y0, P, r, yc, tgt); } } },
-      { ...bank(3000, 4.5, 10000), g: () => bank(500 * ri(2, 10), pick([3, 3.5, 4, 4.5, 5, 5.5, 6]), 1000 * ri(8, 25)) },
+      { ...comic(2010, 7000, 17.3), g: gComic },
+      { ...car(2020, 19500, 15, 2028, 10000), g: gCar },
+      { ...bank(3000, 4.5, 10000), g: gBank },
     ] },
   ] };
 })();
@@ -4829,22 +5131,47 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     { dir: '<b>Word Problems. <u>Round to tenths where necessary</u>. Any method can be used to solve the problems, although some ways are more efficient than others. A graph MUST be of good quality and detailed if used to solve the problem. Show all work. DEFINE ALL VARIABLES USED!!!!!!!!!!!!</b>', tp: 'solveq.word', items: [
       { q: `The local playground is in the shape of a rectangle with a perimeter of 250 feet. The area of the playground is 3800 ft<sup>2</sup>. Find the dimensions of the playground. (6 pts)`, wide: true,
         a: `Let ${V('L')} = length, ${V('W')} = width (ft). 2${V('L')} + 2${V('W')} = 250 and ${V('L')}${V('W')} = 3800 → ${V('L')}<sup>2</sup> ${M} 125${V('L')} + 3800 = 0 → ${V('L')} = ${F(`125 ± ${rad(425)}`, 2)} → about 72.8 ft by 52.2 ft`,
-        g: () => { for (let t = 0; t < 500; t++) { const s = 5 * ri(16, 40), A = 100 * ri(10, 100), D = s * s - 4 * A; if (D <= 0 || Number.isInteger(Math.sqrt(D))) continue; const L = (s + Math.sqrt(D)) / 2, W = (s - Math.sqrt(D)) / 2; if (W < 10 || tie(L) || tie(W)) continue;
-          return { q: `The local playground is in the shape of a rectangle with a perimeter of ${2 * s} feet. The area of the playground is ${A} ft<sup>2</sup>. Find the dimensions of the playground. (6 pts)`,
-            a: `Let ${V('L')} = length, ${V('W')} = width (ft). 2${V('L')} + 2${V('W')} = ${2 * s} and ${V('L')}${V('W')} = ${A} → ${V('L')}<sup>2</sup> ${M} ${s}${V('L')} + ${A} = 0 → ${V('L')} = ${F(`${s} ± ${rad(D)}`, 2)} → about ${dc(L)} ft by ${dc(W)} ft` }; } } },
+        g: () => { const st = pick([
+            { u: 'feet', ab: 'ft', q: (P, A) => `The local playground is in the shape of a rectangle with a perimeter of ${P} feet. The area of the playground is ${A} ft<sup>2</sup>. Find the dimensions of the playground. (6 pts)` },
+            { u: 'feet', ab: 'ft', q: (P, A) => `A neighborhood group fences in a rectangular community garden using ${P} feet of fencing. The garden covers ${A} ft<sup>2</sup>. What are the length and width of the garden? (6 pts)` },
+            { u: 'meters', ab: 'm', q: (P, A) => `A city is building a rectangular skate park. A railing ${P} meters long will go all the way around it, and the park will have an area of ${A} m<sup>2</sup>. Find the length and width of the skate park. (6 pts)` },
+            { u: 'feet', ab: 'ft', q: (P, A) => `A farmer has ${P} feet of fencing to enclose a rectangular goat pen. He wants the pen to have an area of exactly ${A} ft<sup>2</sup>. What dimensions should the pen have? (6 pts)` },
+            { u: 'feet', ab: 'ft', q: (P, A) => `A new rectangular parking lot will be painted with a border stripe ${P} feet long around its edge. The lot will cover ${A} ft<sup>2</sup>. Find the dimensions of the parking lot. (6 pts)` },
+            { u: 'meters', ab: 'm', q: (P, A) => `An outdoor ice rink is shaped like a rectangle. The boards around the rink measure ${P} meters in all, and the ice surface has an area of ${A} m<sup>2</sup>. How long and how wide is the rink? (6 pts)` },
+          ]);
+          for (let t = 0; t < 500; t++) { const s = 5 * ri(16, 40), A = 100 * ri(10, 100), D = s * s - 4 * A; if (D <= 0 || Number.isInteger(Math.sqrt(D))) continue; const L = (s + Math.sqrt(D)) / 2, W = (s - Math.sqrt(D)) / 2; if (W < 10 || tie(L) || tie(W)) continue;
+          return { q: st.q(2 * s, A),
+            a: `Let ${V('L')} = length, ${V('W')} = width (${st.ab}). 2${V('L')} + 2${V('W')} = ${2 * s} and ${V('L')}${V('W')} = ${A} → ${V('L')}<sup>2</sup> ${M} ${s}${V('L')} + ${A} = 0 → ${V('L')} = ${F(`${s} ± ${rad(D)}`, 2)} → about ${dc(L)} ${st.ab} by ${dc(W)} ${st.ab}` }; } } },
       { q: `A water balloon is tossed into the air so that its height ${V('h')} (in feet) after ${V('t')} seconds can be modeled by the function ${V('h')}(${V('t')}) = ${M}16${sq(V('t'))} + 80${V('t')} + 5 (2 pts each)<br>a. What is the height of the balloon after 1 second?<br>b. For how long is the balloon more than 30 feet high?<br>c. What is the maximum height of the balloon?`, wide: true, fixed: true,
         a: `a. ${V('h')}(1) = 69 ft<br>b. ${M}16${sq(V('t'))} + 80${V('t')} + 5 = 30 → ${V('t')} ≈ 0.3 s and ${V('t')} ≈ 4.7 s, so about 4.3 seconds<br>c. Vertex at ${V('t')} = 2.5 s: maximum height 105 ft`,
-        g: () => { for (let t = 0; t < 500; t++) { const v = 16 * ri(3, 7) + pick([0, 0, 8]), h0 = ri(2, 10), mx = h0 + v * v / 64, H = 5 * ri(Math.ceil((h0 + 15) / 5), Math.floor((mx - 15) / 5)); if (!(H > h0 + 10 && H < mx - 10)) continue;
+        g: () => { const h_ = V('h'), t_ = V('t'), st = pick([
+            { v: [6, 15], h: [2, 10], intro: f => `A water balloon is tossed into the air so that its height ${h_} (in feet) after ${t_} seconds can be modeled by the function ${f}`, a: 'What is the height of the balloon after 1 second?', b: H => `For how long is the balloon more than ${H} feet high?`, c: 'What is the maximum height of the balloon?' },
+            { v: [7, 11], h: [2, 4], intro: f => `A football is punted into the air. The height ${h_} of the ball, in feet, ${t_} seconds after the punt is given by ${f}`, a: 'How high is the football 1 second after the punt?', b: H => `How many seconds is the football higher than ${H} feet?`, c: 'What is the greatest height the football reaches?' },
+            { v: [10, 16], h: [2, 6], intro: f => `A model water rocket is launched straight up from a stand. Its height ${h_} (in feet) ${t_} seconds after launch is modeled by ${f}`, a: 'Find the height of the rocket 1 second after launch.', b: H => `For how many seconds is the rocket more than ${H} feet above the ground?`, c: 'How high does the rocket go?' },
+            { v: [6, 9], h: [3, 8], intro: f => `A fountain shoots a jet of water straight up from a nozzle. The height ${h_} (in feet) of the water ${t_} seconds after it leaves the nozzle is ${f}`, a: 'How high is the water 1 second after it leaves the nozzle?', b: H => `For how long is the water more than ${H} feet above the ground?`, c: 'What is the maximum height of the jet of water?' },
+            { v: [12, 16], h: [4, 10], intro: f => `A signal flare is fired straight up from the deck of a boat. Its height above the water, ${h_} feet, after ${t_} seconds is modeled by ${f}`, a: 'What is the height of the flare after 1 second?', b: H => `The flare can be seen from shore while it is more than ${H} feet above the water. For how many seconds can it be seen?`, c: 'What is the maximum height of the flare?' },
+            { v: [8, 14], h: [5, 10], intro: f => `At a fall festival, a pumpkin is launched from a catapult. The pumpkin's height ${h_} (in feet) ${t_} seconds after launch is given by ${f}`, a: 'How high is the pumpkin 1 second after launch?', b: H => `For how long is the pumpkin higher than ${H} feet?`, c: 'What is the greatest height the pumpkin reaches?' },
+          ]);
+          for (let t = 0; t < 500; t++) { const v = 8 * ri(st.v[0], st.v[1]), h0 = ri(st.h[0], st.h[1]), mx = h0 + v * v / 64, lo = Math.ceil((h0 + 15) / 5), hi = Math.floor((mx - 15) / 5); if (hi < lo) continue; const H = 5 * ri(lo, hi); if (!(H > h0 + 10 && H < mx - 10)) continue;
             const Dq = v * v - 64 * (H - h0), t1 = (v - Math.sqrt(Dq)) / 32, t2 = (v + Math.sqrt(Dq)) / 32, dur = Math.sqrt(Dq) / 16; if ([t1, t2, dur, mx].some(tie)) continue;
-            return { q: `A water balloon is tossed into the air so that its height ${V('h')} (in feet) after ${V('t')} seconds can be modeled by the function ${V('h')}(${V('t')}) = ${poly([-16, v, h0], 't')} (2 pts each)<br>a. What is the height of the balloon after 1 second?<br>b. For how long is the balloon more than ${H} feet high?<br>c. What is the maximum height of the balloon?`,
-              a: `a. ${V('h')}(1) = ${-16 + v + h0} ft<br>b. ${poly([-16, v, h0], 't')} = ${H} → ${V('t')} ≈ ${dc(t1)} s and ${V('t')} ≈ ${dc(t2)} s, so about ${dc(dur)} seconds<br>c. Vertex at ${V('t')} = ${dnum(v / 32)} s: maximum height ${d1(mx)} ft` }; } } },
+            const f = `${h_}(${t_}) = ${poly([-16, v, h0], 't')}`;
+            return { q: `${st.intro(f)} (2 pts each)<br>a. ${st.a}<br>b. ${st.b(H)}<br>c. ${st.c}`,
+              a: `a. ${h_}(1) = ${-16 + v + h0} ft<br>b. ${poly([-16, v, h0], 't')} = ${H} → ${t_} ≈ ${dc(t1)} s and ${t_} ≈ ${dc(t2)} s, so about ${dc(dur)} seconds<br>c. Vertex at ${t_} = ${dnum(v / 32)} s: maximum height ${d1(mx)} ft` }; } } },
       { q: `A truck that is 11 feet tall and 7 feet wide is traveling under an arch. The arch can be modeled by ${Y} = ${M}0.0625${x2} + 1.25${X} + 5.75 where ${X} is the width and ${Y} is the height and both are measured in feet. (1 pts each)<br>a. Draw a detailed sketch of the arch's graph.<br>b. Will the truck fit under the arch? Explain and verify your answer<br>c. What is the maximum width that a truck 11 feet <b>tall</b> can have and still make it under the arch?<br>d. What is the maximum height that a truck 7 feet <b>wide</b> can have and still make it under the arch?`, wide: true, fixed: true,
         a: `a. Parabola opening down: vertex (10, 12), ${Y}-intercept (0, 5.75), ${X}-intercepts ≈ (${M}3.9, 0) and (23.9, 0), axis ${X} = 10<br>b. Yes. Centered under the vertex, the truck's edges are at ${X} = 6.5 and 13.5, where the arch is ${Y} ≈ 11.2 ft &gt; 11 ft<br>c. 12 ${M} 0.0625${V('u')}<sup>2</sup> = 11 → ${V('u')} = 4 on each side of ${X} = 10, so 8 ft wide<br>d. Height of the arch at ${X} = 6.5 (and 13.5): about 11.2 ft`,
-        g: () => { for (let t = 0; t < 500; t++) { const a = pick([0.0625, 0.05, 0.04, 0.08, 0.1, 0.125]), h = ri(6, 14), k = ri(10, 16), c = k - a * h * h; if (c <= 0.5) continue;
+        g: () => { const st = pick([
+            { obj: 'truck', s: 'arch', intro: (T, W, eq) => `A truck that is ${T} feet tall and ${W} feet wide is traveling under an arch. The arch can be modeled by ${eq} where ${X} is the width and ${Y} is the height and both are measured in feet.`, b: 'Will the truck fit under the arch? Explain and verify your answer', c: T => `What is the maximum width that a truck ${T} feet <b>tall</b> can have and still make it under the arch?`, d: W => `What is the maximum height that a truck ${W} feet <b>wide</b> can have and still make it under the arch?` },
+            { obj: 'barge', s: 'bridge', intro: (T, W, eq) => `A barge carrying a load of crates stacked ${T} feet tall and ${W} feet wide must pass under an arched stone bridge. The underside of the bridge can be modeled by ${eq} where ${X} is the horizontal distance and ${Y} is the height above the water, both in feet.`, b: 'Will the barge pass under the bridge? Explain and verify your answer', c: T => `If the crates are stacked ${T} feet <b>tall</b>, what is the widest the load can be and still pass under the bridge?`, d: W => `If the load is ${W} feet <b>wide</b>, what is the tallest the crates can be stacked and still pass under the bridge?` },
+            { obj: 'moving van', s: 'tunnel', intro: (T, W, eq) => `A moving van ${T} feet tall and ${W} feet wide needs to drive through a tunnel whose ceiling is shaped like a parabola. The ceiling is modeled by ${eq} where ${X} and ${Y} are the horizontal distance and the height, in feet.`, b: 'Can the van drive through the tunnel? Explain and verify your answer', c: T => `How wide can a van that is ${T} feet <b>tall</b> be and still get through the tunnel?`, d: W => `How tall can a van that is ${W} feet <b>wide</b> be and still get through the tunnel?` },
+            { obj: 'hay wagon', s: 'doorway', intro: (T, W, eq) => `A farmer's hay wagon is loaded so the hay is ${T} feet tall and ${W} feet wide. The wagon has to be pulled through the arched doorway of a barn, modeled by ${eq} where ${X} is the horizontal distance and ${Y} is the height, both in feet.`, b: 'Will the loaded wagon fit through the doorway? Explain and verify your answer', c: T => `If the hay is piled ${T} feet <b>tall</b>, what is the widest the load can be and still fit through the doorway?`, d: W => `If the load is ${W} feet <b>wide</b>, how high can the hay be piled and still fit through the doorway?` },
+            { obj: 'float', s: 'gateway', intro: (T, W, eq) => `A parade float that is ${T} feet tall and ${W} feet wide must pass through an arched gateway at the fairgrounds. The gateway can be modeled by ${eq} where ${X} is the horizontal distance and ${Y} is the height, measured in feet.`, b: 'Will the float make it through the gateway? Explain and verify your answer', c: T => `What is the widest a float ${T} feet <b>tall</b> could be and still pass through the gateway?`, d: W => `What is the tallest a float ${W} feet <b>wide</b> could be and still pass through the gateway?` },
+            { obj: 'bus', s: 'underpass', intro: (T, W, eq) => `A school bus that is ${T} feet tall and ${W} feet wide is approaching an underpass whose opening is shaped like a parabola. The opening can be modeled by ${eq} where ${X} is the width and ${Y} is the height, both in feet.`, b: 'Can the bus go through the underpass? Explain and verify your answer', c: T => `What is the maximum width of a bus ${T} feet <b>tall</b> that can go through the underpass?`, d: W => `What is the maximum height of a bus ${W} feet <b>wide</b> that can go through the underpass?` },
+          ]);
+          for (let t = 0; t < 500; t++) { const a = pick([0.0625, 0.05, 0.04, 0.08, 0.1, 0.125]), h = ri(6, 14), k = ri(10, 16), c = k - a * h * h; if (c <= 0.5) continue;
             const T = k - ri(1, 3), W = ri(5, 9), atW = k - a * (W / 2) ** 2, maxW = 2 * Math.sqrt((k - T) / a), half = Math.sqrt(k / a); if (Math.abs(atW - T) < 0.15 || tie(atW) || tie(maxW) || tie(h - half) || tie(h + half)) continue;
-            const fits = atW >= T;
-            return { q: `A truck that is ${T} feet tall and ${W} feet wide is traveling under an arch. The arch can be modeled by ${Y} = ${M}${dnum(a)}${x2} + ${Math.abs(2 * a * h - 1) < 1e-9 ? '' : dnum(2 * a * h)}${X} + ${dnum(c)} where ${X} is the width and ${Y} is the height and both are measured in feet. (1 pts each)<br>a. Draw a detailed sketch of the arch's graph.<br>b. Will the truck fit under the arch? Explain and verify your answer<br>c. What is the maximum width that a truck ${T} feet <b>tall</b> can have and still make it under the arch?<br>d. What is the maximum height that a truck ${W} feet <b>wide</b> can have and still make it under the arch?`,
-              a: `a. Parabola opening down: vertex (${h}, ${k}), ${Y}-intercept (0, ${dnum(c)}), ${X}-intercepts ≈ (${d1(h - half)}, 0) and (${d1(h + half)}, 0), axis ${X} = ${h}<br>b. ${fits ? 'Yes' : 'No'}. Centered under the vertex, the truck's edges are at ${X} = ${dnum(h - W / 2)} and ${dnum(h + W / 2)}, where the arch is ${Y} ≈ ${dc(atW)} ft ${fits ? '&gt;' : '&lt;'} ${T} ft<br>c. ${k} ${M} ${dnum(a)}${V('u')}<sup>2</sup> = ${T} → ${V('u')} ≈ ${dc(maxW / 2, 2)} on each side of ${X} = ${h}, so about ${d1(maxW)} ft wide<br>d. Height of the arch at ${X} = ${dnum(h - W / 2)} (and ${dnum(h + W / 2)}): about ${dc(atW)} ft` }; } } },
+            const fits = atW >= T, eq = `${Y} = ${M}${dnum(a)}${x2} + ${Math.abs(2 * a * h - 1) < 1e-9 ? '' : dnum(2 * a * h)}${X} + ${dnum(c)}`;
+            return { q: `${st.intro(T, W, eq)} (1 pts each)<br>a. Draw a detailed sketch of the ${st.s}'s graph.<br>b. ${st.b}<br>c. ${st.c(T)}<br>d. ${st.d(W)}`,
+              a: `a. Parabola opening down: vertex (${h}, ${k}), ${Y}-intercept (0, ${dnum(c)}), ${X}-intercepts ≈ (${d1(h - half)}, 0) and (${d1(h + half)}, 0), axis ${X} = ${h}<br>b. ${fits ? 'Yes' : 'No'}. Centered under the vertex, the ${st.obj}'s edges are at ${X} = ${dnum(h - W / 2)} and ${dnum(h + W / 2)}, where the ${st.s} is ${Y} ≈ ${dc(atW)} ft ${fits ? '&gt;' : '&lt;'} ${T} ft<br>c. ${k} ${M} ${dnum(a)}${V('u')}<sup>2</sup> = ${T} → ${V('u')} ≈ ${dc(maxW / 2, 2)} on each side of ${X} = ${h}, so about ${d1(maxW)} ft wide<br>d. Height of the ${st.s} at ${X} = ${dnum(h - W / 2)} (and ${dnum(h + W / 2)}): about ${dc(atW)} ft` }; } } },
       { q: `Is the square of the quantity ${V('a')} + ${V('b')}${I} a real number or an imaginary number given that ${V('a')} ≠ 0, ${V('b')} ≠ 0 and ${V('a')}, ${V('b')} are real numbers? Explain your answer. (2 pts)`,
         a: `Imaginary. (${V('a')} + ${V('b')}${I})<sup>2</sup> = ${V('a')}<sup>2</sup> + 2${V('a')}${V('b')}${I} + ${V('b')}<sup>2</sup>${I}<sup>2</sup> = (${V('a')}<sup>2</sup> ${M} ${V('b')}<sup>2</sup>) + 2${V('a')}${V('b')}${I}. Since ${V('a')} ≠ 0 and ${V('b')} ≠ 0, the imaginary part 2${V('a')}${V('b')} ≠ 0. E.g. (1 + 2${I})<sup>2</sup> = ${M}3 + 4${I}.`,
         g: () => { const a = V('a'), b = V('b'), tail = `given that ${a} ≠ 0, ${b} ≠ 0 and ${a}, ${b} are real numbers? Explain your answer. (2 pts)`;
@@ -4874,7 +5201,15 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
         g: () => { const a = ri(2, 7), r = pick([2, 2, 3, -2]), s = ri(2, 4), e = s + (r === 3 ? ri(3, 5) : ri(5, 8)); let S = 0; for (let n = s; n <= e; n++) S += a * r ** (n - 1);
           return { q: `Find the sum:<br>${sig(e, `${n_} = ${s}`, `${a}(${sn(r)})<sup>${n_} − 1</sup>`)}`, a: sn(S) }; } },
       { q: 'A marching band is arranged in 12 rows. The first row has 6 band members and each row after the first has 3 more band members than the row before it. Find the total number of band members.', a: `${V('S')}<sub>12</sub> = ${F(12, 2)}(6 + 39) = 270 band members`, wide: true,
-        g: () => { const r = ri(8, 20), a1 = ri(4, 12), d = ri(2, 5), last = a1 + (r - 1) * d; return { q: `A marching band is arranged in ${r} rows. The first row has ${a1} band members and each row after the first has ${d} more band members than the row before it. Find the total number of band members.`, a: `${V('S')}<sub>${r}</sub> = ${F(r, 2)}(${a1} + ${last}) = ${r * (a1 + last) / 2} band members` }; } },
+        g: () => { const r = ri(8, 20), a1 = ri(4, 12), d = ri(2, 5), last = a1 + (r - 1) * d, tot = r * (a1 + last) / 2, st = pick([
+            { q: `A marching band is arranged in ${r} rows. The first row has ${a1} band members and each row after the first has ${d} more band members than the row before it. Find the total number of band members.`, u: ` band members` },
+            { q: `The bottom row of one section of a stadium has ${a1} seats. Each row above it has ${d} more seats than the row below it, and the section has ${r} rows. How many seats are in the section?`, u: ' seats' },
+            { q: `A grocery clerk stacks soup cans in a display. The top row has ${a1} cans, and each row below it has ${d} more cans than the row above it. If the display has ${r} rows, how many cans are in the display?`, u: ' cans' },
+            { q: `Jada saves $${a1} the first week. Each week after that she saves $${d} more than she saved the week before. How much money will she have saved in all after ${r} weeks?`, u: '', money: true },
+            { q: `A choir stands on risers in ${r} rows. There are ${a1} singers in the front row, and each row behind it has ${d} more singers than the row in front of it. How many singers are in the choir?`, u: ' singers' },
+            { q: `Logs are stacked in a pile with ${a1} logs in the top layer. Each layer below has ${d} more logs than the layer above it, and there are ${r} layers. How many logs are in the pile?`, u: ' logs' },
+          ]); const $ = st.money ? '$' : '';
+          return { q: st.q, a: `${V('S')}<sub>${r}</sub> = ${F(r, 2)}(${$}${a1} + ${$}${last}) = ${$}${tot}${st.u}` }; } },
       { q: `${An_(3)} = 9, ${An_(11)} = 65, ${An_(n_)} = 569. Find ${n_} if the sequence is arithmetic.`, a: `${V('d')} = 7, ${An_(1)} = ${M}5, so ${M}5 + 7(${n_} ${M} 1) = 569 → ${n_} = 83`,
         g: () => { const a1 = ri(-15, 15), d = rnz(-9, 9), i = ri(2, 6), j = i + ri(5, 10), n = ri(j + 15, 99), t = k => a1 + (k - 1) * d;
           return { q: `${An_(i)} = ${sn(t(i))}, ${An_(j)} = ${sn(t(j))}, ${An_(n_)} = ${sn(t(n))}. Find ${n_} if the sequence is arithmetic.`, a: `${V('d')} = ${sn(d)}, ${An_(1)} = ${sn(a1)} → ${n_} = ${n}` }; } },
