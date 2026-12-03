@@ -4498,6 +4498,195 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ] },
   ] };
 })();
+// ===== Unit 6: Exponentials (part A): Quiz (day 4) and Test 1 (day 9) =====
+(() => {
+  const E = ex => (String(ex) === '1' ? V('e') : `${V('e')}<sup>${typeof ex === 'number' ? sn(ex) : ex}</sup>`);
+  const kx = k => (k === 1 ? X : k === -1 ? M + X : `${sn(k)}${X}`);
+  const T = V('t'), Bv = V('b');
+  const NOW = () => new Date().getFullYear();
+  const amt = x => String(+x.toFixed(4)); // 0.96, 1.173
+  const big = n => n.toLocaleString('en-US');
+  const pw = (b, p) => `${b}<sup>${p}</sup>`;
+  // ---------- exponential graphs ----------
+  const expGraph = (b, h, k, sgn, base) => { // y = sgn*base^(x-h) + k, base = b or 1/b
+    const up = base === 'inv' ? q(b) : q(1).div(b), dn = base === 'inv' ? q(1).div(b) : q(b); // value at h-1, h+1 (before sign)
+    const pts = [[h - 1, up], [h, q(1)], [h + 1, dn]].map(([x, v]) => pt(x, v.mul(sgn).add(k))).join(', ');
+    return `Asymptote ${Y} = ${sn(k)}; points ${pts}; D: all real numbers; R: ${Y} ${sgn > 0 ? '>' : '<'} ${sn(k)}`;
+  };
+  const logGraph = (b, h, k) => `Asymptote ${X} = ${sn(h)}; points ${pt(new Q(h * b + 1, b), k - 1)}, ${pt(h + 1, k)}, ${pt(h + b, k + 1)}; D: ${X} > ${sn(h)}; R: all real numbers`;
+  const gG1 = () => { const b = pick([2, 3]), h = rnz(-4, 4); return { q: `${Y} = ${pw(b, shiftIn(h))}`, a: expGraph(b, h, 0, 1, 'b'), grid: true }; };
+  const gG2 = () => { const b = pick([2, 3]), h = rnz(-4, 4), k = rnz(-4, 4); return { q: `${Y} = (${F(1, b)})<sup>${shiftIn(h)}</sup>${addConst(k)}`, a: expGraph(b, h, k, 1, 'inv'), grid: true }; };
+  const gG3 = () => { const b = pick([2, 3]), k = rnz(-4, 4); return { q: `${Y} = ${pw(b, M + X)}${addConst(k)}`, a: expGraph(b, 0, k, 1, 'inv'), grid: true }; };
+  const gT1 = () => { const b = pick([2, 3]), h = rnz(-4, 4), k = rnz(-4, 5); return { q: `${Y} = ${M}${pw(b, shiftIn(h))}${addConst(k)}`, a: expGraph(b, h, k, -1, 'b'), grid: true }; };
+  const gT2 = () => { const b = pick([2, 3, 4]), h = rnz(-5, 5), k = rnz(-5, 5); return { q: `${Y} = ${sn(k)} + ${LG(b, shiftIn(h))}`, a: logGraph(b, h, k), grid: true }; };
+  // ---------- e simplification ----------
+  const negE = (c, k) => `${c}${E(-k)} = ${F(c, E(k))}`; // c e^(-k)
+  const gS4 = () => { const c = ri(2, 6), b = ri(2, 9), m = ri(5, 10), n = ri(2, m - 2); return { q: F(`${b * c}${E(m)}`, `${b}${E(n)}`), a: `${c}${E(m - n)}` }; };
+  const gS5 = () => { const c = ri(2, 5), k = ri(2, 7); return { q: `(${c}${E(M + k + X)})<sup>${M}2</sup>`, a: F(E(`${2 * k}${X}`), c * c) }; };
+  const gS6 = () => { let a, b; do { b = pick([4, 6, 8, 9, 10, 12, 15]); a = ri(2, b - 1); } while (gcd(a, b) === 1); const g = gcd(a, b), n = pick([1, 1, 2, 3]);
+    const N = a / g, D = b / g; return { q: F(`${a}${E(X)}`, `${b}${E(n)}`), a: F(`${N === 1 ? '' : N}${E(`${X} ${M} ${n}`)}`, D) }; };
+  const gS7 = () => { const a = ri(2, 9), k = ri(1, 5); return { q: rad(`${a * a}${E(kx(2 * k))}`), a: `${a}${E(kx(k))}` }; };
+  const gS8 = () => { let a, b; do { a = ri(1, 5); b = ri(2, 8); } while (a === b); const c = ri(2, 5), s = a - b;
+    return { q: `${E(kx(a))}*${E(kx(-b))}*${E(c)}`, a: s < 0 ? `${E(polyRev([s, c]))} = ${F(E(c), E(kx(-s)))}` : E(poly([s, c])) }; };
+  const gS9 = () => { const n = ri(2, 5), k = ri(1, 4); return { q: rad(`${n ** 3}${E(kx(3 * k))}`, 3), a: `${n}${E(kx(k))}` }; };
+  const gS10 = () => { let a, p; do { a = ri(2, 5); p = pick([2, 3]); } while (a ** p > 125); const m = ri(1, 4); return { q: `(${F(1, a)}${E(-m)})<sup>${M}${p}</sup>`, a: `${a ** p}${E(m * p)}` }; };
+  const gS11 = () => { let m, n; do { m = ri(2, 5); n = ri(2, 6); } while (m === n); const a = ri(2, 6), b = ri(2, 6), c = a * b, k = n - m;
+    return { q: `${a}${E(-m)}(${M}${b}${E(n)})`, a: k > 0 ? `${M}${c}${E(k)}` : `${M}${c}${E(k)} = ${M}${F(c, E(-k))}` }; };
+  const gT7 = () => { const a = ri(2, 7), b = ri(2, 7), m = ri(1, 5), n = m + ri(1, 5); return { q: `${a}${E(m)}*${b}${E(-n)}`, a: negE(a * b, n - m) }; };
+  const gT8 = () => { const a = ri(2, 9), k = ri(2, 6); return { q: `(${M}${a}${E(kx(k))})<sup>2</sup>`, a: `${a * a}${E(kx(2 * k))}` }; };
+  const gT9 = () => { let s, f; do { s = ri(2, 5); f = pick([2, 3, 5, 6, 7, 10]); } while (s * s * f > 150); const j = ri(1, 4);
+    return { q: rad(`${s * s * f}${E(kx(2 * j + 1))}`), a: `${s}${E(kx(j))}${rad(`${f}${E(X)}`)}` }; };
+  const gT10 = () => { const b = ri(2, 6), c = ri(2, 6), n = ri(1, 4), m = n + ri(1, 4); return { q: F(`${b * c}${E(-m)}`, `${b}${E(-n)}`), a: negE(c, m - n) }; };
+  // ---------- condense / expand ----------
+  const notPow = (b, c) => { for (let v = b; v <= c; v *= b) if (v === c) return false; return true; };
+  const gC3 = () => { const b = ri(2, 9); let c; do { c = ri(2, 9); } while (!notPow(b, c) || !notPow(c, b)); const n = pick([2, 3]), m = ri(2, 4);
+    return { q: `${LG(b, c)} + ${F(1, n)}${LG(b, X)} ${M} ${m}${LG(b, Y)}`, a: LG(b, F(`${c}${rad(X, n)}`, `${Y}<sup>${m}</sup>`)) }; };
+  const gC4 = () => { const b = ri(2, 9), p = ri(2, 5), qq = ri(2, 5), r = ri(2, 5), v = V;
+    return { q: `${LG(b, v('a'))} ${M} ${p}${LG(b, v('b'))} + ${qq}${LG(b, v('c'))} ${M} ${r}${LG(b, v('d'))}`, a: LG(b, F(`${v('a')}${v('c')}<sup>${qq}</sup>`, `${v('b')}<sup>${p}</sup>${v('d')}<sup>${r}</sup>`)) }; };
+  const gX5 = () => { const b = ri(2, 9); let c; do { c = ri(2, 9); } while (!notPow(b, c)); const m = ri(2, 7);
+    return { q: LG(b, `${c}${X}<sup>${m}</sup>${Y}`), a: `${LG(b, c)} + ${m}${LG(b, X)} + ${LG(b, Y)}` }; };
+  const gX6 = () => { const b = ri(2, 9); let c; do { c = ri(2, 9); } while (!notPow(b, c)); const n = pick([2, 2, 3]);
+    return { q: LG(b, `${c}${rad(X + Y, n)}`), a: `${LG(b, c)} + ${F(1, n)}${LG(b, X)} + ${F(1, n)}${LG(b, Y)}` }; };
+  // ---------- evaluate ----------
+  const gE11 = () => { const c = pick([2, 3, 5, 6, 7]), p = c <= 3 ? pick([2, 3]) : 2, ans = ri(2, 5); return { q: LG(c ** p, pw(c, p * ans)), a: String(ans) }; };
+  const gE12 = () => { for (;;) { const u = pick([2, 3, 5, 6, 7]), v = pick([2, 3, 5, 6, 7]), p = ri(2, 3), qq = ri(2, 3); if (u === v || v ** p > 400 || u ** qq > 400) continue;
+    return { q: `${LG(u, v ** p)}*${LG(v, u ** qq)}`, a: String(p * qq) }; } };
+  const gE13 = () => { const a = pick([2, 3, 5, 6]); let m; do { m = ri(2, 9); } while (m === a); return { q: `${a}<sup>${LG(a * a, m * m)}</sup>`, a: String(m) }; };
+  const gE14 = () => { const k = ri(2, 6), m = ri(2, 9); return { q: `${k}ln ${E(m)}`, a: String(k * m) }; };
+  const gE15 = () => { const b = pick([2, 3, 4, 5]), j = ri(2, 3); return { q: LOG(b, `${M}${b ** j}`, true), a: `Undefined (you can't take the log of a negative number)` }; };
+  const gE16 = () => { const b = ri(2, 7); let m; do { m = ri(2, 9); } while (m === b); return { q: `${b * b}<sup>${LG(b, m)}</sup>`, a: String(m * m) }; };
+  const gE17 = () => { let c, j; do { c = pick([2, 3, 5, 7]); j = ri(1, 3); } while (c ** j > 125); return { q: LOG(rad(c), `${c ** j}${rad(c)}`), a: String(2 * j + 1) }; };
+  const gE18 = () => { let n, p, c; do { n = pick([2, 3]); p = ri(1, 3); c = pick([2, 3, 5, 6, 7]); } while (n ** p > 27 || c ** n > 343); return { q: LOG(n ** p, LOG(c ** n, c), true), a: new Q(-1, p).h() }; };
+  // ---------- expand then evaluate with given values ----------
+  const hd = n => (n < 0 ? M : '') + (Math.abs(n) < 100 ? '.' + String(Math.abs(n)).padStart(2, '0') : String(+(Math.abs(n) / 100).toFixed(2))); // teacher style .15
+  const dec = n => (n < 0 ? M : '') + String(+(Math.abs(n) / 100).toFixed(2));
+  const FAC = { 2: [1, 0, 0], 3: [0, 1, 0], 4: [2, 0, 0], 5: [0, 0, 1], 6: [1, 1, 0], 8: [3, 0, 0], 9: [0, 2, 0], 10: [1, 0, 1], 12: [2, 1, 0], 15: [0, 1, 1], 18: [1, 2, 0], 20: [2, 0, 1], 25: [0, 0, 2], 27: [0, 3, 0], 30: [1, 1, 1], 45: [0, 2, 1], 50: [1, 0, 2] };
+  const expGen = (v2, v3, v5, o) => { // o = { N, k, p, qd, base }
+    const vals = [v2, v3, v5], pr = [2, 3, 5];
+    const terms = (n, sg) => FAC[n].map((e, i) => [e * sg, i]).filter(t => t[0]);
+    const show = ts => ts.map(([e, i], j) => (j === 0 ? (e < 0 ? M : '') : e < 0 ? ` ${M} ` : ' + ') + (Math.abs(e) === 1 ? '' : Math.abs(e)) + LG(Bv, pr[i])).join('');
+    const showV = ts => ts.map(([e, i], j) => (j === 0 ? (e < 0 ? M : '') : e < 0 ? ` ${M} ` : ' + ') + (Math.abs(e) === 1 ? hd(vals[i]) : `${Math.abs(e)}(${hd(vals[i])})`)).join('');
+    const sum = ts => ts.reduce((s, [e, i]) => s + e * vals[i], 0);
+    const i1 = (() => { const ts = terms(o.N, 1), tot = sum(ts) + 100 * o.k; return { q: LG(Bv, `${o.N}${Bv}<sup>${o.k}</sup>`), a: `${show(ts)} + ${o.k}${LG(Bv, Bv)} = ${showV(ts)} + ${o.k} = ${dec(tot)}` }; })();
+    const i2 = (() => { const ts = [...terms(o.p, 1), ...terms(o.qd, -1)]; return { q: LG(Bv, F(o.p, o.qd)), a: `${show(ts)} = ${showV(ts)} = ${dec(sum(ts))}` }; })();
+    const i3 = (() => { const ts = terms(o.base, 1), s = sum(ts); return { q: LG(o.base, Bv), a: `${F(1, LG(Bv, o.base))} = ${F(1, show(ts))} = ${F(1, showV(ts))} = ${F(1, hd(s))} ≈ ${dc(100 / s, 2)}` }; })();
+    return [i1, i2, i3];
+  };
+  const givenStem = (v2, v3, v5) => `Given: ${LG(Bv, 2)} = ${hd(v2)}, ${LG(Bv, 3)} = ${hd(v3)}, and ${LG(Bv, 5)} = ${hd(v5)}`;
+  // ---------- condense then evaluate ----------
+  const gCE1 = () => { let b, u, c; do { b = ri(2, 7); u = ri(2, 6); c = pick([2, 2, 3]); } while (!notPow(b, u) || !notPow(u, b) || (u * b) ** c > 2000);
+    return { q: `${c}${LG(b, u)} ${M} ${c}${LG(b, u * b)}`, a: `${LG(b, F(u ** c, big((u * b) ** c)))} = ${LG(b, F(1, b ** c))} = ${sn(-c)}` }; };
+  const gCE2 = () => { const opts = []; for (let b = 2; b <= 10; b++) for (const k of [2, 3]) { const P = b ** k; if (P > 1000) continue; for (let v = 2; v * v * 2 <= P; v++) if (P % (v * v) === 0 && P / (v * v) > 1 && notPow(b, v) && notPow(b, P / (v * v))) opts.push([b, k, P / (v * v), v]); }
+    const [b, k, u, v] = pick(opts); return { q: `${LG(b, u)} + 2${LG(b, v)}`, a: `${LG(b, `${u} · ${v * v}`)} = ${LG(b, u * v * v)} = ${k}` }; };
+  const gCE3 = () => { const opts = []; for (let b = 2; b <= 9; b++) for (const k of [1, 2]) for (let m = 2; m <= 12; m++) { const n2 = m * b ** k, n = Math.round(Math.sqrt(n2)); if (n * n === n2 && n <= 30 && m !== b) opts.push([b, k, m, n]); }
+    const [b, k, m, n] = pick(opts); return { q: `${F(1, 2)}${LG(b, m * m)} ${M} 2${LG(b, n)}`, a: `${LG(b, F(m, n * n))} = ${LG(b, F(1, b ** k))} = ${sn(-k)}` }; };
+  const gCE4 = () => { let s, w, j; do { s = pick([2, 3]); w = ri(2, 5); j = pick([1, 1, 2]); } while (!notPow(s, w) || w * s ** j > 50); const b = s * s, u = w * s ** j, r = new Q(1 - 2 * j, 2);
+    return { q: `${F(1, 3)}${LG(b, s ** 3)} ${M} (2${LG(b, u)} ${M} ${F(2, 3)}${LG(b, w ** 3)})`, a: `${LG(b, s)} ${M} ${LG(b, F(u * u, w * w))} = ${LG(b, s)} ${M} ${LG(b, (u / w) ** 2)} = ${F(1, 2)} ${M} ${j} = ${r.h()}` }; };
+  // ---------- calculator word problems ----------
+  const nearest = x => money(Math.round(x), false);
+  const wpWork = () => { // quiz Part 2 #1
+    for (;;) { const Y0 = 1930 + 5 * ri(0, 9), a = ri(40, 95) / 10, r = ri(2, 6), span = ri(25, 40), t1 = ri(12, span - 5), b = 1 - r / 100, yr = Y0 + t1;
+      const tgt = ri(Math.ceil(a * b ** (span - 3) * 10), Math.floor(a * b ** 4 * 10)) / 10; if (!(tgt < a)) continue; const tt = Math.log(tgt / a) / Math.log(b); if (tt > span) continue;
+      return { q: `In ${Y0}, about ${a} million U.S. workers worked from their home. Over the next ${span} years, the number of people working at home decreased by ${r}% per year.<br>a. Write a model for the situation.<br>b. Use your calculator to make a <b>Quadrant I</b> graph of the model. Sketch it here. Be sure to label your axes.<br>c. How many people were working from home in ${yr}? <b><u>(Round to the nearest tenth of a million)</u></b><br>d. In what year were there approximately ${tgt} million people working from their homes? <b><u>(Round the answer to the nearest year.)</u></b>`,
+        a: `a. ${Y} = ${a}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${Y0}, ${Y} in millions<br>b. Decreasing curve starting at (0, ${a}) toward the ${T}-axis; ${T}-axis: years since ${Y0}, ${Y}-axis: millions of workers<br>c. ${T} = ${t1}: ${a}(${amt(b)})<sup>${t1}</sup> ≈ ${dc(a * b ** t1, 1)} million<br>d. ${a}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, so ${Y0 + Math.round(tt)}`, wide: true }; } };
+  const wpGrand = () => { const P = 100 * ri(10, 60), r = pick([2, 2.5, 3, 3.5, 4, 4.5, 5]), nn = pick([[12, 'monthly'], [4, 'quarterly']]), age = pick([18, 21, 25]), A = P * (1 + r / 100 / nn[0]) ** (nn[0] * age);
+    return { q: `When you were born, your grandfather deposited $${P} in an account that pays ${r}% annual interest compounded ${nn[1]}. To the <b><u>nearest dollar</u></b>, how much will be in the account when you turn ${age}?`, a: `${V('A')} = ${P}(1 + ${F(r / 100, nn[0])})<sup>${nn[0]}(${age})</sup> ≈ ${nearest(A)}`, wide: true }; };
+  const wpPV = () => { const A = 500 * ri(4, 20), t = ri(3, 8), r = pick([3, 3.5, 4, 4.5, 5, 5.5, 6, 7]), nn = pick([[4, 'quarterly'], [12, 'monthly']]), P = A / (1 + r / 100 / nn[0]) ** (nn[0] * t);
+    return { q: `You want to have ${money(A, false)} in an account after ${t} years. Find the amount you would have to deposit if the account pays ${r}% annual interest compounded ${nn[1]}. <b><u>Round the answer to the nearest dollar</u></b>`, a: `${A} = ${V('P')}(1 + ${F(r / 100, nn[0])})<sup>${nn[0]}(${t})</sup> → ${V('P')} ≈ ${nearest(P)}`, wide: true }; };
+  const wpProp = () => { for (;;) { const P = 1000 * ri(10, 40), r = ri(3, 8), t = ri(3, 8), b = 1 + r / 100, tgt = 1000 * Math.round(P * pick([1.8, 2, 2.2, 2.5]) / 1000), tt = Math.log(tgt / P) / Math.log(b); if (tt > 20) continue;
+    return { q: `You buy a piece of property for ${money(P, false)}. Over the next 20 years, the value of the property increases by about ${r}% each year.<br>a. Write a model for the value of the property.<br>b. Make a Quadrant I graph of the model.<br>c. To the <b><u>nearest dollar</u></b>, what will the property be worth after ${t} years?<br>d. After how many years will the property be worth ${money(tgt, false)}? <b><u>(Round to the nearest year)</u></b>`,
+      a: `a. ${Y} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years<br>b. Increasing curve starting at (0, ${big(P)}); ${T}-axis: years, ${Y}-axis: value ($)<br>c. ${P}(${amt(b)})<sup>${t}</sup> ≈ ${nearest(P * b ** t)}<br>d. ${P}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, about ${Math.round(tt)} years`, wide: true }; } };
+  const wpCont = () => { const P = 100 * ri(2, 20), r = pick([0.5, 0.75, 1, 1.5, 2, 2.5, 3.25, 4]), t = ri(5, 30);
+    return { q: `You invest ${money(P, false)} into an account that pays ${r}% interest compounded continuously. How much money will you have in the account after ${t} years?`, a: `${V('A')} = ${P}${E(`${r / 100}(${t})`)} ≈ ${money(P * Math.exp(r / 100 * t))}`, wide: true }; };
+  const wpContPV = () => { const A = 500 * ri(10, 40), t = ri(3, 8), r = pick([1.75, 2.15, 2.4, 2.65, 3.1, 3.35]);
+    return { q: `You want to have ${money(A, false)} in ${t} years so that you can afford to buy a car after college. How much would you need to invest in a CD that pays ${r}% interest compounded continuously in order to meet your goal?`, a: `${big(A)} = ${V('P')}${E(`${r / 100}(${t})`)} → ${V('P')} ≈ ${money(A / Math.exp(r / 100 * t))}`, wide: true }; };
+  const comic = (yr, P, r) => { const b = 1 + r / 100, n = NOW(), t = n - yr;
+    return { q: `In ${yr} Peter bought a copy of Amazing Fantasy 15, the first appearance of Spiderman, for ${money(P, false)}. Since then, the value of that particular comic has increased by about ${r}% each year. How much would the comic be worth now?`,
+      a: `${V('V')} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${yr}. Now (${n}, ${T} = ${t}): ${P}(${amt(b)})<sup>${t}</sup> ≈ ${money(P * b ** t)}`, wide: true }; };
+  const car = (y0, P, r, yc, tgt) => { const b = 1 - r / 100, tc = yc - y0, tt = Math.log(tgt / P) / Math.log(b);
+    return { q: `Kali bought a new Toyota Corolla in ${y0} for ${money(P, false)}. The value of the car depreciates by about ${r}% each year.<br>a. Write a model for this situation.<br>b. Make a Quadrant I graph of the model.<br>c. To the nearest dollar, how much will the car be worth in ${yc}?<br>d. In what year will the car be worth ${money(tgt, false)}?`,
+      a: `a. ${V('V')} = ${P}(${amt(b)})<sup>${T}</sup>, ${T} = years since ${y0}<br>b. Decreasing curve starting at (0, ${big(P)}) toward the ${T}-axis; ${T}-axis: years since ${y0}, ${V('V')}-axis: value ($)<br>c. ${T} = ${tc}: ${P}(${amt(b)})<sup>${tc}</sup> ≈ ${nearest(P * b ** tc)}<br>d. ${P}(${amt(b)})<sup>${T}</sup> = ${tgt} → ${T} ≈ ${dc(tt, 2)}, so during ${y0 + Math.floor(tt)}`, wide: true }; };
+  const bank = (P, r, G) => { const tm = Math.log(G / P) / (12 * Math.log(1 + r / 100 / 12)), tc = Math.log(G / P) / (r / 100), d = tm - tc;
+    return { q: `You have ${money(P, false)} that you would like to invest. There are two different choices for where you can invest it. The first account is with the bank that you currently use. It offers ${r}% annual interest compounded monthly. Alternatively, you could open a new account with a nearby credit union that offers ${r}% compounded continuously. You know that compound interest leads to more money faster, but opening an account at a new bank is a bit of a hassle. If you know you plan to withdraw the money once it reaches a balance of ${money(G, false)}, is it worth the effort to open the new account? How much faster would you reach your goal?`,
+      a: `Monthly: ${P}(1 + ${F(r / 100, 12)})<sup>12${T}</sup> = ${G} → ${T} ≈ ${dc(tm, 2)} years. Continuous: ${P}${E(`${r / 100}${T}`)} = ${G} → ${T} ≈ ${dc(tc, 2)} years. Continuous is only about ${dc(d, 2)} year (≈ ${Math.round(d * 365)} days) faster, so it is probably not worth the hassle.`, wide: true }; };
+
+  EXAMS['exp.quiz4'] = { title: 'Unit 6: Exponentials Quiz', unit: 'exp', kind: 'quiz', day: 4, secs: [
+    { dir: '<b>Part 1 – No Calculator</b><br><b>Graph each equation. (4 pts each)</b>', tp: 'exp.graph', items: [
+      { q: `${Y} = ${pw(3, shiftIn(2))}`, a: `Asymptote ${Y} = 0; points ${pt(1, new Q(1, 3))}, (2, 1), (3, 3), (4, 9); D: all real numbers; R: ${Y} > 0`, grid: true, g: gG1 },
+      { q: `${Y} = (${F(1, 2)})<sup>${shiftIn(-3)}</sup> + 1`, a: `Asymptote ${Y} = 1; points (${M}5, 5), (${M}4, 3), (${M}3, 2), ${pt(-2, new Q(3, 2))}; D: all real numbers; R: ${Y} > 1`, grid: true, g: gG2 },
+      { q: `${Y} = ${pw(2, M + X)} ${M} 3`, a: `Asymptote ${Y} = ${M}3; points (${M}2, 1), (${M}1, ${M}1), (0, ${M}2), ${pt(1, new Q(-5, 2))}; D: all real numbers; R: ${Y} > ${M}3`, grid: true, g: gG3 },
+    ] },
+    { dir: '<b>Simplify (4 pts each)</b>', tp: 'exp.rules', items: [
+      { q: F(`24${E(8)}`, `8${E(5)}`), a: `3${E(3)}`, g: gS4 },
+      { q: `(2${E(M + '5' + X)})<sup>${M}2</sup>`, a: F(E(`10${X}`), 4), g: gS5 },
+      { q: F(`3${E(X)}`, `6${V('e')}`), a: F(E(`${X} ${M} 1`), 2), g: gS6 },
+      { q: rad(`16${E(`6${X}`)}`), a: `4${E(`3${X}`)}`, g: gS7 },
+      { q: `${E(`2${X}`)}*${E(`${M}6${X}`)}*${E(2)}`, a: `${E(`2 ${M} 4${X}`)} = ${F(E(2), E(`4${X}`))}`, g: gS8 },
+      { q: rad(`64${E(`3${X}`)}`, 3), a: `4${E(X)}`, g: gS9 },
+      { q: `(${F(1, 4)}${E(-2)})<sup>${M}3</sup>`, a: `64${E(6)}`, g: gS10 },
+      { q: `4${E(-3)}(${M}2${E(4)})`, a: `${M}8${V('e')}`, g: gS11 },
+    ] },
+    { dir: '<b>Part 2 – Calculator Allowed. Make sure you indicate <u>how</u> you found your answers. (4 pts each)</b>', brk: true, restart: true, tp: 'exp.interest', items: [
+      { q: `In 1950, about 6.5 million U.S. workers worked from their home. Over the next 35 years, the number of people working at home decreased by 4% per year.<br>a. Write a model for the situation.<br>b. Use your calculator to make a <b>Quadrant I</b> graph of the model. Sketch it here. Be sure to label your axes.<br>c. How many people were working from home in 1975? <b><u>(Round to the nearest tenth of a million)</u></b><br>d. In what year were there approximately 4.3 million people working from their homes? <b><u>(Round the answer to the nearest year.)</u></b>`,
+        a: `a. ${Y} = 6.5(0.96)<sup>${T}</sup>, ${T} = years since 1950, ${Y} in millions<br>b. Decreasing curve starting at (0, 6.5) toward the ${T}-axis; ${T}-axis: years since 1950, ${Y}-axis: millions of workers<br>c. ${T} = 25: 6.5(0.96)<sup>25</sup> ≈ 2.3 million<br>d. 6.5(0.96)<sup>${T}</sup> = 4.3 → ${T} ≈ 10.12, so 1960`, wide: true, g: wpWork },
+      { q: `When you were born, your grandfather deposited $2500 in an account that pays 3% annual interest compounded monthly. To the <b><u>nearest dollar</u></b>, how much will be in the account when you turn 21?`, a: `${V('A')} = 2500(1 + ${F(0.03, 12)})<sup>12(21)</sup> ≈ $4,690`, wide: true, g: wpGrand },
+      { q: `You want to have $3500 in an account after 4 years. Find the amount you would have to deposit if the account pays 5% annual interest compounded quarterly. <b><u>Round the answer to the nearest dollar</u></b>`, a: `3500 = ${V('P')}(1 + ${F(0.05, 4)})<sup>4(4)</sup> → ${V('P')} ≈ $2,869`, wide: true, g: wpPV },
+      { q: `You buy a piece of property for $18,000. Over the next 20 years, the value of the property increases by about 5% each year.<br>a. Write a model for the value of the property.<br>b. Make a Quadrant I graph of the model.<br>c. To the <b><u>nearest dollar</u></b>, what will the property be worth after 5 years?<br>d. After how many years will the property be worth $40,000? <b><u>(Round to the nearest year)</u></b>`,
+        a: `a. ${Y} = 18000(1.05)<sup>${T}</sup>, ${T} = years<br>b. Increasing curve starting at (0, 18,000); ${T}-axis: years, ${Y}-axis: value ($)<br>c. 18000(1.05)<sup>5</sup> ≈ $22,973<br>d. 18000(1.05)<sup>${T}</sup> = 40000 → ${T} ≈ 16.37, about 16 years`, wide: true, g: wpProp },
+      { q: `You invest $500 into an account that pays 0.5% interest compounded continuously. How much money will you have in the account after 20 years?`, a: `${V('A')} = 500${E('0.005(20)')} ≈ $552.59`, wide: true, g: wpCont },
+      { q: `You want to have $10,000 in 5 years so that you can afford to buy a car after college. How much would you need to invest in a CD that pays 2.15% interest compounded continuously in order to meet your goal?`, a: `10,000 = ${V('P')}${E('0.0215(5)')} → ${V('P')} ≈ $8,980.77`, wide: true, g: wpContPV },
+    ] },
+  ] };
+
+  const O9 = { v2: 15, v3: 24, v5: 35 };
+  const orig9 = expGen(15, 24, 35, { N: 10, k: 2, p: 4, qd: 5, base: 15 });
+  EXAMS['exp.test9'] = { title: 'Unit 6: Exponentials Test 1', unit: 'exp', kind: 'test', day: 9, secs: [
+    { dir: '<b>NO CALCULATOR</b><br><b>Graph each equation. (4 pts each)</b>', tp: 'exp.graph', items: [
+      { q: `${Y} = ${M}${pw(3, shiftIn(-2))} + 4`, a: `Asymptote ${Y} = 4; points ${pt(-3, new Q(11, 3))}, (${M}2, 3), (${M}1, 1), (0, ${M}5); D: all real numbers; R: ${Y} < 4`, grid: true, g: gT1 },
+      { q: `${Y} = 4 + ${LG(3, shiftIn(2))}`, a: `Asymptote ${X} = 2; points ${pt(new Q(7, 3), 3)}, (3, 4), (5, 5), (11, 6); D: ${X} > 2; R: all real numbers`, grid: true, g: gT2 },
+    ] },
+    { dir: '<b>Condense each expression to a single log. (4 pts each)</b>', tp: 'exp.condense', items: [
+      { q: `${LG(3, 2)} + ${F(1, 2)}${LG(3, X)} ${M} 2${LG(3, Y)}`, a: LG(3, F(`2${rad(X)}`, `${Y}<sup>2</sup>`)), g: gC3 },
+      { q: `${LG(6, V('a'))} ${M} 2${LG(6, V('b'))} + 3${LG(6, V('c'))} ${M} 4${LG(6, V('d'))}`, a: LG(6, F(`${V('a')}${V('c')}<sup>3</sup>`, `${V('b')}<sup>2</sup>${V('d')}<sup>4</sup>`)), g: gC4 },
+    ] },
+    { dir: '<b>Expand each expression completely. (4 pts each)</b>', tp: 'exp.expand', items: [
+      { q: LG(6, `4${X}<sup>6</sup>${Y}`), a: `${LG(6, 4)} + 6${LG(6, X)} + ${LG(6, Y)}`, g: gX5 },
+      { q: LG(4, `3${rad(X + Y)}`), a: `${LG(4, 3)} + ${F(1, 2)}${LG(4, X)} + ${F(1, 2)}${LG(4, Y)}`, g: gX6 },
+    ] },
+    { dir: '<b>Simplify each expression completely. (4 pts each)</b>', tp: 'exp.rules', items: [
+      { q: `5${E(3)}*3${E(-7)}`, a: negE(15, 4), g: gT7 },
+      { q: `(${M}5${E(`4${X}`)})<sup>2</sup>`, a: `25${E(`8${X}`)}`, g: gT8 },
+      { q: rad(`24${E(`5${X}`)}`), a: `2${E(`2${X}`)}${rad(`6${E(X)}`)}`, g: gT9 },
+      { q: F(`12${E(-4)}`, `4${E(-2)}`), a: negE(3, 2), g: gT10 },
+    ] },
+    { dir: '<b>Evaluate each expression. (4 pts each)</b>', tp: 'exp.evaluate', items: [
+      { q: LG(25, pw(5, 8)), a: '4', g: gE11 },
+      { q: `${LG(6, 27)}*${LG(3, 36)}`, a: '6', g: gE12 },
+      { q: `3<sup>${LG(9, 36)}</sup>`, a: '6', g: gE13 },
+      { q: `3ln ${E(4)}`, a: '12', g: gE14 },
+      { q: LOG(5, `${M}25`, true), a: `Undefined (you can't take the log of a negative number)`, g: gE15 },
+      { q: `36<sup>${LG(6, 4)}</sup>`, a: '16', g: gE16 },
+      { q: LOG(rad(3), `9${rad(3)}`), a: '5', g: gE17 },
+      { q: LOG(8, LOG(25, 5), true), a: new Q(-1, 3).h(), g: gE18 },
+    ] },
+    { dir: '<b><u>EXPAND each of the following</u> and then evaluate given: (4 pts each)</b>', tp: 'exp.expand', stem: givenStem(O9.v2, O9.v3, O9.v5),
+      gen: () => { const v2 = ri(10, 25), v3 = Math.round(v2 * Math.log(3) / Math.log(2)), v5 = Math.round(v2 * Math.log(5) / Math.log(2));
+        const o = { N: pick([6, 10, 15, 12, 18, 20, 45, 50]), k: ri(2, 3), base: pick([6, 15, 30]) }; let p, qd; do { p = pick([2, 3, 4, 5, 8, 9, 25, 27]); qd = pick([2, 3, 4, 5, 8, 9, 10, 25]); } while (gcd(p, qd) !== 1);
+        Object.assign(o, { p, qd }); return { stem: givenStem(v2, v3, v5), items: expGen(v2, v3, v5, o) }; },
+      items: orig9 },
+    { dir: '<b>Condense <u>then</u> evaluate (4 pts each)</b>', tp: 'exp.condense', items: [
+      { q: `2${LG(5, 2)} ${M} 2${LG(5, 10)}`, a: `${LG(5, F(4, 100))} = ${LG(5, F(1, 25))} = ${M}2`, g: gCE1 },
+      { q: `${LG(6, 4)} + 2${LG(6, 3)}`, a: `${LG(6, '4 · 9')} = ${LG(6, 36)} = 2`, g: gCE2 },
+      { q: `${F(1, 2)}${LG(4, 81)} ${M} 2${LG(4, 6)}`, a: `${LG(4, F(9, 36))} = ${LG(4, F(1, 4))} = ${M}1`, g: gCE3 },
+      { q: `${F(1, 3)}${LG(9, 27)} ${M} (2${LG(9, 6)} ${M} ${F(2, 3)}${LG(9, 8)})`, a: `${LG(9, 3)} ${M} ${LG(9, F(36, 4))} = ${LG(9, 3)} ${M} ${LG(9, 9)} = ${F(1, 2)} ${M} 1 = ${new Q(-1, 2).h()}`, g: gCE4 },
+    ] },
+    { dir: '<b>CALCULATOR ALLOWED</b><br><b>Complete each problem below. Make sure you indicate <u>how</u> you found your answers. (4pts each)</b>', brk: true, restart: true, tp: 'exp.growth', items: [
+      { ...comic(2010, 7000, 17.3), g: () => comic(ri(2004, 2016), 500 * ri(6, 24), ri(80, 200) / 10) },
+      { ...car(2020, 19500, 15, 2028, 10000), g: () => { for (;;) { const y0 = ri(2016, 2024), P = 500 * ri(30, 64), r = ri(10, 20), yc = y0 + ri(5, 10), tgt = 1000 * ri(5, 14); if (tgt > P * (1 - r / 100) * 0.95 || tgt < P * (1 - r / 100) ** 12) continue; return car(y0, P, r, yc, tgt); } } },
+      { ...bank(3000, 4.5, 10000), g: () => bank(500 * ri(2, 10), pick([3, 3.5, 4, 4.5, 5, 5.5, 6]), 1000 * ri(8, 25)) },
+    ] },
+  ] };
+})();
 // EXAMS_DATA_END
 
 (function () {
