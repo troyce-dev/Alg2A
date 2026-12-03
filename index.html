@@ -3435,6 +3435,233 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       g: () => { const i = ri(2, 6), j = ri(20, 45), k = ri(8, 15), d = rnz(-9, 19), ai = ri(-20, 20); return { q: `In an arithmetic sequence, ${V('a')}<sub>${i}</sub> = ${sn(ai)} and ${V('a')}<sub>${j}</sub> = ${sn(ai + (j - i) * d)}. Find ${V('a')}<sub>${k}</sub>.`, a: `${V('d')} = ${sn(d)}, so ${V('a')}<sub>${k}</sub> = ${sn(ai + (k - i) * d)}` }; } },
   ] },
 ] };
+// ===== Unit 2: Quadratic functions =====
+(() => {
+  // ---------- private helpers ----------
+  const Yeq = s => `${Y} = ${s}`;
+  // decimal number with real minus, trailing zeros stripped (lead: false drops the leading 0 like ".02")
+  const dn = (x, lead = true) => { let s = String(+(+x).toFixed(6)); if (!lead) s = s.replace(/^(-?)0\./, '$1.'); return s.replace('-', M); };
+  // decimal polynomial a x^2 + b x + c
+  const dpoly = (cs, lead = true) => { const deg = cs.length - 1; let o = '';
+    cs.forEach((c, i) => { c = +(+c).toFixed(6); if (!c) return; const p = deg - i, v = p === 0 ? '' : p === 1 ? X : X + '<sup>2</sup>', a = Math.abs(c), co = a === 1 && v ? '' : dn(a, lead);
+      o += o === '' ? (c < 0 ? M : '') + co + v : (c < 0 ? ` ${M} ` : ' + ') + co + v; });
+    return o || '0'; };
+  const t1 = x => (Math.abs(x) < 1e-9 ? '0' : dc(x, 1)); // round to tenths
+  const ipf = (a, p, r) => `${coefPre(a)}${p === 0 ? X + facStr(r) : r === 0 ? X + facStr(p) : facStr(p) + facStr(r)}`; // intercept form
+  const gKey = (a, h, k) => { a = q(a); h = q(h); k = q(k); const P = d => pt(h.add(d), k.add(a.mul(d * d)));
+    return `Vertex ${pt(h, k)}, opens ${a.n > 0 ? 'up' : 'down'}, ${V('a')} = ${a.h()}; points ${P(-1)}, ${P(1)}, ${P(-2)}, ${P(2)}; axis ${X} = ${h.h()}`; };
+  // a calculator window (integers) centered on the vertex that shows all intercepts
+  const winStr = (A, B, Cc) => { const h = -B / (2 * A), k = Cc - B * B / (4 * A), D = B * B - 4 * A * Cc, rs = D >= 0 ? [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)] : [];
+    const xs = [h, 0, ...rs]; let half = Math.max(...xs.map(x => Math.abs(x - h))) + 1; half = Math.ceil(half);
+    const xl = Math.floor(h - half), xr = Math.ceil(h + half), ys = [k, 0, Cc], yl = Math.floor(Math.min(...ys) - 2), yh = Math.ceil(Math.max(...ys) + 2);
+    return `window e.g. ${X}: [${sn(xl)}, ${sn(xr)}], ${Y}: [${sn(yl)}, ${sn(yh)}]`; };
+  const quadInfo = (A, B, Cc) => { const h = -B / (2 * A), k = Cc - B * B / (4 * A), D = B * B - 4 * A * Cc; const rs = D > 1e-12 ? [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)].sort((u, v) => u - v) : D >= -1e-12 ? [h] : []; return { h, k, rs }; };
+  const calcAns = (A, B, Cc) => { const { h, k, rs } = quadInfo(A, B, Cc);
+    return `a. ${winStr(A, B, Cc)}<br>b. Vertex (${t1(h)}, ${t1(k)})<br>c. ${rs.length ? rs.map(r => `(${t1(r)}, 0)`).join(' and ') : 'none'}<br>d. (0, ${dn(Cc)})`; };
+  const tie = (xs, p = 1) => xs.some(x => Math.abs(Math.abs(x * 10 ** p) % 1 - 0.5) < 0.02); // too close to a rounding tie
+  const calcTie = (A, B, Cc) => { const { h, k, rs } = quadInfo(A, B, Cc); return tie([h, k, ...rs]); };
+  const sameParity = (lo, hi) => { let p, r; do { p = ri(lo, hi); r = ri(lo, hi); } while (p === r || (p - r) % 2 !== 0); return [p, r]; };
+
+  // ---- generators: state the vertex ----
+  const gVint = () => { const a = pick([2, 3, 4, -2, -3]); const [p, r] = sameParity(-8, 9); const h = (p + r) / 2; return { q: Yeq(ipf(a, p, r)), a: pt(h, a * (h - p) * (h - r)) }; };
+  const gVv1 = () => { const h = rnz(-8, 8), k = rnz(-9, 9); return { q: Yeq(vform(1, h, k)), a: pt(h, k) }; };
+  const gVva = () => { const a = ri(2, 7), h = rnz(-8, 8), k = rnz(-9, 9); return { q: Yeq(vform(a, h, k)), a: pt(h, k) }; };
+  const gVstd = () => { const a = pick([-2, -3, 2, 3]), h = rnz(-4, 4), c = rnz(-9, 9), b = -2 * a * h; return { q: Yeq(poly([a, b, c])), a: pt(h, a * h * h + b * h + c) }; };
+  const gVc = () => { const a = pick([-1, 1]), c = rnz(-9, 9); return { q: Yeq(poly([a, 0, c])), a: pt(0, c) }; };
+  const gVx = () => { const a = pick([-2, -3, 2, 3]), p = 2 * rnz(-4, 4), h = -p / 2; return { q: Yeq(`${coefPre(a)}${X}(${poly([1, p])})`), a: pt(h, a * h * (h + p)) }; };
+
+  // ---- vertex form from standard / intercept form ----
+  const gTVstd = A => () => { const a = pick(A), h = rnz(-4, 4), k = rnz(-9, 11); return { q: Yeq(poly([a, -2 * a * h, a * h * h + k])), a: Yeq(vform(a, h, k)) }; };
+  const gTVint = a0 => () => { let p, r; do { [p, r] = sameParity(-7, 8); } while (p + r === 0); const a = q(a0), h = (p + r) / 2, k = a.mul((h - p) * (h - r)); return { q: Yeq(ipf(a, p, r)), a: Yeq(vform(a, h, k)) }; };
+
+  // ---- graphing ----
+  const gGv = A => () => { const a = pick(A), h = rnz(-6, 6), k = a > 0 ? ri(-7, 2) : ri(-2, 7); return { q: Yeq(vform(a, h, k)), a: gKey(a, h, k), grid: true }; };
+  const gGc = () => { const a = pick([2, -2]), c = a > 0 ? ri(-7, 2) : ri(-2, 7); return { q: Yeq(poly([a, 0, c])), a: gKey(a, 0, c), grid: true }; };
+  const gGint = () => { let p, r; do { [p, r] = sameParity(-7, 7); } while (Math.abs(p - r) > 6); const h = (p + r) / 2, k = (h - p) * (h - r);
+    return { q: Yeq(ipf(1, p, r)), a: `${X}-intercepts (${sn(Math.min(p, r))}, 0), (${sn(Math.max(p, r))}, 0); vertex ${pt(h, k)}; ${Y}-intercept ${pt(0, p * r)}; opens up; axis ${X} = ${sn(h)}`, grid: true }; };
+  const gGhalf = sign => () => { const a = new Q(sign, 2), h = rnz(-5, 5), k = sign < 0 ? ri(-1, 7) : ri(-7, 1); return { q: Yeq(vform(a, h, k)), a: gKey(a, h, k), grid: true }; };
+
+  // ---- solve linear equations with fractions ----
+  const FR = [[2, 3], [3, 4], [1, 3], [2, 5], [3, 2], [1, 2], [5, 6]], FR2 = [[1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [1, 5]];
+  const lin = (a, b) => poly([a, b]);
+  const gSolve1 = () => { for (;;) { const c = ri(1, 6), [p, qq] = pick(FR), [r, s] = pick(FR2); if (qq === s) continue; const a = ri(2, 5), b = rnz(-6, 6), t = rnz(-6, 6);
+    const P = new Q(p, qq), Rr = new Q(r, s), x = q(c).sub(P.mul(b)).sub(Rr.mul(t)).div(Rr.add(P.mul(a)));
+    return { q: `Solve ${c} ${M} ${F(p, qq)}(${lin(a, b)}) = ${F(r, s)}(${lin(1, t)}) You MUST eliminate the fractions. (4 pts)`, a: `${X} = ${x.h()}` }; } };
+  const gSolve2 = () => { for (;;) { const a = ri(2, 5), [p, qq] = pick(FR), m = ri(2, 9), c = rnz(-8, 8), [r, s] = pick(FR2), n = ri(1, 4), t = rnz(-5, 5); if (qq === s) continue;
+    const P = new Q(p, qq), Rr = new Q(r, s), co = q(a).add(P).sub(Rr.mul(n)); if (co.n === 0) continue; const x = Rr.mul(t).add(P.mul(m)).sub(c).div(co); if (x.n === 0) continue;
+    return { q: `Solve the following equation for ${X}. (5 pts)<br>${a}${X} ${M} ${F(p, qq)}(${m} ${M} ${X}) ${c < 0 ? M : '+'} ${Math.abs(c)} = ${F(r, s)}(${lin(n, t)})`, a: `${X} = ${x.h()}` }; } };
+
+  // ---- write the equation of a graphed parabola ----
+  const gWrite = A => () => { const a = pick(A), h = rnz(-6, 6), k = a > 0 ? ri(-7, -1) : ri(1, 7);
+    return { q: `Write the equation of the parabola graphed. (5 pts)<span data-v="${a},${h},${k}"></span>`, fig: curveSvg(x => a * (x - h) ** 2 + k), a: Yeq(vform(a, h, k)) }; };
+
+  // ---- give an example ----
+  const ex = s => `Answers vary; e.g. ${Y} = ${s}`;
+
+  // ---- Part 2 calculator problems ----
+  const gCalcStd = () => { const A = -ri(10, 25) / 10, B = rnz(-60, 60) / 10, Cc = ri(50, 150) / 10, s = pick([1, -1]);
+    if (calcTie(s * A, B, s * Cc)) return gCalcStd();
+    return { q: Yeq(dpoly([s * A, B, s * Cc])), a: calcAns(s * A, B, s * Cc) }; };
+  const gCalcInt = () => { const a = pick([1, -1]) * ri(20, 90) / 100, r = ri(15, 60) / 10;
+    if (calcTie(a, -a * r, 0)) return gCalcInt();
+    return { q: Yeq(`${dn(a)}${X}(${X} ${M} ${dn(r)})`), a: calcAns(a, -a * r, 0) }; };
+  const catapult = (A, B, Cc, unit = 'yards') => { const { h, k, rs } = quadInfo(A, B, Cc), far = rs[rs.length - 1];
+    return `a. Quadrant I graph, e.g. window ${X}: [0, ${Math.ceil(far / 10) * 10}], ${Y}: [0, ${Math.ceil(k / 10) * 10}]; it starts at (0, ${dn(Cc)}), peaks at (${t1(h)}, ${t1(k)}) and lands at (${t1(far)}, 0)<br>b. ${t1(k)} ${unit}<br>c. ${t1(far)} ${unit}<br>d. ${dn(Cc)} ${unit} (the ${Y}-intercept)`; };
+  const catQ = (A, B, Cc) => `The path of a large stone fired from a catapult can be modeled by ${Yeq(dpoly([A, B, Cc]))} where ${X} is the horizontal distance the stone travels (in yards) and ${Y} is the height of the stone (in yards).<br>a. Make a Quadrant I graph of the function<br>b. What is the maximum height of the stone?<br>c. How far from the catapult can the stone go?<br>d. From what height is the stone thrown?`;
+
+  // ---- golf / lizard ----
+  const golfQ = (a, h, k) => `The flight of a particular golf shot can be modeled by the function ${Yeq(`${dn(a, false)}(${X} ${M} ${h})<sup>2</sup> + ${k}`)} where ${X} is the horizontal distance (in yards) from the impact point and ${Y} is the height (in yards) of the golf ball. (No, you do not need a calculator for this!)<br>a. What is the vertex? (2 pts)<br>b. What is the maximum height of the golf ball? (2 pts)`;
+  const lizQ = (a, d) => `Lucky Lizzie, the lovely leaping lizard can leap according to the quadratic model ${Yeq(`${dn(-a)}${X}(${X} ${M} ${d})`)}, where ${X} represents the horizontal distance of her leap (in feet) and ${Y} represents the height (in feet). (No, you don’t need a calculator to do this!)<br>a. How high can Lizzie leap? (5 pts)<br>b. How far (horizontally) can Lizzie leap? (5 pts)`;
+  const lizA = (a, d) => `a. The vertex is halfway between the ${X}-intercepts 0 and ${d}, at ${X} = ${d / 2}: ${Y} = ${dn(-a)}(${d / 2})(${sn(-d / 2)}) = ${dn(a * d * d / 4)} ft high<br>b. ${d} ft (the ${X}-intercepts are 0 and ${d})`;
+
+  // ---- Unit 2 Test pieces ----
+  const cannonStem = (A, B, Cc) => `Some harbor police departments have fire-fighting boats with water cannons. The boats are used to fight fires that occur within the harbor. The function ${Yeq(dpoly([A, B, Cc]))} models the path of the water shot by a cannon where x is the horizontal distance in feet and y is the corresponding height in feet.`;
+  const cannonItems = (A, B, Cc) => { const { h, k, rs } = quadInfo(A, B, Cc), far = rs[1];
+    return [
+      { q: 'Graph the function using your calculator (make sure ALL key features are visible and your window is appropriate) (4 pts)', a: `e.g. window ${X}: [${sn(Math.floor(rs[0] / 10) * 10)}, ${Math.ceil(far / 10) * 10}], ${Y}: [${sn(-5)}, ${Math.ceil(k / 5) * 5 + 5}]; vertex ≈ (${t1(h)}, ${t1(k)}), ${Y}-intercept (0, ${dn(Cc)}), ${X}-intercepts ≈ ${t1(rs[0])} and ${t1(far)}` },
+      { q: 'How far can the water cannon shoot? <b>(Round to nearest foot)</b> (4 pts)', a: `${Math.round(far)} ft (positive ${X}-intercept ≈ ${dc(far, 2)})` },
+      { q: 'What is the maximum height of the water? (<b>Round to nearest foot)</b> (4 pts)', a: `${Math.round(k)} ft (vertex ≈ (${t1(h)}, ${dc(k, 2)}))` },
+    ]; };
+  const gardenQ = Fn => `A rectangular garden is to be enclosed on three sides by fencing. The fourth side is a side of the house. (2 points each)<br>a. What are the dimensions of the largest garden that can be enclosed by ${Fn} meters of fencing?<br>b. What is the maximum area?`;
+  const gardenA = Fn => `a. ${dn(Fn / 4)} m (the two sides from the house) by ${dn(Fn / 2)} m (side parallel to the house); A = ${X}(${Fn} ${M} 2${X}) is greatest at ${X} = ${dn(Fn / 4)}<br>b. ${dn(Fn * Fn / 8)} m²`;
+  const cartQ = (N, p, k) => `A go-cart track has about ${N} racers per week and charges each racer $${p} to race. The owner estimates that there will be ${k} more racers per week for every $1 reduction in the price per racer. What should the owner of the go-cart track charge in order to maximize weekly revenue? (4 pts)`;
+  const cartA = (N, p, k) => { const x = (k * p - N) / (2 * k); return `$${dn(p - x)} per racer (R = (${p} ${M} ${X})(${N} + ${k}${X}) is greatest at ${X} = ${dn(x)}; revenue ${money((p - x) * (N + k * x))} per week)`; };
+
+  // artillery: y = a x^2 + b x + c through cannon (3, y3), mountain (−1, y_1), target (−2, y_2)
+  const artFig = (a, b, c) => { const f = x => a * x * x + b * x + c, top = Math.max(f(-b / (2 * a)), 100), W = 320, H = 190, X0 = 30, sx = 40, Y0 = 160, sy = 130 / top;
+    const P = (x, y) => `${(X0 + (x + 2.5) * sx).toFixed(1)} ${(Y0 - y * sy).toFixed(1)}`;
+    let path = ''; for (let i = 0; i <= 50; i++) { const x = -2 + 5 * i / 50; path += (i ? ' L' : 'M') + P(x, f(x)); }
+    const lab = (x, y, t, dy = -6) => `<circle cx="${P(x, y).split(' ')[0]}" cy="${P(x, y).split(' ')[1]}" r="3" fill="#222"/><text x="${P(x, y).split(' ')[0]}" y="${(+P(x, y).split(' ')[1] + dy).toFixed(1)}" font-size="10" text-anchor="middle" font-family="Arial, sans-serif">${t}</text>`;
+    let tk = ''; for (let x = -2; x <= 4; x++) tk += `<line x1="${P(x, 0).split(' ')[0]}" y1="${Y0}" x2="${P(x, 0).split(' ')[0]}" y2="${Y0 + 4}" stroke="#222"/><text x="${P(x, 0).split(' ')[0]}" y="${Y0 + 15}" font-size="10" text-anchor="middle" font-family="Arial, sans-serif">${sn(x)}</text>`;
+    return figSvg(W, H, `<line x1="10" y1="${Y0}" x2="${W - 10}" y2="${Y0}" stroke="#222"/><line x1="${P(0, 0).split(' ')[0]}" y1="10" x2="${P(0, 0).split(' ')[0]}" y2="${Y0 + 20}" stroke="#222"/>${tk}<path d="${path}" fill="none" stroke="#1F4FB8" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${P(1, 0).split(' ')[0]}" y="${Y0 - 4}" font-size="9" text-anchor="middle" font-family="Arial, sans-serif">RIVER</text>${lab(-2, f(-2), pt(-2, f(-2)))}${lab(-1, f(-1), pt(-1, f(-1)))}${lab(3, f(3), pt(3, f(3)))}`); };
+  const artStem = (y3, y2, y1) => `Artillerymen on a hillside are trying to hit a target behind a mountain on the other side of the river. Their cannon is at (${X}, ${Y}) = (3, ${y3}), where ${X} is in kilometers and ${Y} is in meters. The target is at (${M}2, ${y2}). In order to avoid hitting the mountain on the other side of the river, the projectile from the cannon must go through the point (${M}1, ${y1}).<br><b>Round all answers to the <u>nearest hundredth</u> if necessary.</b>`;
+  const artItems = (a, b, c, L, plane, fig) => { const f = x => a * x * x + b * x + c, D = b * b - 4 * a * (c - L), rs = [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((u, v) => u - v), h = -b / (2 * a), k = f(h);
+    const onPath = rs.find(r => r >= -2 && r <= 3), other = rs.find(r => r !== onPath);
+    return [
+      { q: 'Write the equation of the parabolic path of the projectile. (4 pts) (NOTE: If you CANNOT find this equation, come talk to me. I will give you the equation at the cost of the points for this problem.)', fig, wide: true, a: `${Yeq(poly([a, b, c]))} (solve the system 9${V('a')} + 3${V('b')} + ${V('c')} = ${f(3)}, 4${V('a')} ${M} 2${V('b')} + ${V('c')} = ${f(-2)}, ${V('a')} ${M} ${V('b')} + ${V('c')} = ${f(-1)})` },
+      { q: `How high above the river will the projectile be when it crosses the right riverbank at ${X} = 2? (4 pts)`, a: `${sn(f(2))} m` },
+      { q: `How high above the river will the projectile be when it crosses the left riverbank at ${X} = 0? (4 pts)`, a: `${sn(f(0))} m` },
+      { q: `To the nearest tenth, where will the projectile be when ${Y} = ${L}? (4 pts)`, a: `${X} ≈ ${t1(onPath)} km, i.e. at (${t1(onPath)}, ${L}) on its way down to the target (the other solution, ${X} ≈ ${t1(other)}, is behind the cannon)` },
+      { q: `A reconnaissance plane is flying at ${plane} meters above the river. Is it in danger of being hit by projectiles fired along this parabolic route? Explain and verify your answer. (4 pts)`, a: `${k >= plane ? 'Yes' : 'No'}. The highest point is the vertex: ${X} = ${F(sn(-b), sn(2 * a))} = ${dc(h, 2).replace(/\.?0+$/, '')}, ${Y} = ${dc(k, 2).replace(/\.00$/, '')} m, which is ${k >= plane ? 'at or above' : 'below'} ${plane} m${k >= plane ? ', so the plane could be hit' : ', so the projectiles never reach the plane'}.` },
+    ]; };
+
+  // ================= Quiz 1 (day 5) =================
+  EXAMS['quadf.quiz5'] = { title: 'Unit 2: Quadratics Quiz 1', unit: 'quadf', kind: 'quiz', day: 5, secs: [
+    { dir: '<b>NO calculator</b><br>State the vertex of each parabola. (2 pts each)', tp: 'quadf.vertex', items: [
+      { q: Yeq(`3(${X} ${M} 3)(${X} ${M} 7)`), a: pt(5, -12), g: gVint },
+      { q: Yeq(vform(1, 3, -4)), a: pt(3, -4), g: gVv1 },
+      { q: Yeq(vform(6, 4, -3)), a: pt(4, -3), g: gVva },
+      { q: Yeq(poly([-2, 4, 5])), a: pt(1, 7), g: gVstd },
+      { q: Yeq(poly([-1, 0, 3])), a: pt(0, 3), g: gVc },
+      { q: Yeq(`${M}2${X}(${X} + 4)`), a: pt(-2, 8), g: gVx },
+      { q: `Give an example of a function whose graph is thinner than ${Yeq(vform(1, 4, 2))}. (2pts)`, a: `${ex(vform(3, 4, 2))} (any ${Y} = ${V('a')}(${X} ${M} ${V('h')})<sup>2</sup> + ${V('k')} with |${V('a')}| > 1)`,
+        g: () => { const a = pick([1, 2, 3]), h = rnz(-6, 6), k = rnz(-6, 6); return { q: `Give an example of a function whose graph is thinner than ${Yeq(vform(a, h, k))}. (2pts)`, a: `${ex(vform(a + 2, h, k))} (any ${Y} = ${V('a')}(${X} ${M} ${V('h')})<sup>2</sup> + ${V('k')} with |${V('a')}| > ${a})` }; } },
+      { q: `Give an example of a function whose graph is shifted farther right than ${Yeq(vform(new Q(1, 2), 3, 4))} (2pts)`, a: `${ex(vform(new Q(1, 2), 5, 4))} (any ${V('h')} > 3)`,
+        g: () => { const a = pick([new Q(1, 2), new Q(1, 3), q(2), q(3), q(-1)]), h = rnz(-6, 6), k = rnz(-6, 6); return { q: `Give an example of a function whose graph is shifted farther right than ${Yeq(vform(a, h, k))} (2pts)`, a: `${ex(vform(a, h + 2, k))} (any ${V('h')} > ${sn(h)})` }; } },
+    ] },
+    { dir: 'Put each of the following in vertex form – show ALL work. (4 pts each)', tp: 'quadf.tovertex', items: [
+      { q: Yeq(poly([-2, 4, 4])), a: Yeq(vform(-2, 1, 6)), g: gTVstd([-2, -3, 2, 3]) },
+      { q: Yeq(poly([-1, 6, 2])), a: Yeq(vform(-1, 3, 11)), g: gTVstd([-1, 1]) },
+      { q: Yeq(`(${X} ${M} 2)(${X} ${M} 6)`), a: Yeq(vform(1, 4, -4)), g: gTVint(1) },
+      { q: Yeq(`${F(1, 2)}(${X} + 4)(${X} ${M} 2)`), a: Yeq(vform(new Q(1, 2), -1, new Q(-9, 2))), g: gTVint(new Q(1, 2)) },
+    ] },
+    { dir: 'Graph each parabola. (4 pts each)', tp: 'quadf.graph', items: [
+      { q: Yeq(vform(2, -4, -3)), a: gKey(2, -4, -3), grid: true, g: gGv([2, -2]) },
+      { q: Yeq(poly([-2, 0, 3])), a: gKey(-2, 0, 3), grid: true, g: gGc },
+      { q: Yeq(`(${X} + 3)(${X} ${M} 1)`), a: `${X}-intercepts (${M}3, 0), (1, 0); vertex (${M}1, ${M}4); ${Y}-intercept (0, ${M}3); opens up; axis ${X} = ${M}1`, grid: true, g: gGint },
+      { q: Yeq(vform(new Q(-1, 2), 2, 3)), a: gKey(new Q(-1, 2), 2, 3), grid: true, g: gGhalf(-1) },
+    ] },
+    { dir: '', tp: 'quadf.word', items: [
+      { q: golfQ(-0.02, 130, 18), a: 'a. (130, 18)<br>b. 18 yards', wide: true,
+        g: () => { const a = -pick([1, 2, 3, 4, 5]) / 100, h = 10 * ri(9, 16), k = ri(10, 30); return { q: golfQ(a, h, k), a: `a. (${h}, ${k})<br>b. ${k} yards` }; } },
+      { q: `Solve ${'2'} ${M} ${F(2, 3)}(3${X} ${M} 1) = ${F(1, 4)}(${X} + 3) You MUST eliminate the fractions. (4 pts)`, a: `Multiply by 12: 24 ${M} 8(3${X} ${M} 1) = 3(${X} + 3) → 32 ${M} 24${X} = 3${X} + 9 → ${X} = ${fr(23, 27)}`, g: gSolve1 },
+    ] },
+  ] };
+
+  // ================= Quiz 2 (day 9) =================
+  EXAMS['quadf.quiz9'] = { title: 'Unit 2: Quadratics Quiz 2', unit: 'quadf', kind: 'quiz', day: 9, secs: [
+    { dir: 'Part 1 – No calculator<br>Rewrite each of the following equations in vertex form (5 pts each)', tp: 'quadf.tovertex', items: [
+      { q: Yeq(poly([-2, 4, 5])), a: Yeq(vform(-2, 1, 7)), g: gTVstd([-2, -3, 2, 3]) },
+      { q: Yeq(`${F(1, 2)}(${X} + 2)(${X} ${M} 6)`), a: Yeq(vform(new Q(1, 2), 2, -8)), g: gTVint(new Q(1, 2)) },
+    ] },
+    { dir: 'Graph each equation. (5 pts each)', tp: 'quadf.graph', items: [
+      { q: Yeq(vform(new Q(-1, 2), 3, 1)), a: gKey(new Q(-1, 2), 3, 1), grid: true, g: gGhalf(-1) },
+      { q: Yeq(vform(2, -2, -3)), a: gKey(2, -2, -3), grid: true, g: gGv([2, -2]) },
+    ] },
+    { dir: '', tp: 'quadf.tovertex', items: [
+      { q: `Solve the following equation for ${X}. (5 pts)<br>3${X} ${M} ${F(3, 4)}(4 ${M} ${X}) + 5 = ${F(1, 3)}(2${X} + 1)`, a: `Multiply by 12: 36${X} ${M} 9(4 ${M} ${X}) + 60 = 4(2${X} + 1) → 45${X} + 24 = 8${X} + 4 → 37${X} = ${M}20 → ${X} = ${fr(-20, 37)}`, g: gSolve2 },
+    ] },
+    { dir: 'Write the equation of each of the parabolas that are graphed below. (5 pts each)', tp: 'quadf.write', items: [
+      { q: 'Write the equation of the parabola graphed. (5 pts)', fig: curveSvg(x => 2 * (x - 4) ** 2 - 5), a: Yeq(vform(2, 4, -5)), g: gWrite([1, 2, 3]) },
+      { q: 'Write the equation of the parabola graphed. (5 pts)', fig: curveSvg(x => -((x + 4) ** 2) + 2), a: Yeq(vform(-1, -4, 2)), g: gWrite([-1, -2]) },
+    ] },
+    { dir: '', tp: 'quadf.word', items: [
+      { q: lizQ(0.06, 8), a: lizA(0.06, 8), wide: true,
+        g: () => { const a = ri(4, 9) / 100, d = 2 * ri(3, 6); return { q: lizQ(a, d), a: lizA(a, d) }; } },
+    ] },
+    { dir: '<b>Part 2 – Calculator</b><br><b>Round answers to <u>tenths</u> if necessary [2 for each part]</b><br>a. Graph each of the following in a window that shows the vertex, all intercepts, and is centered in the window.<br>b. Find the vertex.<br>c. Find the x-intercept(s).<br>d. Find the y-intercept(s)', brk: true, restart: true, tp: 'quadf.calc', items: [
+      { q: Yeq(dpoly([-1.6, -5.3, 10.6])), a: calcAns(-1.6, -5.3, 10.6), g: gCalcStd },
+      { q: Yeq(`0.56${X}(${X} ${M} 4.2)`), a: calcAns(0.56, -0.56 * 4.2, 0), g: gCalcInt },
+    ] },
+    { dir: '', tp: 'quadf.calc', items: [
+      { q: catQ(-0.00545, 1.145, 1.2), a: catapult(-0.00545, 1.145, 1.2), wide: true,
+        g: () => { for (;;) { const A = -ri(300, 800) / 100000, B = ri(800, 1500) / 1000, Cc = ri(10, 30) / 10; const { k, rs } = quadInfo(A, B, Cc); if (k > 100 || rs[1] > 400 || calcTie(A, B, Cc)) continue; return { q: catQ(A, B, Cc), a: catapult(A, B, Cc) }; } } },
+    ] },
+  ] };
+
+  // ================= Unit 2 Test (day 12) =================
+  const QUADS = ['I', 'II', 'III', 'IV'], QS = { I: [1, 1], II: [-1, 1], III: [-1, -1], IV: [1, -1] };
+  EXAMS['quadf.test12'] = { title: 'Unit 2: Test', unit: 'quadf', kind: 'test', day: 12, secs: [
+    { dir: 'Part 1<br><b>Give an example of each of the following (2 points)</b>', tp: 'quadf.write', items: [
+      { q: `A quadratic function whose vertex is (${M}2, 4) ___________`, a: ex(vform(1, -2, 4)),
+        g: () => { const h = rnz(-7, 7), k = rnz(-7, 7); return { q: `A quadratic function whose vertex is ${pt(h, k)} ___________`, a: ex(vform(1, h, k)) }; } },
+      { q: 'A quadratic function whose graph opens down. ___________', a: `${ex(`${M}${X}<sup>2</sup>`)} (any negative ${V('a')})`,
+        g: () => pick([['opens down', ex(poly([-2, 0, 3])) + ` (any negative ${V('a')})`], ['opens up', ex(poly([3, 1, 0])) + ` (any positive ${V('a')})`], ['has a maximum value', ex(poly([-1, 2, 0])) + ` (any negative ${V('a')})`], ['has a minimum value', ex(poly([2, 0, -1])) + ` (any positive ${V('a')})`],
+          ['is wider than ' + Yeq(X + '<sup>2</sup>'), ex(poly([new Q(1, 3), 0, 0])) + ` (any 0 < |${V('a')}| < 1)`], ['is narrower than ' + Yeq(X + '<sup>2</sup>'), ex(poly([4, 0, 0])) + ` (any |${V('a')}| > 1)`]].map(([t, a]) => ({ q: `A quadratic function whose graph ${t}. ___________`, a }))) },
+      { q: 'A quadratic function in intercept form. ___________', a: ex(`(${X} ${M} 1)(${X} ${M} 3)`),
+        g: () => { const [p, r] = sameParity(-6, 6), h = rnz(-5, 5), k = rnz(-6, 6); return pick([{ q: 'A quadratic function in intercept form. ___________', a: ex(ipf(2, p, r)) }, { q: 'A quadratic function in vertex form. ___________', a: ex(vform(-1, h, k)) }, { q: 'A quadratic function in standard form. ___________', a: ex(poly([2, rnz(-6, 6), rnz(-9, 9)])) },
+          { q: `A quadratic function in intercept form whose ${X}-intercepts are ${sn(Math.min(p, r))} and ${sn(Math.max(p, r))}. ___________`, a: ex(ipf(1, p, r)) }, { q: `A quadratic function in vertex form whose vertex is ${pt(h, k)}. ___________`, a: ex(vform(1, h, k)) }]); } },
+      { q: 'A quadratic function whose vertex is on the y-axis. ___________', a: `${ex(`${X}<sup>2</sup> + 5`)} (vertex (0, 5))`,
+        g: () => { const k = rnz(-8, 8), h = rnz(-8, 8); return pick([{ q: 'A quadratic function whose vertex is on the y-axis. ___________', a: `${ex(poly([1, 0, k]))} (vertex ${pt(0, k)})` }, { q: 'A quadratic function whose vertex is on the x-axis. ___________', a: `${ex(vform(1, h, 0))} (vertex ${pt(h, 0)})` },
+          { q: 'A quadratic function whose vertex is at the origin. ___________', a: `${ex(poly([3, 0, 0]))} (vertex (0, 0))` }, { q: `A quadratic function whose axis of symmetry is ${X} = ${sn(h)}. ___________`, a: `${ex(vform(1, h, k))} (vertex ${pt(h, k)})` }, { q: `A quadratic function whose vertex is on the line ${Y} = ${sn(k)}. ___________`, a: `${ex(vform(1, h, k))} (vertex ${pt(h, k)})` }]); } },
+      { q: 'A quadratic function whose vertex is in Quadrant II. ___________', a: `${ex(vform(1, -3, 2))} (vertex (${M}3, 2))`,
+        g: () => { const Qd = pick(QUADS), [sx, sy] = QS[Qd], h = sx * ri(1, 6), k = sy * ri(1, 6), od = pick(['', ' and opens down', ' and opens up']), a = od === ' and opens down' ? -1 : 1; return { q: `A quadratic function whose vertex is in Quadrant ${Qd}${od}. ___________`, a: `${ex(vform(a, h, k))} (vertex ${pt(h, k)})` }; } },
+    ] },
+    { dir: '<b>Short answer (4 points)</b>', tp: 'quadf.tovertex', items: [
+      { q: `Write ${Yeq(poly([8, 10, -3]))} in vertex form`, a: Yeq(vform(8, new Q(-5, 8), new Q(-49, 8))),
+        g: () => { for (;;) { const a = ri(2, 8), b = rnz(-12, 12), c = rnz(-9, 9); if (b % (2 * a) === 0) continue; const h = new Q(-b, 2 * a), k = q(c).sub(new Q(b * b, 4 * a)); return { q: `Write ${Yeq(poly([a, b, c]))} in vertex form`, a: Yeq(vform(a, h, k)) }; } } },
+      { q: `What is the value of ${V('k')} in the equation (3${X} + 2)(2${X} ${M} ${V('k')}) = ${poly([6, -11, -10])}? (Hint: This is not a multi-step problem.)`, a: `${V('k')} = 5 (the constants: 2 · (${M}${V('k')}) = ${M}10)`,
+        g: () => { for (;;) { const p = ri(2, 5), qq = rnz(-6, 6), r = ri(1, 5), k = rnz(-7, 7); if (gcd(p, qq) !== 1 || p * (-k) + qq * r === 0) continue; return { q: `What is the value of ${V('k')} in the equation (${poly([p, qq])})(${r === 1 ? '' : r}${X} ${M} ${V('k')}) = ${poly([p * r, -p * k + qq * r, -qq * k])}? (Hint: This is not a multi-step problem.)`, a: `${V('k')} = ${sn(k)} (the constants: ${sn(qq)} · (${M}${V('k')}) = ${sn(-qq * k)})` }; } } },
+    ] },
+    { dir: 'Graph each of the following <b><u>by hand</u></b>. Do any necessary algebra here. <b>(8 points each)</b>', tp: 'quadf.graph', items: [
+      { q: Yeq(vform(3, 4, -6)), a: gKey(3, 4, -6), grid: true, g: gGv([3, -3, 2, -2]) },
+      { q: Yeq(poly([new Q(-1, 2), 4, -2])), a: `Vertex: ${X} = ${M}${V('b')}/(2${V('a')}) = 4, so (4, 6). ` + gKey(new Q(-1, 2), 4, 6) + `; ${Y}-intercept (0, ${M}2)`, grid: true,
+        g: () => { const s = pick([1, -1]), a = new Q(s, 2), h = 2 * rnz(-3, 3), k = s < 0 ? ri(-1, 7) : ri(-7, 1), c = k + s * h * h / 2, b = -s * h;
+          return { q: Yeq(poly([a, b, c])), a: `Vertex: ${X} = ${M}${V('b')}/(2${V('a')}) = ${sn(h)}, so ${pt(h, k)}. ` + gKey(a, h, k) + `; ${Y}-intercept ${pt(0, c)}`, grid: true }; } },
+    ] },
+    { dir: '', tp: 'quadf.vertex', items: [
+      { q: `What is the ${X} coordinate of the vertex in the function ${V('f')}(${X}) = 2(${X} ${M} 6)(${X} + 2)? <b>(4 points)</b>`, a: `${X} = 2 (halfway between the zeros 6 and ${M}2)`,
+        g: () => { const a = pick([2, 3, -2, 4, -1]), [p, r] = sameParity(-8, 9); return { q: `What is the ${X} coordinate of the vertex in the function ${V('f')}(${X}) = ${ipf(a, p, r)}? <b>(4 points)</b>`, a: `${X} = ${sn((p + r) / 2)} (halfway between the zeros ${sn(p)} and ${sn(r)})` }; } },
+    ] },
+    { dir: '<b>Part 2- Calculator allowed</b>', brk: true, restart: true, tp: 'quadf.calc', fixed: true, stem: cannonStem(-0.0035, 0.504, 8.2),
+      gen: () => { for (;;) { const A = -ri(20, 60) / 10000, B = ri(300, 700) / 1000, Cc = ri(50, 120) / 10; const { k, rs } = quadInfo(A, B, Cc); if (Math.abs(rs[1] - Math.round(rs[1])) > 0.45 || Math.abs(k - Math.round(k)) > 0.45) continue; return { stem: cannonStem(A, B, Cc), items: cannonItems(A, B, Cc) }; } },
+      items: cannonItems(-0.0035, 0.504, 8.2) },
+    { dir: '', tp: 'quadf.word', items: [
+      { q: gardenQ(30), a: gardenA(30), wide: true, g: () => { const Fn = 2 * ri(10, 45); return { q: gardenQ(Fn), a: gardenA(Fn) }; } },
+    ] },
+    { dir: '', tp: 'quadf.word', fixed: true, stem: artStem(250, 50, 410),
+      gen: () => { for (;;) { const A = ri(5, 10), a = -10 * A, B = ri(4, 28), b = 10 * B, h = b / (-2 * a); if (h < 0.3 || h > 1.5) continue; const c = 10 * ri(45, 75), f = x => a * x * x + b * x + c;
+          const y1 = f(-1), y2 = f(-2), y3 = f(3); if (y2 < 20 || y2 > y1 - 150 || y3 < 60 || y3 > y1 + 200 || f(2) <= 0) continue;
+          const lo = Math.ceil((y2 + 40) / 10), hi = Math.floor((Math.min(y3, y1) - 40) / 10); if (hi < lo) continue; const L = 10 * ri(lo, hi);
+          const k = f(h), plane = 5 * Math.round(k / 5) + pick([-15, -10, -5, 5, 10, 15]);
+          return { stem: artStem(y3, y2, y1), items: artItems(a, b, c, L, plane, artFig(a, b, c)) }; } },
+      items: artItems(-80, 120, 610, 130, 660, imgFig('artillery', 320)) },
+    { dir: '', tp: 'quadf.word', items: [
+      { q: cartQ(380, 35, 20), a: cartA(380, 35, 20), wide: true,
+        g: () => { const k = pick([10, 20, 25, 30]), p = ri(20, 45), xs = ri(2, Math.floor(p / 3)), N = k * p - 2 * k * xs; return { q: cartQ(N, p, k), a: cartA(N, p, k) }; } },
+    ] },
+  ] };
+})();
 // EXAMS_DATA_END
 
 (function () {
