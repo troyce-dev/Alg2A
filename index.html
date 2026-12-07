@@ -127,6 +127,10 @@ label.f input { display: block; width: 100%; margin-top: 5px; padding: 8px 11px;
 #sheets .it[data-ref]:hover { outline-color: #D3D9E2; }
 #sheets .it.sel { outline-color: #2F6FDB; background-color: rgba(47, 111, 219, .06); }
 #sheets .it.editing { cursor: text; outline-color: #2F6FDB; }
+#sheets [data-ref]:not(.it) { cursor: pointer; border-radius: 4px; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .12s, background-color .12s; }
+#sheets [data-ref]:not(.it):hover { outline-color: #D3D9E2; }
+#sheets .asel { outline-color: #2F6FDB !important; background-color: rgba(47, 111, 219, .06); }
+#sheets .asel.editing, #sheets [data-ref].editing { cursor: text; outline-color: #2F6FDB; }
 #sheets [contenteditable="true"] { outline: 1px dashed #2F6FDB; outline-offset: 2px; border-radius: 3px; min-width: 2em; display: inline-block; }
 #sheets [contenteditable="true"]:focus { background: #FFFBEA; }
 .ehint { margin-top: -8px; }
@@ -529,7 +533,7 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
       </div>
     </div>
     <p class="note" id="pnote" role="status"></p>
-    <p class="note ehint" id="ehint">Click a problem to select it. <kbd>Space</kbd> swaps it for a new one from the same topic, <kbd>Delete</kbd> removes it, <kbd>+</kbd> and <kbd>−</kbd> add or remove writing space under it, and double-clicking lets you edit it. Directions work the same way: click to select and press <kbd>Delete</kbd>, or double-click to change them. For a project, click its title and press <kbd>Space</kbd> for a different project. With nothing selected, <kbd>Space</kbd> gives you all new problems.</p>
+    <p class="note ehint" id="ehint">Click a problem to select it. <kbd>Space</kbd> swaps it for a new one from the same topic, <kbd>Delete</kbd> removes it, <kbd>+</kbd> and <kbd>−</kbd> add or remove writing space under it, and double-clicking lets you edit it. Directions work the same way: click to select and press <kbd>Delete</kbd>, or double-click to change them. Problems inside activities and lessons (cards, stations, examples, exit tickets) work the same way: click one, press <kbd>Space</kbd> for a similar problem, or double-click to edit the question (or the answer, on the answer key). For a project, click its title and press <kbd>Space</kbd> for a different project. With nothing selected, <kbd>Space</kbd> gives you all new problems.</p>
     <div id="sheets"></div>
   </main>
 </div>
@@ -678,6 +682,7 @@ function sqrtSol(m) {
   const N = Math.abs(m.n) * m.d; const [o, i] = sroot(N);
   return pmRad(0, o, i, m.d, m.n < 0);
 }
+function rrtCands(a, c) { a = Math.abs(a); c = Math.abs(c); const ps = [], qs = []; for (let i = 1; i <= c; i++) if (c % i === 0) ps.push(i); for (let i = 1; i <= a; i++) if (a % i === 0) qs.push(i); const set = new Map(); ps.forEach(p => qs.forEach(qq => { const v = new Q(p, qq); set.set(v.v, v); })); return [...set.values()].sort((u, v) => u.v - v.v); }
 function solveQuad(a, b, c) {
   const D = b * b - 4 * a * c;
   if (D === 0) return { h: `${X} = ${fr(-b, 2 * a)}`, D, rs: [-b / (2 * a)], list: [fr(-b, 2 * a)] };
@@ -1178,15 +1183,29 @@ const POLY = { id: 'poly', name: 'Polynomial functions & equations', subs: [
     const all = [['∞', '∞'], [`${M}∞`, `${M}∞`], [`${M}∞`, '∞'], ['∞', `${M}∞`]];
     return { q: `${V('f')}(${X}) = ${shown}`, a: eb(left, right), w: all.filter(([l, r]) => !(l === left && r === right)).map(([l, r]) => eb(l, r)) };
   } },
-  { id: 'rrt', n: 'Rational Root Theorem & finding zeros', dir: 'Complete each problem.', gen(d) {
-    const cands = (a, c) => { const ps = [], qs = []; for (let i = 1; i <= Math.abs(c); i++) if (c % i === 0) ps.push(i); for (let i = 1; i <= Math.abs(a); i++) if (a % i === 0) qs.push(i); const set = new Map(); ps.forEach(p => qs.forEach(qq => { const v = new Q(p, qq); set.set(v.v, v); })); return [...set.values()].sort((u, v) => u.v - v.v); };
-    if (d < 3) { const a = d === 1 ? pick([1, 2, 3]) : pick([4, 5, 6, 8, 12]), c = rnz(-12, 12) * (d === 1 ? 1 : 1); if (Math.abs(c) < 2) return this.gen(d);
-      const f = [a, ri(-6, 6), ri(-6, 6), c]; const list = cands(a, c);
-      const notOne = (() => { for (let t = 0; t < 40; t++) { const v = new Q(ri(1, 12), ri(1, 9)); if (!list.some(z => z.eq(v))) return v; } return new Q(13, 7); })();
-      return { q: `List all possible rational roots of ${poly(f)} = 0.`, a: list.map(z => `±${z.h()}`).join(', '), mq: `According to the Rational Root Theorem, which is NOT a possible rational root of ${poly(f)} = 0?`, ma: `±${notOne.h()}`.replace('±', pick(['', M])), mw: shuffle(list).slice(0, 3).map(z => pick(['', M]) + z.h()) }; }
-    const a = ri(1, 3), r = rnz(-4, 4), b = ri(-6, 6), c = rnz(-9, 9); if (gcd(a, r) !== 1) return this.gen(d);
-    const qd = solveQuad(1, b, c); const f = pmul([a, -r], [1, b, c]);
-    return { q: `Find all zeros of ${V('f')}(${X}) = ${poly(f)}.`, a: `${fr(r, a)}, ${qd.list.join(', ')}` };
+  { id: 'rrt', n: 'Rational Root Theorem (list possible roots)', dir: 'List all possible rational roots.', gen(d) {
+    const a = d === 1 ? pick([1, 2, 3]) : d === 2 ? pick([4, 5, 6, 8]) : pick([6, 8, 9, 10, 12]), c = (d === 1 ? ri(2, 12) : d === 2 ? ri(4, 15) : pick([8, 9, 10, 12, 14, 15, 16, 18, 20])) * pick([1, -1]);
+    const deg = d === 3 ? pick([4, 5]) : 3, f = [a, ...Array(deg - 1).fill(0).map(() => (d === 3 && R() < 0.35 ? 0 : ri(-6, 6))), c], list = rrtCands(a, c);
+    const notOne = (() => { for (let t = 0; t < 60; t++) { const v = new Q(ri(1, 12), ri(1, 9)); if (!list.some(z => z.eq(v))) return v; } return new Q(13, 7); })();
+    return { q: `List all possible rational roots of ${poly(f)} = 0.`, a: list.map(z => `±${z.h()}`).join(', '), mq: `According to the Rational Root Theorem, which is NOT a possible rational root of ${poly(f)} = 0?`, ma: `±${notOne.h()}`.replace('±', pick(['', M])), mw: shuffle(list).slice(0, 3).map(z => pick(['', M]) + z.h()) };
+  } },
+  { id: 'rrtsolve', n: 'Use the Rational Root Theorem to solve', dir: 'Use the Rational Root Theorem to find all solutions. Give exact answers.', gen(d) {
+    // one or two rational roots, then a quadratic factor whose two solutions are irrational or imaginary
+    for (let t = 0; t < 400; t++) {
+      const im = R() < 0.5, b = ri(-6, 6), c = rnz(-12, 12), D = b * b - 4 * c;
+      if (im ? D >= 0 : (D <= 0 || Number.isInteger(Math.sqrt(D)))) continue;
+      const qd = [1, b, c];
+      let lin = [], roots = [];
+      if (d === 1) { const r = rnz(-5, 5); lin = [[1, -r]]; roots = [new Q(r, 1)]; }
+      else if (d === 2) { const a = pick([2, 3]), p = rnz(-5, 5); if (gcd(a, Math.abs(p)) !== 1) continue; lin = [[a, -p]]; roots = [new Q(p, a)]; }
+      else { const r1 = rnz(-4, 4), r2 = rnz(-4, 4); if (r1 === r2) continue; if (R() < 0.5) { const a = 2, p = rnz(-3, 3); if (p % 2 === 0) continue; lin = [[a, -p], [1, -r2]]; roots = [new Q(p, a), new Q(r2, 1)]; } else { lin = [[1, -r1], [1, -r2]]; roots = [new Q(r1, 1), new Q(r2, 1)]; } }
+      const f = lin.reduce((acc, l) => pmul(acc, l), qd);
+      if (f.some(k => Math.abs(k) > (d === 3 ? 60 : 45)) || f[f.length - 1] === 0) continue;
+      roots.sort((u, v) => u.v - v.v);
+      const sq = solveQuad(1, b, c).list[0];
+      return { q: `Solve ${poly(f)} = 0.`, a: `${X} = ${[...roots.map(z => z.h()), sq].join(', ')}` };
+    }
+    return this.gen(d);
   } },
   { id: 'write', n: 'Write a polynomial from its zeros', dir: 'Write a polynomial function in standard form with the given zeros.', gen(d) {
     if (d === 1) { const rs = [rnz(-6, 6), rnz(-6, 6), rnz(-6, 6)]; return { q: `Zeros: ${rs.map(sn).join(', ')}`, a: `${V('f')}(${X}) = ${poly(pprod(rs.map(r => [1, -r])))}` }; }
@@ -2009,7 +2028,8 @@ const LV = {
   'poly.long': ['Divide by x + b', 'Divide by ax + b', 'Divide by a quadratic'],
   'poly.remainder': ['Find the remainder', 'Find k for a given remainder', 'Find k so it is a factor'],
   'poly.end': ['Standard form', 'Terms out of order', 'Factored form'],
-  'poly.rrt': ['List candidates (small)', 'List candidates (larger)', 'Find all zeros'],
+  'poly.rrt': ['Leading coefficient 1–3', 'Larger leading coefficient', 'Higher degree, missing terms'],
+  'poly.rrtsolve': ['Integer root, then a quadratic', 'Fraction root, then a quadratic', 'Two rational roots, then a quadratic'],
   'poly.write': ['Integer zeros', 'Irrational or complex zeros', 'Given a point (find a)'],
   'rad.eval': ['nth roots', 'Rational exponents', 'Fraction bases & non-real cases'],
   'rad.simp': ['Numbers only', 'Square roots with variables', 'Cube & fourth roots'],
@@ -2567,7 +2587,8 @@ const KEYIDEA = {
   'poly.long': ['divide polynomials with long division', 'Divide the leading terms, multiply, subtract, and bring down — just like numerical long division.'],
   'poly.remainder': ['use the Remainder and Factor Theorems', 'The remainder when f(x) is divided by (x − c) is f(c). If f(c) = 0, then (x − c) is a factor.'],
   'poly.end': ['describe the end behavior of polynomials', 'Look only at the leading term: even degree means both ends match, and the sign of the leading coefficient decides the right end.'],
-  'poly.rrt': ['list possible rational roots and find all zeros', 'Possible rational roots are ±(factors of the constant) ÷ (factors of the leading coefficient). Test them, then factor what remains.'],
+  'poly.rrt': ['list all possible rational roots of a polynomial', 'Possible rational roots are ±(factors of the constant term p) ÷ (factors of the leading coefficient q). List every p/q, reduce, and remove repeats.'],
+  'poly.rrtsolve': ['use the Rational Root Theorem to find all solutions of a polynomial equation', 'List the possible rational roots, test them with synthetic division until the remainder is 0, then solve the quadratic quotient with the quadratic formula. The last two solutions are irrational or imaginary pairs.'],
   'poly.write': ['write a polynomial from its zeros', 'Each zero r gives a factor (x − r). Complex and irrational zeros come in conjugate pairs. Multiply the factors.'],
   'rad.eval': ['evaluate nth roots and rational exponents', 'x^(m/n) = (ⁿ√x)^m. Take the root first, then the power. A negative exponent means take the reciprocal.'],
   'rad.simp': ['simplify radicals with numbers and variables', 'Pull out perfect nth powers: divide each exponent by the index. The quotient comes out and the remainder stays in.'],
@@ -4689,7 +4710,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
         g: () => { for (;;) { const h = rnz(-4, 4), m = rnz(-3, 3), n = rnz(-3, 3), c = rnz(-9, 9), k = rnz(-5, 5), co = m * h * h + n * h; if (!co) continue; const Rr = h ** 3 + k * co + c;
           return { q: `Find ${V('k')} so that when ${tsum([[1, xp('x', 3)], kTerm(m, 2), kTerm(n, 1), [c, '']])} is divided by (${shiftIn(h)}), the remainder is ${sn(Rr)}. (4 pts)`, a: `${V('k')} = ${sn(k)}` }; } } },
     ] },
-    { dir: '', tp: 'poly.rrt', items: [
+    { dir: '', tp: 'poly.rrtsolve', items: [
       { q: `Solve ${eq0([1, 0, -12, -8, 3])}. Solutions must be exact, no rounding. (4 pts)`, a: `(${X} + 1)(${X} + 3)(${x2} ${M} 4${X} + 1) = 0, so ${lst(['−3', '−1', `2 ± ${rad(3)}`])}`,
         g: () => { for (;;) { const r1 = rnz(-4, 4), r2 = rnz(-4, 4), m = rnz(-3, 3), s = pick([2, 3, 5, 6, 7]); if (r1 >= r2) continue;
           const Qd = [1, -2 * m, m * m - s], P = pmul(pmul([1, -r1], [1, -r2]), Qd); if (P[1] !== 0 && R() < 0.5) continue; if (P.slice(1).some(c => Math.abs(c) > 40) || P[4] === 0) continue;
@@ -5281,6 +5302,12 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ['What do you call a really cool square root?', 'RADICAL'], ['What does a mathematician use to keep a fire going?', 'LOGARITHMS'],
     ['Why do you stand in the corner when you are cold?', 'ITS NINETY DEGREES'],
   ];
+  // problems inside activities and lessons: each one remembers how to make a similar one (Space) and gets a ref for editing
+  const AREG = new WeakMap(), AIDS = new WeakMap(), AOBJ = new Map(); let aidN = 0;
+  const aReg = (it, fn) => { AREG.set(it, fn); return it; };
+  const aref = it => { let k = AIDS.get(it); if (k === undefined) { k = ++aidN; AIDS.set(it, k); AOBJ.set(k, it); } return 'a:' + k; };
+  const aAttr = it => ` data-ref="${aref(it)}"`;
+  const atH = it => `<span class="at">${safe(it.a)}</span>`;
   let pvSeed = 0;
   function actData(sec, v) {
     const key = ['act', seed, sec.id, v, sec.n, JSON.stringify(sec.o)].join('|');
@@ -5288,7 +5315,8 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const cat = catById(sec.cat), o = sec.o, from = o.from || '*', sub = from === '*' ? null : subOf(cat, from);
     const so = { ...(sub ? presetOpts(sub, o.lv - 1) : { lv: o.lv }), diff: o.diff ?? 1 }, used = new Set();
     const one = fmt => genItem(cat, from, so, fmt, used);
-    const distinct = (k, maxLen = 999) => { const out = [], seen = new Set(); for (let t = 0; out.length < k && t < k * 20; t++) { const it = one('fr'), p = plain(it.a); if (!seen.has(p) && p.length <= maxLen) { seen.add(p); out.push(it); } } return out; };
+    const short = maxLen => () => { let x; for (let t = 0; t < 30; t++) { x = one('fr'); if (plain(x.a).length <= maxLen) break; } return x; };
+    const distinct = (k, maxLen = 999) => { const out = [], seen = new Set(), fn = short(maxLen); for (let t = 0; out.length < k && t < k * 20; t++) { const it = one('fr'), p = plain(it.a); if (!seen.has(p) && p.length <= maxLen) { seen.add(p); out.push(aReg(it, fn)); } } return out; };
     let d;
     if (o.act === 'scav') { const items = distinct(sec.n); d = { items, letters: shuffle(LETTERS.slice(0, items.length)), order: shuffle(items.map((x, i) => i)) }; }
     else if (o.act === 'match') { const items = distinct(sec.n); d = { items, order: shuffle(items.map((x, i) => i)) }; }
@@ -5296,63 +5324,63 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       const cands = RIDDLES.map(r => ({ r, k: new Set(r[1].replace(/[^A-Z]/g, '')).size })), best = Math.min(...cands.map(c => Math.abs(c.k - sec.n)));
       const rd = pick(cands.filter(c => Math.abs(c.k - sec.n) === best)).r, letters = shuffle([...new Set(rd[1].replace(/[^A-Z]/g, ''))]);
       const all = distinct(letters.length + 4), items = all.slice(0, letters.length), decoys = all.slice(letters.length), spare = shuffle(LETTERS.filter(c => !letters.includes(c)));
-      d = { rd, items, letters, bank: shuffle([...items.map((it, i) => ({ a: it.a, l: letters[i] })), ...decoys.map((it, i) => ({ a: it.a, l: spare[i] }))]) };
+      d = { rd, items, letters, bank: shuffle([...items.map((it, i) => ({ it, l: letters[i] })), ...decoys.map((it, i) => ({ a: it.a, l: spare[i] }))]) };
     }
-    else if (o.act === 'mistake') { const items = []; for (let i = 0; i < sec.n; i++) { const it = one('mc'), wrong = it.choices.filter((c, j) => j !== it.correct && c !== 'None of these'), ok = !wrong.length || R() < 0.35; items.push({ ...it, mc: false, shown: ok ? it.a : pick(wrong), ok }); } d = { items }; }
+    else if (o.act === 'mistake') { const mk = () => { const it = one('mc'), wrong = it.choices.filter((c, j) => j !== it.correct && c !== 'None of these'), ok = !wrong.length || R() < 0.35; return { ...it, mc: false, shown: ok ? it.a : pick(wrong), ok }; }; const items = []; for (let i = 0; i < sec.n; i++) items.push(aReg(mk(), mk)); d = { items }; }
     else if (o.act === 'bingo') { const pool = distinct(30, 44); const cards = []; for (let c = 0; c < sec.n; c++) cards.push(shuffle(pool.map((x, i) => i)).slice(0, 24)); d = { pool, cards }; }
-    else { const rows = []; for (let i = 0; i < sec.n; i++) rows.push([one('fr'), one('fr')]); d = { rows }; }
+    else { const rows = [], f = () => one('fr'); for (let i = 0; i < sec.n; i++) rows.push([aReg(f(), f), aReg(f(), f)]); d = { rows }; }
     cache.set(key, d); return d;
   }
   function actBlocks(sec, v, key) {
     const cat = catById(sec.cat), o = sec.o, A = ACTS[o.act], d = actData(sec, v), out = [];
     const from = o.from && o.from !== '*' ? subOf(cat, o.from).n : 'Mixed review';
     const head = (extra = '') => ({ html: `<div class="acth"><div class="actt">${key ? A.name + ' — answer key' : 'In-class activity: ' + A.name}</div><div class="actm">${UNIT[cat.id]} — ${esc(from)}</div>${key ? '' : `<p>${A.how}</p>`}${extra}</div>`, keep: true, brk: !key });
-    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + safe(it.q || '') + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
+    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + `<span class="qt">${safe(it.q || '')}</span>` + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
     const rows = (arr, per, f, cls) => { for (let i = 0; i < arr.length; i += per) out.push({ html: `<div class="${cls}">${arr.slice(i, i + per).map((x, j) => f(x, i + j)).join('')}</div>` }); };
-    const keyList = (arr, f) => rows(arr, 2, (x, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${f(x, i)}</div></div></div>`, 'rw key');
+    const keyList = (arr, f) => rows(arr, 2, (x, i) => `<div class="it"${aAttr(x)}><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${f(x, i)}</div></div></div>`, 'rw key');
     if (o.act === 'scav') {
       const n = d.items.length;
-      if (key) { out.push(head(`<p>Loop order: ${d.letters.join(' → ')} → back to ${d.letters[0]}</p>`)); keyList(d.items, (it, i) => `Card ${d.letters[i]}: ${safe(it.a)}`); return out; }
+      if (key) { out.push(head(`<p>Loop order: ${d.letters.join(' → ')} → back to ${d.letters[0]}</p>`)); keyList(d.items, (it, i) => `Card ${d.letters[i]}: ${atH(it)}`); return out; }
       out.push(head(), { html: '<div class="subh">Recording sheet</div>', keep: true });
       rows([...Array(n).keys()], 2, i => `<div class="bx"><div class="bl"><span>Stop ${i + 1}</span><span>Card ______</span></div><small style="margin-top:72px">Answer</small></div>`, 'rec');
       const per = o.size === 'small' ? 4 : 2;
-      for (let p = 0; p < n; p += per) out.push({ brk: true, html: `<div class="cardpg c${per}">${d.order.slice(p, p + per).map(i => `<div class="scard"><div class="from"><small>Answer from the last card</small><span class="v">${safe(d.items[(i - 1 + n) % n].a)}</span></div><div class="cb"><div class="lt">${d.letters[i]}</div><div class="pq">${qh(d.items[i])}</div></div></div>`).join('')}</div>` });
+      for (let p = 0; p < n; p += per) out.push({ brk: true, html: `<div class="cardpg c${per}">${d.order.slice(p, p + per).map(i => `<div class="scard"><div class="from"><small>Answer from the last card</small><span class="v">${safe(d.items[(i - 1 + n) % n].a)}</span></div><div class="cb"><div class="lt">${d.letters[i]}</div><div class="pq"${aAttr(d.items[i])}>${qh(d.items[i])}</div></div></div>`).join('')}</div>` });
       return out;
     }
     if (o.act === 'match') {
-      if (key) { out.push(head()); keyList(d.items, (it, i) => `${i + 1} → ${LETTERS[d.order.indexOf(i)]}: ${safe(it.a)}`); return out; }
+      if (key) { out.push(head()); keyList(d.items, (it, i) => `${i + 1} → ${LETTERS[d.order.indexOf(i)]}: ${atH(it)}`); return out; }
       out.push(head(), { html: '<div class="subh">Problem cards</div>', keep: true });
-      rows(d.items, 2, (it, i) => `<div class="mcard"><span class="tagn">${i + 1}</span><div>${qh(it)}</div></div>`, 'mrow');
+      rows(d.items, 2, (it, i) => `<div class="mcard"${aAttr(it)}><span class="tagn">${i + 1}</span><div>${qh(it)}</div></div>`, 'mrow');
       out.push({ html: '<div class="subh">Answer cards</div>', keep: true });
-      rows(d.order, 3, (i, j) => `<div class="mcard"><span class="tagn">${LETTERS[j]}</span><div>${safe(d.items[i].a)}</div></div>`, 'mrow a3');
+      rows(d.order, 3, (i, j) => `<div class="mcard"${aAttr(d.items[i])}><span class="tagn">${LETTERS[j]}</span><div>${atH(d.items[i])}</div></div>`, 'mrow a3');
       out.push({ html: `<div class="lines">${d.items.map((x, i) => `<span>${i + 1}. ______</span>`).join('')}</div>` });
       return out;
     }
     if (o.act === 'riddle') {
       const num = c => d.letters.indexOf(c) + 1;
       const blanks = fill => `<div class="rid">${d.rd[1].split(' ').map(w => `<div class="w">${w.split('').map(c => `<div class="b"><i>${fill ? c : ''}</i><small>${num(c) || ''}</small></div>`).join('')}</div>`).join('')}</div>`;
-      if (key) { out.push(head(`<p class="rq">${esc(d.rd[0])}</p>${blanks(true)}`)); keyList(d.items, (it, i) => `${safe(it.a)} → ${d.letters[i]}`); return out; }
+      if (key) { out.push(head(`<p class="rq">${esc(d.rd[0])}</p>${blanks(true)}`)); keyList(d.items, (it, i) => `${atH(it)} → ${d.letters[i]}`); return out; }
       out.push(head(`<p class="rq">${esc(d.rd[0])}</p>${blanks(false)}`));
-      rows(d.items, 2, (it, i) => itemHtml({ ...it, grid: false }, i + 1, false), 'rw');
-      out.push({ html: `<div><div class="subh">Answer bank</div><div class="bank">${d.bank.map(b => `<div><span>${safe(b.a)}</span><b>${b.l}</b></div>`).join('')}</div></div>` });
+      rows(d.items, 2, (it, i) => itemHtml({ ...it, grid: false }, i + 1, false, aref(it)), 'rw');
+      out.push({ html: `<div><div class="subh">Answer bank</div><div class="bank">${d.bank.map(b => `<div><span>${safe(b.it ? b.it.a : b.a)}</span><b>${b.l}</b></div>`).join('')}</div></div>` });
       return out;
     }
     if (o.act === 'mistake') {
       out.push(head());
-      rows(d.items, 2, (it, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body">${qh(it)}<div class="said"><small>A student’s answer</small>${safe(it.shown)}</div>${key ? `<div class="ans">${it.ok ? 'Correct' : 'Incorrect. Correct answer: ' + safe(it.a)}</div>` : '<div class="chk">☐ Correct &nbsp;&nbsp; ☐ Incorrect — fix it:</div><div class="work"></div>'}</div></div>`, 'rw mk');
+      rows(d.items, 2, (it, i) => `<div class="it"${aAttr(it)}><span class="num">${i + 1}.</span><div class="body">${qh(it)}<div class="said"><small>A student’s answer</small><span class="st">${safe(it.shown)}</span></div>${key ? `<div class="ans">${it.ok ? 'Correct' : 'Incorrect. Correct answer: ' + atH(it)}</div>` : '<div class="chk">☐ Correct &nbsp;&nbsp; ☐ Incorrect — fix it:</div><div class="work"></div>'}</div></div>`, 'rw mk');
       return out;
     }
     if (o.act === 'bingo') {
-      if (key) { out.push(head()); keyList(d.pool, it => safe(it.a)); return out; }
+      if (key) { out.push(head()); keyList(d.pool, it => atH(it)); return out; }
       out.push(head(), { html: '<div class="subh">Problems to project (call them in any order)</div>', keep: true });
-      rows(d.pool, 2, (it, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body">${qh(it)}</div></div>`, 'rw key');
+      rows(d.pool, 2, (it, i) => `<div class="it"${aAttr(it)}><span class="num">${i + 1}.</span><div class="body">${qh(it)}</div></div>`, 'rw key');
       const card = c => { const cells = []; for (let k = 0, j = 0; k < 25; k++) cells.push(k === 12 ? '<td class="fs">FREE</td>' : (j < c.length ? `<td>${safe(d.pool[c[j++]].a)}</td>` : '<td class="fs">FREE</td>'));
         return `<div class="bcard"><div class="nm"><span>Name ____________________</span><span>${esc(S.title || '')}</span></div><table class="bt"><tr>${'BINGO'.split('').map(x => `<th>${x}</th>`).join('')}</tr>${[0, 1, 2, 3, 4].map(r => `<tr>${cells.slice(r * 5, r * 5 + 5).join('')}</tr>`).join('')}</table></div>`; };
       for (let c = 0; c < d.cards.length; c += 2) out.push({ brk: true, html: `<div class="cardpg c2">${d.cards.slice(c, c + 2).map(card).join('')}</div>` });
       return out;
     }
     out.push(head(), { html: '<div class="prow h"><div>Partner A</div><div>Partner B</div></div>', keep: true });
-    d.rows.forEach((r, i) => out.push({ html: `<div class="prow">${itemHtml({ ...r[0], grid: false }, (i + 1) + 'A', key)}${itemHtml({ ...r[1], grid: false }, (i + 1) + 'B', key)}</div>` }));
+    d.rows.forEach((r, i) => out.push({ html: `<div class="prow">${itemHtml({ ...r[0], grid: false }, (i + 1) + 'A', key, aref(r[0]))}${itemHtml({ ...r[1], grid: false }, (i + 1) + 'B', key, aref(r[1]))}</div>` }));
     return out;
   }
   const dirOf = (sub, o) => (typeof sub.dir === 'function' ? sub.dir(o) : sub.dir);
@@ -5565,7 +5593,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   function lesData(sec, v) {
     const key = ['les', seed, sec.id, v, sec.n, JSON.stringify(sec.o)].join('|'); if (cache.has(key)) return cache.get(key);
     const cat = catById(sec.cat), o = sec.o, tps = lesTopics(cat, o), used = new Set();
-    const g = sid => ({ ...genItem(cat, sid, { ...presetOpts(subOf(cat, sid), o.lv - 1), diff: o.diff ?? 1 }, 'fr', used), grid: false });
+    const g = sid => { const f = () => ({ ...genItem(cat, sid, { ...presetOpts(subOf(cat, sid), o.lv - 1), diff: o.diff ?? 1 }, 'fr', used), grid: false }); return aReg(f(), f); };
     const many = (sid, k) => Array.from({ length: k }, () => g(sid));
     const rot = k => Array.from({ length: k }, (_, i) => g(tps[i % tps.length]));
     const d = { tps, exit: rot(2) };
@@ -5589,12 +5617,12 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     if (sec.o.les === 'multi') return multiBlocks(sec, v, key);
     const cat = catById(sec.cat), o = sec.o, L = LESSONS[o.les], U = UNITLES[cat.id], M = LES_MORE[o.les], d = lesData(sec, v), out = [];
     const names = d.tps.map(t => subOf(cat, t).n), k = d.tps.length, ctx = { U, k, names }, PJT = o.les === 'pbl' ? projFor(cat, o) : null, pAttr = PJT ? ` data-proj="${String(sec.id).split('~')[0]}"` : '';
-    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + safe(it.q || '') + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
+    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + `<span class="qt">${safe(it.q || '')}</span>` + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
     const rows = (arr, per, f, cls) => { for (let i = 0; i < arr.length; i += per) out.push({ html: `<div class="${cls}">${arr.slice(i, i + per).map((x, j) => f(x, i + j)).join('')}</div>` }); };
-    const ans = (arr, label) => { out.push({ html: `<div class="subh">${label}</div>`, keep: true }); rows(arr, 2, (it, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${safe(it.a)}</div></div></div>`, 'rw key'); };
+    const ans = (arr, label) => { out.push({ html: `<div class="subh">${label}</div>`, keep: true }); rows(arr, 2, (it, i) => `<div class="it"${aAttr(it)}><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${atH(it)}</div></div></div>`, 'rw key'); };
     const topicLine = `${UNIT[cat.id]} — ${names.map(esc).join(', ')}`;
     const lhead = (title, extra = '') => ({ html: `<div class="acth"${pAttr}><div class="lsh"><div class="actt">${o.day ? `<span class="dayl">${o.day}:</span> ` : ''}${title}</div><span class="nmln">Name ______________________</span></div><div class="actm">${topicLine}</div>${extra}</div>`, keep: true, brk: true });
-    const exitBlock = () => out.push({ html: `<div class="exit"><div class="exh"><b>✂ Exit ticket</b><span>Name ______________________</span></div><div class="rw">${d.exit.map((it, i) => itemHtml(it, i + 1, false)).join('')}</div></div>` });
+    const exitBlock = () => out.push({ html: `<div class="exit"><div class="exh"><b>✂ Exit ticket</b><span>Name ______________________</span></div><div class="rw">${d.exit.map((it, i) => itemHtml(it, i + 1, false, aref(it))).join('')}</div></div>` });
     if (key) {
       // ---------- teacher lesson plan ----------
       const lenTxt = L.len === 'days' ? `${o.len} class period${o.len === 1 ? '' : 's'}` : `${o.len} minutes`;
@@ -5631,31 +5659,31 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
         out.push({ html: `<div class="istep"><span class="num">${i + 1}.</span><div class="body">${s[0]}${tb}<div class="work" style="height:${tb ? 46 : 86}px"></div></div></div>` }); });
       out.push({ html: `<div class="dbox"><b>Discuss with your group</b><ul>${I.disc.map(x => `<li>${x}</li>`).join('')}</ul></div>` });
       out.push({ html: '<div class="dbox"><b>Summarize</b><p>In my own words, the rule we discovered is:</p><div class="wl"></div><div class="wl"></div></div>' });
-      out.push({ html: '<div class="subh">Practice</div>', keep: true }); rows(d.practice, 2, (it, i) => itemHtml(it, i + 1, false), 'rw');
+      out.push({ html: '<div class="subh">Practice</div>', keep: true }); rows(d.practice, 2, (it, i) => itemHtml(it, i + 1, false, aref(it)), 'rw');
       exitBlock(); return out;
     }
     if (o.les === 'jigsaw') {
       d.experts.forEach((e, i) => { const nm = subOf(cat, e.t).n, kk = keyIdea(cat, e.t);
         out.push(lhead(`Expert group ${LETTERS[i]}: ${esc(nm)}`, '<p>Become the expert on this topic. You will teach it to your home group.</p>'));
         out.push({ html: `<div class="kbox"><b>Key idea</b> ${kk[1]}</div>` });
-        out.push({ html: `<div class="dbox"><b>Check the example</b><div class="exq">${qh(e.ex)}</div><div class="exa">Answer: ${safe(e.ex.a)}</div><p>How do you know this answer is right? Explain the steps.</p><div class="wl"></div><div class="wl"></div></div>` });
-        out.push({ html: '<div class="subh">Practice</div>', keep: true }); rows(e.pr, 2, (it, j) => itemHtml(it, j + 1, false), 'rw');
+        out.push({ html: `<div class="dbox"><b>Check the example</b><div${aAttr(e.ex)}><div class="exq">${qh(e.ex)}</div><div class="exa">Answer: ${atH(e.ex)}</div></div><p>How do you know this answer is right? Explain the steps.</p><div class="wl"></div><div class="wl"></div></div>` });
+        out.push({ html: '<div class="subh">Practice</div>', keep: true }); rows(e.pr, 2, (it, j) => itemHtml(it, j + 1, false, aref(it)), 'rw');
         out.push({ html: '<div class="dbox"><b>Plan to teach</b><p>The key idea is …</p><div class="wl"></div><p>Watch out for …</p><div class="wl"></div><p>The example I will walk through is …</p><div class="wl"></div></div>' }); });
       out.push(lhead('Home group sheet', '<p>Each expert teaches their topic, then coaches the group through that topic’s problem.</p>'));
-      d.experts.forEach((e, i) => out.push({ html: `<div class="hrow"><div class="hl">Expert ${LETTERS[i]}: ${esc(subOf(cat, e.t).n)}</div>${itemHtml(e.home, i + 1, false)}</div>` }));
-      out.push({ html: '<div class="subh">Group challenge</div>', keep: true }); out.push({ html: `<div class="rw c1">${itemHtml(d.chal, d.experts.length + 1, false)}</div>` });
+      d.experts.forEach((e, i) => out.push({ html: `<div class="hrow"><div class="hl">Expert ${LETTERS[i]}: ${esc(subOf(cat, e.t).n)}</div>${itemHtml(e.home, i + 1, false, aref(e.home))}</div>` }));
+      out.push({ html: '<div class="subh">Group challenge</div>', keep: true }); out.push({ html: `<div class="rw c1">${itemHtml(d.chal, d.experts.length + 1, false, aref(d.chal))}</div>` });
       exitBlock(); return out;
     }
     if (o.les === 'stations') {
       out.push(lhead('Station recording sheet', '<p>Show your work for every problem at each station.</p>'));
       d.st.forEach((s, i) => out.push({ html: `<div class="rbox"><b>Station ${i + 1}: ${esc(subOf(cat, s.t).n)}</b><div class="rgrid">${s.pr.map((x, j) => `<div><span>${j + 1}.</span></div>`).join('')}</div></div>` }));
       for (let p = 0; p < d.st.length; p += 2) out.push({ brk: true, html: `<div class="cardpg c2">${d.st.slice(p, p + 2).map((s, j) => { const i = p + j, nm = subOf(cat, s.t).n;
-        return `<div class="scard stc"><div class="cb"><div class="lt">${i + 1}</div><div><div class="actt">Station ${i + 1}: ${esc(nm)}</div><div class="kbox">${keyIdea(cat, s.t)[1]}</div></div></div><ol class="stp">${s.pr.map(it => `<li>${qh(it)}</li>`).join('')}</ol></div>`; }).join('')}</div>` });
+        return `<div class="scard stc"><div class="cb"><div class="lt">${i + 1}</div><div><div class="actt">Station ${i + 1}: ${esc(nm)}</div><div class="kbox">${keyIdea(cat, s.t)[1]}</div></div></div><ol class="stp">${s.pr.map(it => `<li${aAttr(it)}>${qh(it)}</li>`).join('')}</ol></div>`; }).join('')}</div>` });
       exitBlock(); return out;
     }
     if (o.les === 'choice') {
       out.push(lhead('Choice board', '<p>Complete three squares in a row — across, down, or diagonally. The center square is a must-do. Show your work on your own paper.</p>'));
-      out.push({ html: `<div class="cboard">${d.sq.map((s, i) => `<div class="csq ${s.kind}"><div class="ctag">${s.kind === 'c' ? 'Create' : s.kind === 'm' ? 'Must-do' : 'Practice: ' + esc(subOf(cat, s.t).n)}</div>${s.kind === 'c' ? `<p>${s.txt}</p>` : `<ol>${s.pr.map(it => `<li>${qh(it)}</li>`).join('')}</ol>`}<span class="cno">${i + 1}</span></div>`).join('')}</div>` });
+      out.push({ html: `<div class="cboard">${d.sq.map((s, i) => `<div class="csq ${s.kind}"><div class="ctag">${s.kind === 'c' ? 'Create' : s.kind === 'm' ? 'Must-do' : 'Practice: ' + esc(subOf(cat, s.t).n)}</div>${s.kind === 'c' ? `<p>${s.txt}</p>` : `<ol>${s.pr.map(it => `<li${aAttr(it)}>${qh(it)}</li>`).join('')}</ol>`}<span class="cno">${i + 1}</span></div>`).join('')}</div>` });
       out.push({ html: '<div class="dbox"><b>Creative tasks are scored on</b> correct math, a clear explanation, and neat, labeled work.</div>' });
       exitBlock(); return out;
     }
@@ -5666,7 +5694,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     out.push({ html: `<div class="tsec"><h4>Team roles</h4><table class="tt">${PBL_ROLES.map(r => `<tr><td class="ph"><b>${r[0]}</b></td><td>${r[1]}</td><td style="width:34%">Name:</td></tr>`).join('')}</table></div>` });
     out.push({ html: `<div class="tsec"><h4>Timeline</h4><table class="tt">${groups.map((g2, i) => `<tr><td class="ph"><b>${groups.length === 1 ? 'Today' : `Day ${i + 1}`}</b></td><td>${g2.map(j => esc(P.tasks[j])).join(' ')}</td><td style="width:16%">☐ Done</td></tr>`).join('')}<tr><td class="ph"><b>Final</b></td><td>Present your work and answer the driving question.</td><td>☐ Done</td></tr></table></div>` });
     out.push({ html: `<div class="tsec"><h4>Rubric</h4><table class="tt rub"><tr><th>Criteria</th><th>4 Exceeds</th><th>3 Meets</th><th>2 Approaching</th><th>1 Beginning</th></tr>${PBL_RUBRIC.map(r => `<tr><td><b>${r[0]}</b></td>${r.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>` });
-    out.push({ html: '<div class="subh">Skill builders</div>', keep: true }); rows(d.practice, 2, (it, i) => itemHtml(it, i + 1, false), 'rw');
+    out.push({ html: '<div class="subh">Skill builders</div>', keep: true }); rows(d.practice, 2, (it, i) => itemHtml(it, i + 1, false, aref(it)), 'rw');
     out.push({ html: '<div class="dbox"><b>Reflection</b><p>1. How did your model or plan change during the project?</p><div class="wl"></div><p>2. What math helped you most, and why?</p><div class="wl"></div><p>3. What would you improve with one more day?</p><div class="wl"></div></div>' });
     return out;
   }
@@ -5690,13 +5718,15 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return `<header class="wh"><div>${S.course ? `<div class="wcourse">${esc(S.course)}</div>` : ''}<div class="wt ${key ? 'kh' : ''}">${esc(S.title || 'Worksheet')}${key ? (lesOnly ? ' — Lesson plans' : hasLes() ? ' — Answer key & lesson plans' : ' — Answer key') : ''}</div>${S.subtitle ? `<div class="wsub">${esc(S.subtitle)}</div>` : ''}</div><div class="wm">${ver}${meta}</div></header>`;
   }
   const hasLes = () => S.sections.some(s => s.kind === 'les');
+  function udlKind(sec) { const k = sec.kind === 'act' ? sec.o.act : sec.o.les, built = UDL_ACT[k] || UDL_ACT.ws;
+    const tops = sec.kind === 'act' ? (sec.o.from && sec.o.from !== '*' ? [sec.cat + '.' + sec.o.from] : catById(sec.cat).subs.filter(x => !x.word && !x.calc).slice(0, 2).map(x => sec.cat + '.' + x.id)) : lesTopics(catById(sec.cat), sec.o).map(t => sec.cat + '.' + t);
+    return { tops, built }; }
   function blocksFor(v, key, lesOnly) {
     const out = [{ html: header(v, key, lesOnly) }];
     if (S.box && !key) out.push({ html: '<div class="wbox">Show all work. Demonstrate your understanding of the material taught in class. Round and use units appropriately.</div>' });
     const regTops = S.sections.filter(s => !s.kind).map(secTop).filter(Boolean);
     if (UDL && regTops.length && !lesOnly) out.push({ html: key ? udlTeachHtml(UDL_ACT.ws) : udlHtml(udlFrame(regTops)) });
-    const udlIn = (bl, sec) => { if (!UDL || !bl.length) return bl; const k = sec.kind === 'act' ? sec.o.act : sec.o.les, built = UDL_ACT[k] || UDL_ACT.ws;
-      const tops = sec.kind === 'act' ? (sec.o.from && sec.o.from !== '*' ? [sec.cat + '.' + sec.o.from] : catById(sec.cat).subs.filter(x => !x.word && !x.calc).slice(0, 2).map(x => sec.cat + '.' + x.id)) : lesTopics(catById(sec.cat), sec.o).map(t => sec.cat + '.' + t);
+    const udlIn = (bl, sec) => { if (!UDL || !bl.length) return bl; const { tops, built } = udlKind(sec);
       bl.splice(1, 0, { html: key ? udlTeachHtml(built) : udlHtml(udlFrame(tops, built)) }); return bl; };
     let n = 1; const eds = effDirs();
     S.sections.forEach((sec, si) => {
@@ -6058,18 +6088,106 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     for (const c of pref) if (fits(c)) return c;
     return 1;
   }
+  // ---------- activities & lessons → Word: convert the page blocks (cards, tables, boxes) into editable Word content ----------
+  async function blocksDocx(blocks, pic, st) {
+    const BLK_TAGS = new Set(['DIV', 'P', 'TABLE', 'UL', 'OL', 'LI', 'H4', 'SMALL']), BLK_CLS = ['who', 'tagn', 'actt', 'actm', 'tpt', 'ctag', 'cno', 'hl', 'lt', 'fig'];
+    const isBlk = n => n.nodeType === 1 && (BLK_TAGS.has(n.tagName) || n.tagName.toLowerCase() === 'svg' || BLK_CLS.some(c => n.classList.contains(c)) || (n.tagName === 'B' && n.parentElement && n.parentElement.parentElement && n.parentElement.parentElement.classList.contains('tgl')) || (n.tagName === 'B' && n.parentElement && n.parentElement.matches('.dbox, .rbox, .kbox')));
+    const hasBlk = n => n.nodeType === 1 && !!n.querySelector('div, p, table, ul, ol, li, h4, svg');
+    const sp = n => n.nodeType === 1 && n.tagName === 'SPAN' && !n.textContent.trim() && !n.querySelector('svg');
+    const BORD = (v, c = '000000', sz = 6) => `<w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="${v}" w:sz="${sz}" w:space="0" w:color="${c}"/>`).join('')}</w:tblBorders>`;
+    const NOB = '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
+    // rows: [[cellXml, ...], ...]; o: { b: 'single'|'dashed'|'none', h: min row height, hdr: first row is a header, shd: fill, fills: per-row fill }
+    const tbl = (W, cols, rows, o = {}) => {
+      const cw = cols.map(c => Math.round(c * W)), bd = o.b === 'none' ? NOB : BORD(o.b || 'single', o.bc, o.sz);
+      return `<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/>${bd}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cw.map(c => `<w:gridCol w:w="${c}"/>`).join('')}</w:tblGrid>`
+        + rows.map((r, ri) => `<w:tr><w:trPr>${ri === 0 && o.hdr ? '<w:tblHeader/>' : ''}<w:cantSplit/>${o.h ? `<w:trHeight w:val="${o.h}" w:hRule="atLeast"/>` : ''}</w:trPr>${r.map((c, ci) => { const fill = ri === 0 && o.hdr ? 'EEF1F4' : o.shd; let x = c || wP(''); if (!/<\/w:p>$/.test(x)) x += wP('');
+          return `<w:tc><w:tcPr><w:tcW w:w="${cw[ci] || cw[cw.length - 1]}" w:type="dxa"/>${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}${o.vc ? '<w:vAlign w:val="center"/>' : ''}</w:tcPr>${x}</w:tc>`; }).join('')}</w:tr>`).join('') + '</w:tbl>' + wP('', '<w:spacing w:before="0" w:after="60"/>');
+    };
+    const para = (h, o, fmt = '') => { const pre = o.pre ? wRun(o.pre, '<w:b/>') : ''; o.pre = ''; return wP(pre + wContent(h, (o.fmt || '') + fmt), `${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}<w:spacing w:before="40" w:after="40"/>`); };
+    const inlineOf = nodes => { const s = document.createElement('span'); nodes.forEach(n => s.appendChild(n.cloneNode(true))); return s.innerHTML; };
+    const flexRow = (el, o) => para([...el.children].map(c => c.innerHTML).join(' &nbsp;&nbsp;&nbsp; '), o);
+    async function kids(el, o) {
+      let x = '', inl = [];
+      const flush = () => { const h = inlineOf(inl); inl = []; if (plain(h) || /<svg/.test(h)) x += para(h, o); };
+      for (const n of [...el.childNodes]) {
+        if (n.nodeType === 3) { if (n.nodeValue.trim() || inl.length) inl.push(n); continue; }
+        if (n.nodeType !== 1 || sp(n)) continue;
+        if (!isBlk(n) && !hasBlk(n)) { inl.push(n); continue; }
+        flush(); x += await one(n, o);
+      }
+      flush(); return x;
+    }
+    const cells = async (els, o, W) => Promise.all(els.map(c => kids(c, { ...o, W })));
+    async function grid(el, o, ncol, tb) { const ch = [...el.children], W = o.W, rows = [];
+      for (let i = 0; i < ch.length; i += ncol) { const r = await cells(ch.slice(i, i + ncol), o, Math.round(W / ncol) - 200); while (r.length < ncol) r.push(''); rows.push(r); }
+      return tbl(W, Array(ncol).fill(1 / ncol), rows, tb); }
+    const box = async (el, o, tb) => tbl(o.W, [1], [[await kids(el, { ...o, W: o.W - 200 })]], tb);
+    async function one(n, o) {
+      const tag = n.tagName, cl = n.classList, W = o.W;
+      if (tag.toLowerCase() === 'svg') return wP(await pic(n.outerHTML), '<w:spacing w:before="40" w:after="40"/>');
+      if (cl.contains('fig')) { const s = n.querySelector('svg'); return s ? wP(await pic(s.outerHTML), '<w:spacing w:before="40" w:after="40"/>') : ''; }
+      if (cl.contains('xsp') || cl.contains('udlg')) return '';
+      if (cl.contains('work')) return st.key ? '' : wBlank(o.small ? 3 : 4);
+      if (cl.contains('wl')) return wP(wRun('_'.repeat(Math.max(20, Math.round(W / 125)))), '<w:spacing w:before="120" w:after="0"/>');
+      if (tag === 'H4') return wP(wContent(n.innerHTML, '<w:b/>'), '<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="160" w:after="60"/>');
+      if (cl.contains('subh') || cl.contains('actt') || cl.contains('tpt') || cl.contains('ctag') || cl.contains('hl') || tag === 'B') return wP(wContent(n.innerHTML, '<w:b/>'), `<w:keepNext/><w:spacing w:before="${cl.contains('subh') ? 160 : 40}" w:after="40"/>`);
+      if (cl.contains('actm') || cl.contains('who') || tag === 'SMALL' || cl.contains('cno')) return wP(wContent(n.innerHTML, '<w:i/>'), '<w:spacing w:before="20" w:after="20"/>');
+      if (cl.contains('lt') || cl.contains('tagn')) return wP(wContent(n.innerHTML, '<w:b/>'), '<w:spacing w:before="20" w:after="20"/>');
+      if (cl.contains('it') || cl.contains('istep')) { const num = n.querySelector(':scope > .num'), body = n.querySelector(':scope > .body'); return kids(body || n, { ...o, pre: num ? num.textContent.trim() + '  ' : '' }); }
+      if (cl.contains('ans')) { const c0 = wColor; wColor = 'B8332A'; const x = await kids(n, o); wColor = c0; return x; }
+      if (cl.contains('exa')) { const c0 = wColor; wColor = '2453B8'; const x = await kids(n, o); wColor = c0; return x; }
+      if (tag === 'TABLE') {
+        const trs = [...n.rows], nc = Math.max(...trs.map(r => r.cells.length)), hdr = trs[0] && [...trs[0].cells].every(c => c.tagName === 'TH');
+        const fr = n.classList.contains('bt') ? Array(nc).fill(1 / nc) : trs.some(r => r.cells[0] && r.cells[0].classList.contains('ph')) ? [0.16, ...Array(nc - 1).fill(0.84 / (nc - 1))] : Array(nc).fill(1 / nc);
+        const rows = []; for (const r of trs) rows.push(await Promise.all([...r.cells].map((c, i) => kids(c, { ...o, W: Math.round(W * fr[i]) - 200, fmt: c.tagName === 'TH' ? '<w:b/>' : '', jc: n.classList.contains('bt') ? 'center' : '' }))));
+        return tbl(W, fr, rows, { hdr, h: n.classList.contains('bt') ? 1000 : 0, vc: n.classList.contains('bt') });
+      }
+      if (tag === 'UL' || tag === 'OL') { let x = '', k = 0; for (const li of [...n.children]) { k++; x += await kids(li, { ...o, pre: tag === 'OL' ? `${k}.  ` : '•  ' }); } return x; }
+      if (cl.contains('rid')) { // riddle answer blanks: one small table per line of words
+        const words = [...n.querySelectorAll('.w')].map(w => [...w.querySelectorAll('.b')].map(b => [b.querySelector('i').textContent, b.querySelector('small').textContent]));
+        let x = '', line = [];
+        const out = ln => { if (!ln.length) return; const cw = Math.min(560, Math.floor(W / ln.length)), wd = cw * ln.length;
+          const cell = (t, top) => `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/><w:tcBorders>${top && t !== null ? '<w:bottom w:val="single" w:sz="10" w:space="0" w:color="000000"/>' : ''}</w:tcBorders></w:tcPr>${wP(t ? (top ? wRun(t, '<w:b/>') : wRun(t, '<w:i/>')) : '', '<w:jc w:val="center"/>')}</w:tc>`;
+          x += `<w:tbl><w:tblPr><w:tblW w:w="${wd}" w:type="dxa"/>${NOB}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${cw}"/>`.repeat(ln.length)}</w:tblGrid><w:tr><w:trPr><w:trHeight w:val="420" w:hRule="atLeast"/></w:trPr>${ln.map(c => cell(c ? c[0] : null, true)).join('')}</w:tr><w:tr>${ln.map(c => cell(c ? c[1] : '', false)).join('')}</w:tr></w:tbl>` + wP('', '<w:spacing w:before="0" w:after="80"/>'); };
+        words.forEach(w => { if (line.length + w.length > 17) { out(line); line = []; } if (line.length) line.push(null); line.push(...w); }); out(line); return x;
+      }
+      if (cl.contains('lines') || cl.contains('exh') || cl.contains('lsh') || cl.contains('bl') || cl.contains('nm')) return flexRow(n, o);
+      if (cl.contains('rw') || cl.contains('prow')) { const nc = cl.contains('c1') ? 1 : 2; if (cl.contains('h')) return tbl(W, [0.5, 0.5], [[...n.children].map(c => wP(wRun(c.textContent, '<w:b/>'), '<w:jc w:val="center"/>'))], { b: 'none' }); return grid(n, { ...o, small: true }, nc, { b: 'none', h: st.key ? 0 : cl.contains('prow') ? 1500 : 0 }); }
+      if (cl.contains('mrow')) return grid(n, o, cl.contains('a3') ? 3 : 2, { b: 'dashed', bc: '8A93A0', h: cl.contains('a3') ? 900 : 1700 });
+      if (cl.contains('rec')) return grid(n, o, 2, { h: 1500 });
+      if (cl.contains('bank')) { const ch = [...n.children], rows = []; for (let i = 0; i < ch.length; i += 4) { const r = ch.slice(i, i + 4).map(c => flexRow(c, {})); while (r.length < 4) r.push(''); rows.push(r); } return tbl(W, [0.25, 0.25, 0.25, 0.25], rows); }
+      if (cl.contains('cardpg')) return grid(n, o, cl.contains('c4') ? 2 : 1, { b: 'dashed', bc: '8A93A0', h: cl.contains('c4') ? 6600 : 6400 });
+      if (cl.contains('cboard')) return grid(n, o, 3, { h: 3300 });
+      if (cl.contains('rgrid')) return grid(n, o, 3, { b: 'single', bc: 'C3CAD3', h: 1700 });
+      if (cl.contains('tgl')) return grid(n, o, 2, { b: 'none' });
+      if (cl.contains('acth') || cl.contains('tp') || cl.contains('dbox') || cl.contains('rbox')) return box(n, o, { sz: 10 });
+      if (cl.contains('kbox')) return box(n, o, { b: 'none', shd: 'EEF1F4' });
+      if (cl.contains('exit')) return box(n, o, { b: 'dashed', sz: 10 });
+      if (cl.contains('said')) return box(n, o, {});
+      if (cl.contains('udl') || cl.contains('udlb')) return '';
+      return kids(n, o);
+    }
+    let x = '';
+    for (const b of blocks) {
+      const t = document.createElement('template'); t.innerHTML = b.html; const el = t.content.firstElementChild; if (!el) continue;
+      if (b.brk && st.used) x += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+      const y = await one(el, { W: TBL_W }); if (y) { x += y; st.used = true; }
+      if (b.udl) x += b.udl;
+    }
+    return x;
+  }
   async function makeDocx() {
     const media = [], rels = [];
     let picId = 1;
     const pic = async svg => { const p = await svgPng(svg); if (!p) return ''; const id = picId++, rid = 'rIdImg' + id; media.push([`media/image${id}.png`, p.data]); rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${id}.png"/>`);
       const cx = Math.round(p.w * 9525 * 0.9), cy = Math.round(p.h * 9525 * 0.9);
       return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
-    const regular = S.sections.filter(s => !s.kind), skipped = S.sections.length - regular.length;
+    const regular = S.sections.filter(s => !s.kind), skipped = 0;
     const NOB = '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
     let body = '', first = true;
-    const doPart = async (v, key) => {
+    const doPart = async (v, key, lesOnly) => {
       const ver = S.versions > 1 ? ` (Version ${L[v]})` : '';
-      body += wP(`${wRun(S.course || '')}${TAB}${wRun((S.title || 'Worksheet') + ver + (key ? ' — Answer Key' : ''))}${TAB}${wRun(key ? '' : 'Name:____________________')}`, `${first ? '' : '<w:pageBreakBefore/>'}<w:tabs><w:tab w:val="center" w:pos="${TBL_W / 2}"/><w:tab w:val="right" w:pos="${TBL_W}"/></w:tabs>`);
+      body += wP(`${wRun(S.course || '')}${TAB}${wRun((S.title || 'Worksheet') + ver + (key ? (lesOnly ? ' — Lesson Plans' : ' — Answer Key') : ''))}${TAB}${wRun(key ? '' : 'Name:____________________')}`, `${first ? '' : '<w:pageBreakBefore/>'}<w:tabs><w:tab w:val="center" w:pos="${TBL_W / 2}"/><w:tab w:val="right" w:pos="${TBL_W}"/></w:tabs>`);
       first = false;
       if (!key) body += wP(wRun(S.meta ? 'Date: ____________    Period: __________' : 'Period: __________'), '<w:jc w:val="right"/>');
       if (S.subtitle) body += wP(wRun(S.subtitle, '<w:i/>'));
@@ -6079,10 +6197,17 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       }
       let num = 1;
       const eds = effDirs();
-      if (UDL) body += key ? udlDocx(null, UDL_ACT.ws, true, TBL_W) : udlDocx(udlFrame(regular.map(secTop).filter(Boolean)), null, false, TBL_W);
-      for (const sec of regular) {
+      if (UDL && regular.length && !lesOnly) body += key ? udlDocx(null, UDL_ACT.ws, true, TBL_W) : udlDocx(udlFrame(regular.map(secTop).filter(Boolean)), null, false, TBL_W);
+      const st = { key, used: false };
+      for (const sec of S.sections) {
+        if (lesOnly && sec.kind !== 'les') continue;
+        if (sec.kind) {
+          const bl = sec.kind === 'act' ? actBlocks(sec, v, key) : lesBlocks(sec, v, key);
+          if (UDL && bl.length) { const { tops, built } = udlKind(sec); bl[0] = { ...bl[0], udl: key ? udlDocx(null, built, true, TBL_W) : udlDocx(udlFrame(tops, built), null, false, TBL_W) }; }
+          body += await blocksDocx(bl, pic, st); continue;
+        }
         const cat = catById(sec.cat), sub = subFor(cat, sec.sub), items = itemsFor(sec, v), ed = eds[S.sections.indexOf(sec)];
-        const X = exOf(sec), ut = UDL && udlTopic(secTop(sec));
+        const X = exOf(sec), ut = UDL && udlTopic(secTop(sec)); st.used = true;
         if (X && X.s.restart) num = 1;
         if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${X && X.s.brk ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
         else body += wP('', '<w:spacing w:before="0" w:after="60"/>');
@@ -6115,7 +6240,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       body += wP('');
     };
     for (let v = 0; v < S.versions; v++) await doPart(v, false);
-    if (S.key) for (let v = 0; v < S.versions; v++) await doPart(v, true);
+    if (S.key || hasLes()) for (let v = 0; v < S.versions; v++) await doPart(v, true, !S.key);
     body += `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="${MRG}" w:bottom="720" w:left="${MRG}" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>`;
     const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${DOC_NS}><w:body>${body}</w:body></w:document>`;
     const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${DOC_NS}><w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:hint="default"/><w:sz w:val="22"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="50"><w:abstractNumId w:val="1"/></w:num></w:numbering>`;
@@ -6134,13 +6259,13 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   }
   async function exportWord() {
     if (busy) return; const note = $('pnote');
-    if (!S.sections.some(s => !s.kind)) { note.className = 'note err'; note.textContent = 'Add at least one question topic first. Activities and lessons print to PDF only.'; return; }
+    if (!S.sections.length) { note.className = 'note err'; note.textContent = 'Add a topic, activity, or lesson first.'; return; }
     if (!window.JSZip) { note.className = 'note err'; note.textContent = 'The Word tools are still loading. Try again in a moment.'; return; }
     busy = true; const btn = $('docx'); btn.disabled = true; btn.textContent = 'Building Word file…';
     try {
       const { blob, skipped } = await makeDocx();
       const name = (S.title || 'worksheet').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 80) + '.docx';
-      const extra = skipped ? ` Activities and lessons aren’t included — use Print to PDF for those.` : '';
+      const extra = '';
       const dl = await dlP;
       if (dl && typeof dl.save === 'function') {
         try { await dl.save({ filename: name, data: blob }); note.className = 'note'; note.textContent = `Saved ${name}.${extra}`; }
@@ -6183,8 +6308,15 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
 
   // ---------- select, swap, delete & edit problems on the worksheet ----------
   const refParts = r => r.split(':').map(Number);
-  const isDir = r => r.startsWith('d:'), isProj = r => r.startsWith('p:'), isItem = r => !isDir(r) && !isProj(r);
-  const selQ = r => (isDir(r) ? `.dir[data-dir="${r.slice(2)}"]` : isProj(r) ? `[data-proj="${r.slice(2)}"]` : `.it[data-ref="${r}"]`);
+  const isDir = r => r.startsWith('d:'), isProj = r => r.startsWith('p:'), isAct = r => r.startsWith('a:'), isItem = r => !isDir(r) && !isProj(r);
+  const selQ = r => (isDir(r) ? `.dir[data-dir="${r.slice(2)}"]` : isProj(r) ? `[data-proj="${r.slice(2)}"]` : `[data-ref="${r}"]`);
+  const actIt = r => AOBJ.get(+r.slice(2));
+  function actSwap(r) {
+    const it = actIt(r), fn = it && AREG.get(it); if (!fn) return;
+    let nu; for (let t = 0; t < 25; t++) { nu = fn(); if (plain(nu.q) !== plain(it.q) && plain(nu.a) !== plain(it.a)) break; }
+    const sp = it.sp; Object.keys(it).forEach(k => delete it[k]); Object.assign(it, nu); if (sp) it.sp = sp;
+    renderSheets(); $('pnote').className = 'note'; $('pnote').textContent = 'Swapped in a similar problem. Its answer changes everywhere it appears (cards, answer bank, answer key). Press Space again for another.';
+  }
   function swapProject(r) {
     const sec = S.sections.find(x => String(x.id) === r.slice(2)); if (!sec) return;
     const cat = catById(sec.cat), L = projList(cat, sec.o); sec.o.proj = ((+(sec.o.proj || 0)) + 1) % L.length; save(); renderPlan(); renderSheets();
@@ -6199,12 +6331,13 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   }
   const refItems = r => { const [si, v] = refParts(r), sec = S.sections[si]; return sec && !sec.kind ? itemsFor(sec, v) : null; };
   function markSel() {
-    const host = $('sheets'); host.querySelectorAll('.it.sel').forEach(e => e.classList.remove('sel'));
+    const host = $('sheets'); host.querySelectorAll('.it.sel, .dir.sel, [data-proj].sel').forEach(e => e.classList.remove('sel')); host.querySelectorAll('.asel').forEach(e => e.classList.remove('asel'));
     if (!sel) return; const els = host.querySelectorAll(selQ(sel));
-    if (els.length) els.forEach(el => el.classList.add('sel')); else sel = null;
+    if (els.length) els.forEach(el => el.classList.add(el.matches('.it, .dir, [data-proj]') ? 'sel' : 'asel')); else sel = null;
   }
   function selectRef(r) { sel = r; markSel(); }
   function swapItem(r) {
+    if (isAct(r)) return actSwap(r);
     const [si, v, i] = refParts(r), sec = S.sections[si], items = refItems(r); if (!items || !items[i]) return;
     const X = exOf(sec);
     if (X) {
@@ -6222,12 +6355,14 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     $('pnote').className = 'note'; $('pnote').textContent = 'Swapped in a new problem. Press Space again for another.';
   }
   function spaceItem(r, dlt) {
+    if (isAct(r)) { $('pnote').className = 'note'; $('pnote').textContent = 'Activity and lesson pages keep their own layout, so space can’t be added to one problem here.'; return; }
     const [, , i] = refParts(r), items = refItems(r), it = items && items[i]; if (!it) return;
     it.sp = Math.max(-5, Math.min(16, (it.sp || 0) + dlt)); if (!it.sp) delete it.sp;
     renderSheets();
     $('pnote').className = 'note'; $('pnote').textContent = it.sp ? `Space for this problem: ${it.sp > 0 ? 'added' : 'removed'} ${Math.abs(it.sp) * SP_STEP} px (${it.sp > 0 ? '+' : '−'}${Math.abs(it.sp)}). Press + or − to keep adjusting.` : 'Space for this problem is back to normal.';
   }
   function deleteItem(r) {
+    if (isAct(r)) { $('pnote').className = 'note'; $('pnote').textContent = 'To use fewer problems in an activity or lesson, click it in the list on the left and change how many. You can press Space to swap this one or double-click to edit it.'; return; }
     const [si, v, i] = refParts(r), items = refItems(r); if (!items || !items[i]) return;
     items.splice(i, 1);
     if (!items.length && S.versions === 1) { S.sections.splice(si, 1); sel = null; save(); renderPlan(); }
@@ -6240,9 +6375,9 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     if (editing) finishEdit(true);
     const r = el.dataset.dir ? 'd:' + el.dataset.dir : el.dataset.ref; selectRef(r); editing = { el, r };
     el.classList.add('editing');
-    const parts = el.querySelectorAll('.qt, .ct, .at, .dt');
+    const parts = el.querySelectorAll('.qt, .ct, .at, .dt, .st');
     parts.forEach(p => { p.contentEditable = 'true'; p.spellcheck = false; });
-    const first = (target && target.closest('.qt, .ct, .at, .dt')) || parts[0];
+    const first = (target && target.closest('.qt, .ct, .at, .dt, .st')) || parts[0];
     if (first) { first.focus(); const rg = document.createRange(); rg.selectNodeContents(first); rg.collapse(false); const s0 = getSelection(); s0.removeAllRanges(); s0.addRange(rg); }
     $('pnote').className = 'note'; $('pnote').textContent = 'Editing. Press Enter or click away to save, or Esc to cancel. Edits show on the answer key too.';
   }
@@ -6254,12 +6389,14 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       dirRun(r).forEach(i => { const sec = S.sections[i]; if (sec) { sec.dirTxt = t; delete sec.dirDel; } });
       save(); $('pnote').className = 'note'; $('pnote').textContent = 'Saved the new directions.';
     } else if (keep) {
-      const [, , i] = refParts(r), items = refItems(r), it = items && items[i];
+      const [, , i] = isAct(r) ? [] : refParts(r), items = isAct(r) ? null : refItems(r), it = isAct(r) ? actIt(r) : items && items[i];
       if (it) {
         const qt = el.querySelector('.qt'); if (qt) it.q = cleanEdit(qt.innerHTML);
+        const st = el.querySelector('.st'); if (st) { it.shown = cleanEdit(st.innerHTML); it.ok = plain(it.shown) === plain(it.a); }
         const oldA = it.a;
         el.querySelectorAll('.ct').forEach(c => { const k = +c.dataset.k, v2 = cleanEdit(c.innerHTML); if (it.choices) { if (k === it.correct && it.choices[k] === oldA) it.a = v2; it.choices[k] = v2; } });
         const at = el.querySelector('.at'); if (at) { const v2 = cleanEdit(at.innerHTML); it.a = v2; if (it.mc && it.choices) it.choices[it.correct] = v2; }
+        if (isAct(r) && it.shown !== undefined) it.ok = plain(it.shown) === plain(it.a);
       }
       $('pnote').className = 'note'; $('pnote').textContent = 'Saved your edit.';
     } else { $('pnote').className = 'note'; $('pnote').textContent = 'Edit canceled.'; }
@@ -6268,10 +6405,10 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   $('sheets').addEventListener('click', e => {
     if (editing && editing.el.contains(e.target)) return;
     if (editing) finishEdit(true);
-    const el = e.target.closest('.it[data-ref], .dir[data-dir], [data-proj]');
+    const el = e.target.closest('[data-ref], .dir[data-dir], [data-proj]');
     if (el) selectRef(el.dataset.dir ? 'd:' + el.dataset.dir : el.dataset.proj ? 'p:' + el.dataset.proj : el.dataset.ref); else { sel = null; markSel(); }
   });
-  $('sheets').addEventListener('dblclick', e => { const el = e.target.closest('.it[data-ref], .dir[data-dir]'); if (!el) return; e.preventDefault(); startEdit(el, e.target); });
+  $('sheets').addEventListener('dblclick', e => { const el = e.target.closest('[data-ref], .dir[data-dir]'); if (!el) return; e.preventDefault(); startEdit(el, e.target); });
   document.addEventListener('mousedown', e => { if (editing && !editing.el.contains(e.target)) finishEdit(true); else if (sel && !e.target.closest('#sheets, button, input, select, textarea, label, dialog')) { sel = null; markSel(); } });
   document.addEventListener('keydown', e => {
     if (editing) {
@@ -6304,7 +6441,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   // CAL_LES:  [semester 0/1, class-day number in that semester, lesson text, unit id, ['unit.topic', ...], kind, note]
   // Days are the 2026–27 red/white calendar; lessons keep the order from the 2022–23 Word calendar.
   const CAL_DAYS = [["2026-08-24","X","All Teachers PL Day"],["2026-08-25","X","All Teachers PL Day"],["2026-08-26","E","JR/SR Opening Day"],["2026-08-27","E","FR/SO Opening Day"],["2026-08-28","X","No School"],["2026-08-31","R",""],["2026-09-01","W",""],["2026-09-02","R",""],["2026-09-03","W",""],["2026-09-04","R",""],["2026-09-07","X","Labor Day No School"],["2026-09-08","X","NH Primary No School"],["2026-09-09","W",""],["2026-09-10","R",""],["2026-09-11","W",""],["2026-09-14","R",""],["2026-09-15","W",""],["2026-09-16","R",""],["2026-09-17","W",""],["2026-09-18","R",""],["2026-09-21","W",""],["2026-09-22","R",""],["2026-09-23","W","Early Release Meet the Teachers"],["2026-09-24","R",""],["2026-09-25","W",""],["2026-09-28","R",""],["2026-09-29","W",""],["2026-09-30","R",""],["2026-10-01","W",""],["2026-10-02","R",""],["2026-10-05","W",""],["2026-10-06","R",""],["2026-10-07","W",""],["2026-10-08","R",""],["2026-10-09","W",""],["2026-10-12","X","Columbus Day No School"],["2026-10-13","R",""],["2026-10-14","W",""],["2026-10-15","R",""],["2026-10-16","W",""],["2026-10-19","R",""],["2026-10-20","W",""],["2026-10-21","R","Early Release"],["2026-10-22","W",""],["2026-10-23","R",""],["2026-10-26","W",""],["2026-10-27","R",""],["2026-10-28","W",""],["2026-10-29","R",""],["2026-10-30","W",""],["2026-11-02","R",""],["2026-11-03","X","PL Day No Classes"],["2026-11-04","W","Progress Reports"],["2026-11-05","R",""],["2026-11-06","W",""],["2026-11-09","R",""],["2026-11-10","W",""],["2026-11-11","X","Veterans Day No School"],["2026-11-12","R",""],["2026-11-13","W",""],["2026-11-16","R",""],["2026-11-17","W",""],["2026-11-18","R",""],["2026-11-19","W",""],["2026-11-20","R",""],["2026-11-23","W",""],["2026-11-24","R",""],["2026-11-25","X","Thanksgiving Recess"],["2026-11-26","X","Thanksgiving Recess"],["2026-11-27","X","Thanksgiving Recess"],["2026-11-30","W",""],["2026-12-01","R",""],["2026-12-02","W",""],["2026-12-03","R",""],["2026-12-04","W",""],["2026-12-07","R",""],["2026-12-08","W",""],["2026-12-09","R","Early Release"],["2026-12-10","W",""],["2026-12-11","R",""],["2026-12-14","W",""],["2026-12-15","R",""],["2026-12-16","W",""],["2026-12-17","R",""],["2026-12-18","W",""],["2026-12-21","R",""],["2026-12-22","W",""],["2026-12-23","R",""],["2026-12-24","X","Holiday Recess"],["2026-12-25","X","Holiday Recess"],["2026-12-28","X","Holiday Recess"],["2026-12-29","X","Holiday Recess"],["2026-12-30","X","Holiday Recess"],["2026-12-31","X","Holiday Recess"],["2027-01-01","X","Holiday Recess"],["2027-01-04","W",""],["2027-01-05","R",""],["2027-01-06","W",""],["2027-01-07","R",""],["2027-01-08","W",""],["2027-01-11","R",""],["2027-01-12","W",""],["2027-01-13","R",""],["2027-01-14","W",""],["2027-01-15","R",""],["2027-01-18","X","MLK Jr. Day No School"],["2027-01-19","W",""],["2027-01-20","E","Exams R1: 7:15-8:45 R2: 9:00-10:30"],["2027-01-21","E","Exams W1: 7:15-8:45 W2: 9:00-10:30"],["2027-01-22","E","Exams R3: 7:15-8:45 R4: 9:00-10:30"],["2027-01-25","E","Exams W3: 7:15-8:45 W4: 9:00-10:30"],["2027-01-26","X","PL Day No Classes"],["2027-01-27","R","Semester 2 Begins"],["2027-01-28","W",""],["2027-01-29","R",""],["2027-02-01","W",""],["2027-02-02","R",""],["2027-02-03","W",""],["2027-02-04","R",""],["2027-02-05","W",""],["2027-02-08","R",""],["2027-02-09","W",""],["2027-02-10","R",""],["2027-02-11","W",""],["2027-02-12","R",""],["2027-02-15","W",""],["2027-02-16","R",""],["2027-02-17","W",""],["2027-02-18","R",""],["2027-02-19","W",""],["2027-02-22","X","Winter Break (estimated)"],["2027-02-23","X","Winter Break (estimated)"],["2027-02-24","X","Winter Break (estimated)"],["2027-02-25","X","Winter Break (estimated)"],["2027-02-26","X","Winter Break (estimated)"],["2027-03-01","R",""],["2027-03-02","W",""],["2027-03-03","R",""],["2027-03-04","W",""],["2027-03-05","R",""],["2027-03-08","W",""],["2027-03-09","R",""],["2027-03-10","W",""],["2027-03-11","R",""],["2027-03-12","W",""],["2027-03-15","R",""],["2027-03-16","W",""],["2027-03-17","R",""],["2027-03-18","W",""],["2027-03-19","R",""],["2027-03-22","W",""],["2027-03-23","R",""],["2027-03-24","W",""],["2027-03-25","R",""],["2027-03-26","W",""],["2027-03-29","R",""],["2027-03-30","W",""],["2027-03-31","R",""],["2027-04-01","W",""],["2027-04-02","R",""],["2027-04-05","W",""],["2027-04-06","R",""],["2027-04-07","W",""],["2027-04-08","R",""],["2027-04-09","W",""],["2027-04-12","R",""],["2027-04-13","W",""],["2027-04-14","R",""],["2027-04-15","W",""],["2027-04-16","R",""],["2027-04-19","W",""],["2027-04-20","R",""],["2027-04-21","W",""],["2027-04-22","R",""],["2027-04-23","W",""],["2027-04-26","X","Spring Break (estimated)"],["2027-04-27","X","Spring Break (estimated)"],["2027-04-28","X","Spring Break (estimated)"],["2027-04-29","X","Spring Break (estimated)"],["2027-04-30","X","Spring Break (estimated)"],["2027-05-03","R",""],["2027-05-04","W",""],["2027-05-05","R",""],["2027-05-06","W",""],["2027-05-07","R",""],["2027-05-10","W",""],["2027-05-11","R",""],["2027-05-12","W",""],["2027-05-13","R",""],["2027-05-14","W",""],["2027-05-17","R",""],["2027-05-18","W",""],["2027-05-19","R",""],["2027-05-20","W",""],["2027-05-21","R",""],["2027-05-24","W",""],["2027-05-25","R",""],["2027-05-26","W",""],["2027-05-27","R",""],["2027-05-28","W",""],["2027-05-31","X","Memorial Day No School"],["2027-06-01","R",""],["2027-06-02","W",""],["2027-06-03","R",""],["2027-06-04","W",""],["2027-06-07","R",""],["2027-06-08","W",""],["2027-06-09","R",""],["2027-06-10","W",""],["2027-06-11","R",""],["2027-06-14","E","Final exams (estimated)"],["2027-06-15","E","Final exams (estimated)"],["2027-06-16","E","Final exams (estimated)"],["2027-06-17","E","Final exams (estimated)"],["2027-06-18","E","Final exams (estimated) · Semester 2 ends (estimated)"]];
-  const CAL_LES = [[0,0,"Transformations, Characteristics, Intro 1","quadf",["quadf.trans","quadf.vertex","quadf.range"],"new",""],[0,1,"Vertex 2","quadf",["quadf.vertex","quadf.tovertex","quadf.graph"],"new",""],[0,2,"Standard, Intercept Form 3","quadf",["quadf.graph","quadf.range"],"new",""],[0,3,"Calculator Day 4","quadf",["quadf.calc"],"calc",""],[0,4,"Quiz / Ticket Problem Intro as HW 5","quadf",["quadf.trans","quadf.vertex","quadf.tovertex","quadf.graph"],"quiz",""],[0,5,"Ticket Problem/Word Problems 6","quadf",["quadf.word"],"wp",""],[0,6,"Word Problems 7","quadf",["quadf.word"],"wp",""],[0,7,"Word Problems 8","quadf",["quadf.word"],"wp",""],[0,8,"Quiz 9","quadf",["quadf.word","quadf.calc"],"quiz",""],[0,9,"Writing equations and regression 10","quadf",["quadf.write","quadf.reg"],"new",""],[0,10,"Review 11","quadf",[],"review",""],[0,11,"Test 12","quadf",[],"test",""],[0,12,"Solving by factoring 1","solveq",["solveq.factor"],"new",""],[0,13,"Solving by square root, WP 2","solveq",["solveq.sqrt","solveq.word"],"new",""],[0,14,"Review, Intro complex 3","solveq",["solveq.complex"],"new",""],[0,15,"Complex (graphing, abs value, solving, operations) 4","solveq",["solveq.complex"],"practice",""],[0,16,"Quiz 5","solveq",["solveq.factor","solveq.sqrt","solveq.complex"],"quiz",""],[0,17,"Completing the square, quad form 6","solveq",["solveq.complete","solveq.formula","solveq.disc"],"new",""],[0,18,"Word Problem 7","solveq",["solveq.word"],"wp",""],[0,19,"Inequalities 8","solveq",["solveq.ineq"],"new",""],[0,20,"Review 9","solveq",[],"review",""],[0,21,"Test 10","solveq",[],"test",""],[0,22,"Graphing and end behavior 1","poly",["poly.end"],"new",""],[0,23,"Operations with poly, Long Division 2","poly",["poly.ops","poly.long"],"new",""],[0,24,"Synthetic Division, Sum/Diff Cubes 3","poly",["poly.synth","poly.cubes"],"new",""],[0,25,"Quiz 4","poly",["poly.end","poly.ops","poly.long","poly.synth","poly.cubes"],"quiz",""],[0,26,"Factor by Grouping, Solve by factoring 5","poly",["poly.solve"],"new",""],[0,27,"RRT, Solving Polynomials 6","poly",["poly.rrt","poly.remainder"],"new",""],[0,28,"Review 7","poly",[],"review",""],[0,29,"Quiz 8","poly",["poly.solve","poly.rrt"],"quiz","*assign WS after quiz"],[0,30,"Word Problems 9","poly",["poly.word"],"wp",""],[0,31,"Writing Poly Equations (no a), Characteristics 10","poly",["poly.write","poly.end"],"new",""],[0,32,"Writing Polys (with a), Review 11","poly",["poly.write"],"practice",""],[0,33,"Review 12","poly",[],"review",""],[0,34,"Test 13","poly",[],"test",""],[0,35,"Simplify and solve by taking root 1","rad",["rad.simp","rad.eval"],"new",""],[0,36,"Mult/Div 2","rad",["rad.ops"],"new",""],[0,37,"Review, Partial Roots 3","rad",["rad.simp","rad.ops"],"practice",""],[0,38,"Add/subt radicals, rational exponents 4","rad",["rad.ops","rad.convert","rad.eval"],"new",""],[0,39,"Review / Graphing Roots (or do GR after quiz) 5","rad",["rad.domain"],"new",""],[0,40,"Quiz 6","rad",["rad.simp","rad.ops","rad.convert"],"quiz",""],[0,41,"Domain/range, rational simp. 7","rad",["rad.domain","rad.eval","rad.convert"],"new",""],[0,42,"Midterm review","rad",["quadf.vertex","quadf.graph","solveq.factor","solveq.formula","solveq.complex","poly.synth","poly.rrt","rad.simp","rad.ops"],"review",""],[1,0,"Inverses, solving radicals 8","rad",["rad.inverse","rad.solve"],"new",""],[1,1,"Solving rational exponents, review 9","rad",["rad.solve","rad.convert"],"practice",""],[1,2,"Review 10","rad",[],"review",""],[1,3,"Test 11","rad",[],"test",""],[1,4,"Graphing Exp, Growth WP 1","exp",["exp.graph","exp.growth"],"new",""],[1,5,"Decay WP, Functions with e 2","exp",["exp.growth","exp.interest"],"new",""],[1,6,"WP with e, Rewrite and eval. Logs 3","exp",["exp.interest","exp.forms","exp.evaluate"],"new",""],[1,7,"Quiz (doesn’t cover rewrite/eval) 4","exp",["exp.graph","exp.growth","exp.interest"],"quiz",""],[1,8,"Properties of Logs, Laws of logs 5","exp",["exp.expand","exp.condense"],"new",""],[1,9,"Practice Properties and Laws 6","exp",["exp.expand","exp.condense"],"practice",""],[1,10,"Graphing Logs 7","exp",["exp.graph"],"new",""],[1,11,"Review 8","exp",[],"review",""],[1,12,"First Test 9","exp",[],"test",""],[1,13,"Inverse, Solving Exp eq (no logs) 10","exp",["exp.inverse","exp.samebase"],"new",""],[1,14,"Solving exp eq (with logs), Word problems 11","exp",["exp.logsolve","exp.word"],"new",""],[1,15,"Review 12","exp",[],"review",""],[1,16,"Quiz 13","exp",["exp.inverse","exp.samebase","exp.logsolve"],"quiz",""],[1,17,"Solving log eq (no calc), WP with logs 14","exp",["exp.logeq","exp.word"],"new",""],[1,18,"Eq. with var on both sides 15","exp",["exp.samebase","exp.logsolve"],"new",""],[1,19,"Change of Base, Review 16","exp",["exp.evaluate","exp.logsolve"],"new",""],[1,20,"Review 17","exp",[],"review",""],[1,21,"Second Test 18","exp",[],"test",""],[1,22,"Reduce/mult/div rationals 1","ratl",["ratl.simp","ratl.muldiv"],"new",""],[1,23,"Add/subt rationals 2","ratl",["ratl.addsub"],"new","Emphasize adding a rational to a whole number"],[1,24,"Solving, level 1 graphing 3","ratl",["ratl.solve","ratl.asym","ratl.cfrac","ratl.variation"],"new","If time add: complex fractions, graphing level 2, variation"],[1,25,"Quiz 4","ratl",["ratl.simp","ratl.muldiv","ratl.addsub","ratl.solve"],"quiz",""],[1,26,"Project / Desmos Graphing","",[],"project",""],[1,27,"Project","",[],"project",""],[1,28,"Project","",[],"project",""],[1,29,"Arith. Sequences 1","seq",["seq.arith","seq.recursive"],"new",""],[1,30,"Arith series 2","seq",["seq.aseries","seq.sigmae","seq.sigmaw"],"new",""],[1,31,"Quiz 3","seq",["seq.arith","seq.aseries","seq.sigmaw"],"quiz",""],[1,32,"Geo Sequence 4","seq",["seq.geo"],"new",""],[1,33,"Geo Series 5","seq",["seq.gseries","seq.sigmaw","seq.sigmae"],"new",""],[1,34,"Review 6","seq",[],"review",""],[1,35,"Test 7","seq",[],"test",""],[1,39,"FEX Review","seq",["rad.solve","exp.expand","exp.logsolve","exp.logeq","ratl.addsub","ratl.solve","seq.arith","seq.geo","seq.gseries"],"review",""]];
+  const CAL_LES = [[0,0,"Transformations, Characteristics, Intro 1","quadf",["quadf.trans","quadf.vertex","quadf.range"],"new",""],[0,1,"Vertex 2","quadf",["quadf.vertex","quadf.tovertex","quadf.graph"],"new",""],[0,2,"Standard, Intercept Form 3","quadf",["quadf.graph","quadf.range"],"new",""],[0,3,"Calculator Day 4","quadf",["quadf.calc"],"calc",""],[0,4,"Quiz / Ticket Problem Intro as HW 5","quadf",["quadf.trans","quadf.vertex","quadf.tovertex","quadf.graph"],"quiz",""],[0,5,"Ticket Problem/Word Problems 6","quadf",["quadf.word"],"wp",""],[0,6,"Word Problems 7","quadf",["quadf.word"],"wp",""],[0,7,"Word Problems 8","quadf",["quadf.word"],"wp",""],[0,8,"Quiz 9","quadf",["quadf.word","quadf.calc"],"quiz",""],[0,9,"Writing equations and regression 10","quadf",["quadf.write","quadf.reg"],"new",""],[0,10,"Review 11","quadf",[],"review",""],[0,11,"Test 12","quadf",[],"test",""],[0,12,"Solving by factoring 1","solveq",["solveq.factor"],"new",""],[0,13,"Solving by square root, WP 2","solveq",["solveq.sqrt","solveq.word"],"new",""],[0,14,"Review, Intro complex 3","solveq",["solveq.complex"],"new",""],[0,15,"Complex (graphing, abs value, solving, operations) 4","solveq",["solveq.complex"],"practice",""],[0,16,"Quiz 5","solveq",["solveq.factor","solveq.sqrt","solveq.complex"],"quiz",""],[0,17,"Completing the square, quad form 6","solveq",["solveq.complete","solveq.formula","solveq.disc"],"new",""],[0,18,"Word Problem 7","solveq",["solveq.word"],"wp",""],[0,19,"Inequalities 8","solveq",["solveq.ineq"],"new",""],[0,20,"Review 9","solveq",[],"review",""],[0,21,"Test 10","solveq",[],"test",""],[0,22,"Graphing and end behavior 1","poly",["poly.end"],"new",""],[0,23,"Operations with poly, Long Division 2","poly",["poly.ops","poly.long"],"new",""],[0,24,"Synthetic Division, Sum/Diff Cubes 3","poly",["poly.synth","poly.cubes"],"new",""],[0,25,"Quiz 4","poly",["poly.end","poly.ops","poly.long","poly.synth","poly.cubes"],"quiz",""],[0,26,"Factor by Grouping, Solve by factoring 5","poly",["poly.solve"],"new",""],[0,27,"RRT, Solving Polynomials 6","poly",["poly.rrt","poly.rrtsolve","poly.remainder"],"new",""],[0,28,"Review 7","poly",[],"review",""],[0,29,"Quiz 8","poly",["poly.solve","poly.rrt","poly.rrtsolve"],"quiz","*assign WS after quiz"],[0,30,"Word Problems 9","poly",["poly.word"],"wp",""],[0,31,"Writing Poly Equations (no a), Characteristics 10","poly",["poly.write","poly.end"],"new",""],[0,32,"Writing Polys (with a), Review 11","poly",["poly.write"],"practice",""],[0,33,"Review 12","poly",[],"review",""],[0,34,"Test 13","poly",[],"test",""],[0,35,"Simplify and solve by taking root 1","rad",["rad.simp","rad.eval"],"new",""],[0,36,"Mult/Div 2","rad",["rad.ops"],"new",""],[0,37,"Review, Partial Roots 3","rad",["rad.simp","rad.ops"],"practice",""],[0,38,"Add/subt radicals, rational exponents 4","rad",["rad.ops","rad.convert","rad.eval"],"new",""],[0,39,"Review / Graphing Roots (or do GR after quiz) 5","rad",["rad.domain"],"new",""],[0,40,"Quiz 6","rad",["rad.simp","rad.ops","rad.convert"],"quiz",""],[0,41,"Domain/range, rational simp. 7","rad",["rad.domain","rad.eval","rad.convert"],"new",""],[0,42,"Midterm review","rad",["quadf.vertex","quadf.graph","solveq.factor","solveq.formula","solveq.complex","poly.synth","poly.rrt","poly.rrtsolve","rad.simp","rad.ops"],"review",""],[1,0,"Inverses, solving radicals 8","rad",["rad.inverse","rad.solve"],"new",""],[1,1,"Solving rational exponents, review 9","rad",["rad.solve","rad.convert"],"practice",""],[1,2,"Review 10","rad",[],"review",""],[1,3,"Test 11","rad",[],"test",""],[1,4,"Graphing Exp, Growth WP 1","exp",["exp.graph","exp.growth"],"new",""],[1,5,"Decay WP, Functions with e 2","exp",["exp.growth","exp.interest"],"new",""],[1,6,"WP with e, Rewrite and eval. Logs 3","exp",["exp.interest","exp.forms","exp.evaluate"],"new",""],[1,7,"Quiz (doesn’t cover rewrite/eval) 4","exp",["exp.graph","exp.growth","exp.interest"],"quiz",""],[1,8,"Properties of Logs, Laws of logs 5","exp",["exp.expand","exp.condense"],"new",""],[1,9,"Practice Properties and Laws 6","exp",["exp.expand","exp.condense"],"practice",""],[1,10,"Graphing Logs 7","exp",["exp.graph"],"new",""],[1,11,"Review 8","exp",[],"review",""],[1,12,"First Test 9","exp",[],"test",""],[1,13,"Inverse, Solving Exp eq (no logs) 10","exp",["exp.inverse","exp.samebase"],"new",""],[1,14,"Solving exp eq (with logs), Word problems 11","exp",["exp.logsolve","exp.word"],"new",""],[1,15,"Review 12","exp",[],"review",""],[1,16,"Quiz 13","exp",["exp.inverse","exp.samebase","exp.logsolve"],"quiz",""],[1,17,"Solving log eq (no calc), WP with logs 14","exp",["exp.logeq","exp.word"],"new",""],[1,18,"Eq. with var on both sides 15","exp",["exp.samebase","exp.logsolve"],"new",""],[1,19,"Change of Base, Review 16","exp",["exp.evaluate","exp.logsolve"],"new",""],[1,20,"Review 17","exp",[],"review",""],[1,21,"Second Test 18","exp",[],"test",""],[1,22,"Reduce/mult/div rationals 1","ratl",["ratl.simp","ratl.muldiv"],"new",""],[1,23,"Add/subt rationals 2","ratl",["ratl.addsub"],"new","Emphasize adding a rational to a whole number"],[1,24,"Solving, level 1 graphing 3","ratl",["ratl.solve","ratl.asym","ratl.cfrac","ratl.variation"],"new","If time add: complex fractions, graphing level 2, variation"],[1,25,"Quiz 4","ratl",["ratl.simp","ratl.muldiv","ratl.addsub","ratl.solve"],"quiz",""],[1,26,"Project / Desmos Graphing","",[],"project",""],[1,27,"Project","",[],"project",""],[1,28,"Project","",[],"project",""],[1,29,"Arith. Sequences 1","seq",["seq.arith","seq.recursive"],"new",""],[1,30,"Arith series 2","seq",["seq.aseries","seq.sigmae","seq.sigmaw"],"new",""],[1,31,"Quiz 3","seq",["seq.arith","seq.aseries","seq.sigmaw"],"quiz",""],[1,32,"Geo Sequence 4","seq",["seq.geo"],"new",""],[1,33,"Geo Series 5","seq",["seq.gseries","seq.sigmaw","seq.sigmae"],"new",""],[1,34,"Review 6","seq",[],"review",""],[1,35,"Test 7","seq",[],"test",""],[1,39,"FEX Review","seq",["rad.solve","exp.expand","exp.logsolve","exp.logeq","ratl.addsub","ratl.solve","seq.arith","seq.geo","seq.gseries"],"review",""]];
   const CLS = 'ws-cal-2026', SEM2 = '2027-01-26', PERIOD = 80;
   const KINDS = { new: 'New lesson', practice: 'Practice / application', wp: 'Word problems', calc: 'Calculator day', quiz: 'Quiz', test: 'Test', review: 'Review', project: 'Project', other: 'Other' };
   const UCOL = { lin: '#5B6B8C', oops: '#8A6D3B', quadf: '#2F8A74', solveq: '#2453B8', poly: '#8A4FBF', rad: '#C0661F', exp: '#C23A30', ratl: '#3D8A2F', seq: '#B0397F', trig: '#3F7FA0' };
@@ -6716,7 +6853,8 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   NOTES["poly.synth"] = {"title": "Synthetic Division", "goals": ["I can divide a polynomial by (x − k) using synthetic division.", "I can use a 0 placeholder for a missing term.", "I can write the quotient and remainder, and use the remainder to evaluate f(k)."], "hook": "Synthetic division is a shortcut that does long division with only the numbers. Businesses can use it to quickly find a profit value or check whether a size makes a box volume work.", "notes": ["Synthetic division only works when dividing by {{x − k}} (a linear divisor with leading coefficient 1).", "For x − 3 use k = {{3}}. For x + 3 use k = {{−3}}.", "Write all coefficients in order. If a power is missing, write a {{0}} in its place.", "Bring down the first number, {{multiply}} by k, {{add}} down the column, repeat.", "The last number is the {{remainder}}. The other numbers are the quotient's coefficients, starting one degree {{lower}} than the dividend.", "The remainder equals {{f(k)}} (the Remainder Theorem)."], "examples": [{"q": "Divide (2x^3 − 3x^2 − 8x + 5) ÷ (x − 3).", "a": "k = 3; coefficients 2, −3, −8, 5 → 2, 3, 1 | 8. Answer: 2x^2 + 3x + 1 + 8/(x − 3)", "lines": 5, "grid": false}, {"q": "A storage bin has volume x^3 + 9x^2 + 26x + 24 cubic feet and height (x + 2) feet. Use synthetic division to find the area of the base, then find the other two dimensions.", "a": "k = −2: 1, 7, 12 | 0. Base area x^2 + 7x + 12 = (x + 3)(x + 4), so the other dimensions are (x + 3) ft and (x + 4) ft.", "lines": 5, "grid": false}, {"q": "A company's profit (hundreds of dollars) for x thousand items is P(x) = −2x^3 + 30x^2 + 50x − 100. Use synthetic division by (x − 5) to find P(5).", "a": "k = 5: −2, 20, 150 | 650. P(5) = 650 hundred dollars = $65,000.", "lines": 4, "grid": false}, {"q": "Challenge: Divide (2x^4 + 5x^3 − 4x + 3) ÷ (x + 3).", "a": "k = −3; coefficients 2, 5, 0, −4, 3 (0 for the missing x^2) → 2, −1, 3, −13 | 42. Answer: 2x^3 − x^2 + 3x − 13 + 42/(x + 3)", "lines": 6, "grid": false}], "tryit": [{"q": "Divide (x^3 − 7x + 6) ÷ (x − 2).", "a": "Coefficients 1, 0, −7, 6 → 1, 2, −3 | 0. Answer: x^2 + 2x − 3"}, {"q": "Divide (3x^4 − x^3 + 2x − 1) ÷ (x + 1).", "a": "Coefficients 3, −1, 0, 2, −1 → 3, −4, 4, −2 | 1. Answer: 3x^3 − 4x^2 + 4x − 2 + 1/(x + 1)"}, {"q": "A box's volume is x^3 + 6x^2 + 11x + 6. Is (x + 1) one of its dimensions? Use synthetic division.", "a": "k = −1: 1, 5, 6 | 0. Yes, remainder 0; the other dimensions are (x + 2) and (x + 3)."}], "watch": "synthetic division with missing terms"};
   NOTES["poly.cubes"] = {"title": "Sum and Difference of Cubes", "goals": ["I can recognize perfect cubes, including terms like 8x^3 and 27y^3.", "I can factor a sum or difference of two cubes.", "I can factor out a GCF first and then factor a sum or difference of cubes completely."], "hook": "Cube shapes are everywhere: dice, ice cubes, storage boxes, speakers. When one cube is cut out of another, the leftover volume is a difference of cubes, and factoring it shows the dimensions hidden inside.", "notes": ["Perfect cubes to know: 1, 8, 27, 64, {{125}}, 216, 343, 512, 729, {{1000}}. Variables: x^3, x^6, x^9 (exponent divisible by {{3}}).", "Sum of cubes: a^3 + b^3 = {{(a + b)(a^2 − ab + b^2)}}", "Difference of cubes: a^3 − b^3 = {{(a − b)(a^2 + ab + b^2)}}", "Sign pattern SOAP: {{Same}}, {{Opposite}}, Always Positive.", "Always factor out a {{GCF}} first (for example 108x^3 − 32 = 4(27x^3 − 8)).", "The trinomial a^2 ± ab + b^2 {{does not factor}} further over the real numbers."], "steps": ["Factor out any GCF.", "Write each term as a cube: a = ∛(first term), b = ∛(last term).", "Use SOAP to fill in (a ± b)(a^2 ∓ ab + b^2).", "Check by multiplying."], "examples": [{"q": "A candle maker pours a solid wax cube x in on each side, then hollows out a 3 in cube for a glass jar. The wax left is x^3 − 27 in³. Factor it.", "a": "a = x, b = 3: (x − 3)(x^2 + 3x + 9)", "lines": 3, "grid": false}, {"q": "Two cube-shaped speakers have edges 2x in and 5 in. Their total volume is 8x^3 + 125 in³. Factor it.", "a": "a = 2x, b = 5: (2x + 5)(4x^2 − 10x + 25)", "lines": 3, "grid": false}, {"q": "Challenge: Factor completely 108x^3 − 32.", "a": "GCF 4: 4(27x^3 − 8); a = 3x, b = 2: 4(3x − 2)(9x^2 + 6x + 4)", "lines": 4, "grid": false}, {"q": "Challenge: Factor 64x^3 + 27y^3.", "a": "a = 4x, b = 3y: (4x + 3y)(16x^2 − 12xy + 9y^2)", "lines": 4, "grid": false}], "tryit": [{"q": "Factor x^3 + 64.", "a": "(x + 4)(x^2 − 4x + 16)"}, {"q": "Factor completely 2x^3 − 250.", "a": "2(x^3 − 125) = 2(x − 5)(x^2 + 5x + 25)"}, {"q": "A cube-shaped cooler has outside edge x in and an inside space with edge 10 in. The volume of the walls is x^3 − 1000 in³. Factor it.", "a": "(x − 10)(x^2 + 10x + 100)"}], "watch": "factoring sum and difference of cubes"};
   NOTES["poly.solve"] = {"title": "Factor by Grouping and Solve by Factoring", "goals": ["I can factor a four-term polynomial by grouping.", "I can solve polynomial equations by factoring and the Zero Product Property.", "I can find all real and imaginary solutions, including fractions, simplified radicals, and complex numbers."], "hook": "A business breaks even when its profit is $0. Setting a profit polynomial equal to zero and factoring tells the owner exactly how many items to sell to stop losing money.", "notes": ["Factor by grouping: group the {{first two}} and last two terms, factor a GCF out of each group, then factor out the {{common binomial}}.", "Zero Product Property: if A · B = 0, then {{A = 0 or B = 0}}.", "Quadratic-type equations like x^4 − 5x^2 − 36 = 0 factor like a trinomial: ({{x^2 − 9}})(x^2 + 4) = 0.", "x^2 = negative number → solutions are {{imaginary}}: x^2 = −8 → x = ±√(−8) = {{±2i√2}}.", "After factoring a sum/difference of cubes, solve the quadratic factor with the {{quadratic formula}}: x = (−b ± √(b^2 − 4ac))/(2a).", "A polynomial of degree n has exactly {{n}} solutions (counting complex and repeated ones). Check that you found them all."], "steps": ["Set the equation equal to 0.", "Factor out a GCF.", "Factor (grouping, cubes, trinomial, difference of squares).", "Set each factor = 0 and solve (square roots or quadratic formula).", "Simplify radicals and write imaginary solutions with i."], "examples": [{"q": "Solve x^3 + 4x^2 − 9x − 36 = 0.", "a": "x^2(x + 4) − 9(x + 4) = (x + 4)(x^2 − 9) = (x + 4)(x − 3)(x + 3) = 0 → x = −4, 3, −3", "lines": 5, "grid": false}, {"q": "A small company's profit (thousands of dollars) is P(x) = x^3 − 4x^2 − 9x + 36, where x is hundreds of items sold. Find the break-even points (P(x) = 0).", "a": "x^2(x − 4) − 9(x − 4) = (x − 4)(x − 3)(x + 3) = 0 → x = 4, 3, −3. Only positive amounts make sense: break even at 300 and 400 items.", "lines": 5, "grid": false}, {"q": "A cube-shaped fish tank holds 8 cubic feet, so x^3 − 8 = 0. Find all solutions. Which one is the edge length?", "a": "(x − 2)(x^2 + 2x + 4) = 0 → x = 2; x = (−2 ± √(4 − 16))/2 = −1 ± i√3. The edge is 2 ft (the only real solution).", "lines": 5, "grid": false}, {"q": "Challenge: Solve 3x^3 − 2x^2 + 24x − 16 = 0.", "a": "x^2(3x − 2) + 8(3x − 2) = (3x − 2)(x^2 + 8) = 0 → x = 2/3, x = ±√(−8) = ±2i√2", "lines": 5, "grid": false}, {"q": "Challenge: Solve 2x^3 + 54 = 0.", "a": "2(x^3 + 27) = 2(x + 3)(x^2 − 3x + 9) = 0 → x = −3; x = (3 ± √(9 − 36))/2 = (3 ± 3i√3)/2", "lines": 6, "grid": false}], "tryit": [{"q": "Solve x^3 − 2x^2 − 16x + 32 = 0.", "a": "(x − 2)(x^2 − 16) = 0 → x = 2, 4, −4"}, {"q": "Solve x^4 + 3x^2 − 4 = 0.", "a": "(x^2 + 4)(x^2 − 1) = 0 → x = ±1, ±2i"}, {"q": "A cube-shaped ice block has volume 27 in³, so x^3 − 27 = 0. Find all solutions.", "a": "(x − 3)(x^2 + 3x + 9) = 0 → x = 3, (−3 ± 3i√3)/2. The edge is 3 in."}], "watch": "solving polynomial equations by factoring by grouping"};
-  NOTES["poly.rrt"] = {"title": "Rational Root Theorem and Finding All Zeros", "goals": ["I can list all possible rational roots of a polynomial using the Rational Root Theorem.", "I can test possible roots with synthetic division (or a graph) to find a real root.", "I can find all zeros of a polynomial, including fractional, irrational, and complex zeros."], "hook": "When a profit or volume equation won't factor easily, the Rational Root Theorem gives a short list of numbers to try. It turns guessing into a plan.", "notes": ["Rational Root Theorem: possible rational roots = ± {{factors of the constant term (p)}} ÷ {{factors of the leading coefficient (q)}}.", "List every p/q, include ±, and {{reduce}} and remove repeats.", "A number that cannot be written as p/q from the list {{cannot}} be a rational root.", "Test a candidate with synthetic division. A remainder of {{0}} means it is a root.", "The quotient is the {{depressed polynomial}}. When it is a quadratic, use the {{quadratic formula}} to find the last two zeros.", "Irrational zeros come in pairs a ± √b; complex zeros come in {{conjugate pairs}} a ± bi.", "  Tip: graph the function first; a candidate where the graph crosses the {{x-axis}} is the one to test."], "steps": ["List all ±p/q.", "Use a graph or test values to find one root r (remainder 0).", "Divide by (x − r) with synthetic division.", "Solve the quadratic quotient (factor or quadratic formula).", "List all zeros."], "examples": [{"q": "List all possible rational roots of 2x^3 + x^2 − 5x + 6 = 0.", "a": "p: 1, 2, 3, 6; q: 1, 2 → ±1, ±2, ±3, ±6, ±1/2, ±3/2", "lines": 3, "grid": false}, {"q": "A T-shirt business's profit (hundreds of dollars) is P(x) = x^3 − 6x^2 + 3x + 10, where x is thousands of shirts. Find all zeros and state the break-even points.", "a": "Candidates ±1, ±2, ±5, ±10. P(−1) = 0: synthetic division gives x^2 − 7x + 10 = (x − 2)(x − 5). Zeros −1, 2, 5. Break even at 2,000 and 5,000 shirts.", "lines": 6, "grid": false}, {"q": "Challenge: Find all zeros of f(x) = 2x^3 − 7x^2 − 2x + 1.", "a": "Candidates ±1, ±1/2. f(−1/2) = 0: synthetic division by −1/2 gives 2x^2 − 8x + 2 = 2(x^2 − 4x + 1). x = (4 ± √12)/2 = 2 ± √3. Zeros: −1/2, 2 + √3, 2 − √3", "lines": 7, "grid": false}, {"q": "Challenge: Find all zeros of f(x) = 3x^3 + 4x^2 + 11x − 10.", "a": "Candidates ±1, ±2, ±5, ±10, ±1/3, ±2/3, ±5/3, ±10/3. f(2/3) = 0: quotient 3x^2 + 6x + 15 = 3(x^2 + 2x + 5). x = (−2 ± √(−16))/2 = −1 ± 2i. Zeros: 2/3, −1 + 2i, −1 − 2i", "lines": 7, "grid": false}, {"q": "A company's profit (hundreds of dollars) is P(x) = x^3 − 3x^2 − 2x + 4, where x is hundreds of units. Find all zeros. Which make sense as break-even points?", "a": "Candidates ±1, ±2, ±4. P(1) = 0; quotient x^2 − 2x − 4 → x = (2 ± √20)/2 = 1 ± √5. Zeros: 1, 1 + √5 ≈ 3.24, 1 − √5 ≈ −1.24. Break even at 100 and about 324 units (reject the negative zero).", "lines": 6, "grid": false}], "tryit": [{"q": "List all possible rational roots of 4x^3 + 2x^2 − x + 9 = 0. Is 2/3 a possible root?", "a": "±1, ±3, ±9, ±1/2, ±3/2, ±9/2, ±1/4, ±3/4, ±9/4. No, 2/3 is not on the list."}, {"q": "A game studio's profit (thousands of dollars) is P(x) = x^3 − 2x^2 − 5x + 6, where x is thousands of downloads. Find all zeros and the break-even points.", "a": "Candidates ±1, ±2, ±3, ±6. P(1) = 0; quotient x^2 − x − 6 = (x − 3)(x + 2). Zeros 1, 3, −2. Break even at 1,000 and 3,000 downloads."}], "watch": "rational root theorem find all zeros"};
+  NOTES["poly.rrt"] = {"title": "The Rational Root Theorem", "goals": ["I can list all possible rational roots of a polynomial using the Rational Root Theorem.", "I can tell whether a given number could be a rational root."], "hook": "A polynomial can have dozens of possible fractions as roots. The Rational Root Theorem shrinks that to a short, exact list to test.", "notes": ["Rational Root Theorem: if p/q is a rational root, then {{p}} is a factor of the constant term and {{q}} is a factor of the leading coefficient.", "Possible rational roots = ± {{factors of the constant (p)}} ÷ {{factors of the leading coefficient (q)}}.", "Include {{±}}, {{reduce}} each fraction, and remove repeats.", "If the leading coefficient is 1, every possible rational root is an {{integer}}.", "A number that is not on the list {{cannot}} be a rational root. A number on the list is only a {{possible}} root until you test it."], "steps": ["Write the factors of the constant term (p).", "Write the factors of the leading coefficient (q).", "Form every p/q and reduce.", "Remove repeats and write ± in front of each."], "examples": [{"q": "List all possible rational roots of x^3 − 4x^2 + x + 6 = 0.", "a": "p: 1, 2, 3, 6; q: 1 → ±1, ±2, ±3, ±6", "lines": 3, "grid": false}, {"q": "List all possible rational roots of 2x^3 + x^2 − 5x + 6 = 0.", "a": "p: 1, 2, 3, 6; q: 1, 2 → ±1, ±2, ±3, ±6, ±1/2, ±3/2", "lines": 3, "grid": false}, {"q": "List all possible rational roots of 6x^4 − 3x^2 + 5x − 4 = 0.", "a": "p: 1, 2, 4; q: 1, 2, 3, 6 → ±1, ±2, ±4, ±1/2, ±1/3, ±2/3, ±4/3, ±1/6", "lines": 4, "grid": false}, {"q": "Could 3/4 be a root of 2x^3 − 7x + 3 = 0? Explain.", "a": "No. q = 4 is not a factor of the leading coefficient 2, so 3/4 is not on the list (±1, ±3, ±1/2, ±3/2).", "lines": 3, "grid": false}], "tryit": [{"q": "List all possible rational roots of 4x^3 + 2x^2 − x + 9 = 0. Is 2/3 a possible root?", "a": "±1, ±3, ±9, ±1/2, ±3/2, ±9/2, ±1/4, ±3/4, ±9/4. No, 2/3 is not on the list."}, {"q": "List all possible rational roots of 3x^3 − 5x^2 + 2x − 10 = 0.", "a": "±1, ±2, ±5, ±10, ±1/3, ±2/3, ±5/3, ±10/3"}], "watch": "rational root theorem possible rational roots"};
+  NOTES["poly.rrtsolve"] = {"title": "Using the Rational Root Theorem to Solve", "goals": ["I can use the Rational Root Theorem and synthetic division to find a rational root.", "I can solve the quadratic that is left to find irrational or imaginary solutions.", "I can list all solutions of a polynomial equation."], "hook": "When a polynomial won't factor by grouping, the Rational Root Theorem gives a plan: test a short list, divide, then finish with the quadratic formula.", "notes": ["List the possible rational roots ±p/q.", "Test a candidate with {{synthetic division}}. A remainder of {{0}} means it is a root.", "The quotient is the {{depressed polynomial}}. It has degree one less than the original.", "When the quotient is a quadratic that doesn't factor, use the {{quadratic formula}}.", "Irrational solutions come in pairs {{a ± √b}}; imaginary solutions come in {{conjugate pairs}} a ± bi.", "A polynomial of degree n has {{n}} solutions (counting complex ones).", "  Tip: graph the function first. Test a candidate where the graph crosses the {{x-axis}}."], "steps": ["List all ±p/q.", "Use a graph or test values to find a root r (remainder 0).", "Divide by (x − r) with synthetic division. Repeat for a 4th-degree polynomial.", "Solve the quadratic quotient with the quadratic formula.", "List all solutions."], "examples": [{"q": "Solve x^3 − 3x^2 − 2x + 4 = 0.", "a": "Candidates ±1, ±2, ±4. x = 1 gives remainder 0; quotient x^2 − 2x − 4. x = (2 ± √20)/2 = 1 ± √5. Solutions: 1, 1 + √5, 1 − √5", "lines": 6, "grid": false}, {"q": "Solve x^3 + x^2 + 3x − 5 = 0.", "a": "Candidates ±1, ±5. x = 1 works; quotient x^2 + 2x + 5. x = (−2 ± √(−16))/2 = −1 ± 2i. Solutions: 1, −1 + 2i, −1 − 2i", "lines": 6, "grid": false}, {"q": "Solve 2x^3 − 7x^2 − 2x + 1 = 0.", "a": "Candidates ±1, ±1/2. x = −1/2 works; quotient 2x^2 − 8x + 2 = 2(x^2 − 4x + 1). x = 2 ± √3. Solutions: −1/2, 2 + √3, 2 − √3", "lines": 7, "grid": false}, {"q": "Challenge: Solve x^4 − 12x^2 − 8x + 3 = 0.", "a": "x = −1 and x = −3 are roots; after dividing twice the quotient is x^2 − 4x + 1. x = 2 ± √3. Solutions: −3, −1, 2 + √3, 2 − √3", "lines": 8, "grid": false}], "tryit": [{"q": "Solve x^3 − 5x^2 + 5x + 3 = 0.", "a": "x = 3 works; quotient x^2 − 2x − 1. Solutions: 3, 1 + √2, 1 − √2"}, {"q": "Solve 3x^3 + 4x^2 + 11x − 10 = 0.", "a": "x = 2/3 works; quotient 3x^2 + 6x + 15 = 3(x^2 + 2x + 5). Solutions: 2/3, −1 + 2i, −1 − 2i"}], "watch": "using rational root theorem to solve polynomial equations"};
   NOTES["poly.remainder"] = {"title": "Remainder and Factor Theorems", "goals": ["I can use the Remainder Theorem to find a remainder by evaluating f(c).", "I can use the Factor Theorem to decide whether (x − c) is a factor.", "I can find an unknown coefficient k so that a binomial is a factor or gives a certain remainder."], "hook": "Instead of plugging a big number into a profit formula, you can find the same answer with a remainder, and vice versa. These theorems also let engineers check whether a dimension fits a volume formula exactly.", "notes": ["Remainder Theorem: when f(x) is divided by (x − c), the remainder is {{f(c)}}.", "  Dividing by (x + 2) means c = {{−2}}.", "Factor Theorem: (x − c) is a factor of f(x) exactly when {{f(c) = 0}}.", "To find an unknown k: plug c into f(x), set it equal to the {{remainder}} you want (use {{0}} for a factor), then solve for k.", "Once you know (x − c) is a factor, divide to get the {{other factor}} and factor completely."], "examples": [{"q": "Use the Remainder Theorem to find the remainder when f(x) = 2x^3 − 4x^2 + 3x − 5 is divided by (x + 2).", "a": "f(−2) = −16 − 16 − 6 − 5 = −43", "lines": 3, "grid": false}, {"q": "A company's profit (hundreds of dollars) is P(x) = −2x^3 + 30x^2 + 50x − 100. Find the remainder when P(x) is divided by (x − 10). What does it mean?", "a": "P(10) = −2000 + 3000 + 500 − 100 = 1400. Selling 10 thousand items gives a profit of 1400 hundred dollars ($140,000).", "lines": 3, "grid": false}, {"q": "A box's volume is V(x) = x^3 + 7x^2 + 14x + 8. Show that (x + 4) is a factor, then factor completely.", "a": "V(−4) = −64 + 112 − 56 + 8 = 0, so (x + 4) is a factor. Quotient x^2 + 3x + 2, so V(x) = (x + 4)(x + 1)(x + 2).", "lines": 5, "grid": false}, {"q": "Find k so that when x^3 − kx^2 + 2kx − 4 is divided by (x + 1), the remainder is −11.", "a": "f(−1) = −1 − k − 2k − 4 = −5 − 3k = −11 → k = 2", "lines": 4, "grid": false}, {"q": "Challenge: Find k so that (x − 2) is a factor of x^3 + 2kx^2 + kx + 22.", "a": "f(2) = 8 + 8k + 2k + 22 = 10k + 30 = 0 → k = −3", "lines": 4, "grid": false}], "tryit": [{"q": "A store's revenue (thousands of dollars) is R(x) = x^3 + 5x^2 − 2x + 1. Use the Remainder Theorem to find the remainder when R(x) is divided by (x − 1). What does it mean?", "a": "R(1) = 5: when x = 1, revenue is $5,000."}, {"q": "Find k so that (x − 1) is a factor of x^3 + kx^2 − 2kx + 8.", "a": "f(1) = 1 + k − 2k + 8 = 9 − k = 0 → k = 9"}, {"q": "Is (x − 3) a factor of x^3 − 4x^2 + x + 6? If so, factor completely.", "a": "f(3) = 0, yes. (x − 3)(x − 2)(x + 1)"}], "watch": "remainder theorem and factor theorem find k"};
   NOTES["poly.word"] = {"title": "Polynomial Word Problems", "goals": ["I can evaluate a polynomial model and explain what the answer means.", "I can write and solve a volume equation to find the dimensions of a box, tank, or pyramid.", "I can use a graph or calculator to solve a polynomial model, reject answers that do not make sense, and round correctly."], "hook": "Packaging companies, aquarium builders, and theme parks all use polynomial models. A single volume or height equation can tell you what size to cut, how big to build, or how high a coaster climbs.", "notes": ["Volume of a box: V = {{length · width · height}}. Volume of a pyramid: V = {{(1/3)lwh}}. Volume of a cylinder: V = {{πr^2h}}.", "To find dimensions: set the volume expression {{equal to}} the given volume, move everything to one side (= 0), then solve.", "Solve with the Rational Root Theorem and synthetic division, or graph y_1 = expression and y_2 = volume and use {{intersect}}.", "Open-top box from a sheet: cut squares of side x, so the box is {{x}} tall, (L − 2x) long, and (W − 2x) wide. x must be between 0 and {{half the shorter side}}.", "Reject answers that are {{negative}}, imaginary, or make a side length 0 or negative.", "For the highest or lowest point of a model, graph it and use {{maximum/minimum}} on the calculator. Read the question for the rounding place."], "steps": ["Define the variable and label each dimension.", "Write the equation (formula = given amount).", "Set it equal to 0 and solve (factor, RRT, or graph).", "Check that answers make sense; reject the rest.", "Answer with units and correct rounding."], "examples": [{"q": "Monthly sales (thousands) of a video game t months after release are S(t) = −t^3 + 10t^2 + 40. Find the sales at month 3 and month 6. Which month sold more?", "a": "S(3) = −27 + 90 + 40 = 103 thousand; S(6) = −216 + 360 + 40 = 184 thousand. Month 6 sold more.", "lines": 4, "grid": false}, {"q": "A fish tank has length (x + 4) in, width x in, and height (x − 2) in. Its volume is 1,920 in³. Find the dimensions.", "a": "x(x + 4)(x − 2) = 1920 → x^3 + 2x^2 − 8x − 1920 = 0. x = 12 works (synthetic division remainder 0); the quotient x^2 + 14x + 160 has no real zeros. Dimensions: 16 in × 12 in × 10 in.", "lines": 7, "grid": false}, {"q": "A soup can's height is 4 cm more than its radius, and its volume (V = πr^2h) is 300 cm³. Find the radius and height to the nearest tenth.", "a": "πr^2(r + 4) = 300. Graph y_1 = πx^2(x + 4), y_2 = 300 and intersect: r ≈ 3.6 cm, h ≈ 7.6 cm (r ≈ 3.555).", "lines": 5, "grid": false}, {"q": "Challenge: Equal squares are cut from the corners of a 16 in by 10 in sheet of cardboard, and the sides are folded up into an open box with volume 112 in³. What size squares could be cut? Round to the nearest tenth.", "a": "x(16 − 2x)(10 − 2x) = 112 → 4x^3 − 52x^2 + 160x − 112 = 0 → x^3 − 13x^2 + 40x − 28 = 0. x = 1 works; quotient x^2 − 12x + 28 gives x = 6 ± 2√2 ≈ 8.8 or 3.2. Since 0 < x < 5, reject 8.8. Squares of 1 in or about 3.2 in.", "lines": 8, "grid": false}, {"q": "Challenge: Oranges are stacked in a square pyramid: 1 on top, then 4, then 9, and so on. The total for n layers is n(n + 1)(2n + 1)/6. How many layers hold 140 oranges?", "a": "n(n + 1)(2n + 1) = 840 → 2n^3 + 3n^2 + n − 840 = 0. n = 7 works (7 · 8 · 15 = 840). 7 layers.", "lines": 6, "grid": false}], "tryit": [{"q": "Each edge of a cube-shaped planter is increased by 3 in, and the new volume is 1,000 in³. What was the original edge length and volume?", "a": "(x + 3)^3 = 1000 → x + 3 = 10 → x = 7 in; original volume 343 in³"}, {"q": "A coaster's height (ft) after t seconds is h(t) = −0.5t^3 + 6t^2 − 18t + 60 for 0 ≤ t ≤ 10. Use a graph to find the highest point after t = 3 seconds. Round to the nearest tenth.", "a": "Maximum about 60.0 ft at t ≈ 6.0 s"}], "watch": "polynomial word problems volume of a box"};
   NOTES["poly.write"] = {"title": "Writing Polynomial Equations", "goals": ["I can write a polynomial in standard form from its zeros.", "I can use conjugate pairs to include the missing irrational or imaginary zeros.", "I can use a point on the graph to find the leading coefficient a.", "I can describe the characteristics of a polynomial (degree, number of zeros, multiplicity) from its equation."], "hook": "Engineers who design a ramp, a bridge, or a roller coaster often know where the track must touch the ground and one more height. From that information they can build the exact polynomial equation.", "notes": ["If r is a zero, then {{(x − r)}} is a factor. A zero of −4 gives the factor {{(x + 4)}}.", "Conjugate Root Theorem: if a + bi is a zero, then {{a − bi}} is also a zero. If a + √b is a zero, then {{a − √b}} is too.", "Multiply the conjugate pair first: (x − (2 + 3i))(x − (2 − 3i)) = {{x^2 − 4x + 13}} (no i left). Shortcut: x^2 − (sum)x + (product).", "Degree = total number of zeros counting {{multiplicity}}. A zero with multiplicity 2 appears {{twice}}, as (x − r)^2.", "With no point given, use a = 1. With a point, write f(x) = {{a}}(factors), plug in the point, and solve for a. a may be a {{fraction}}.", "If a zero is a fraction like (1 + 3i)/2, the polynomial may have fraction coefficients; multiply through by the {{denominator}} to get integer coefficients."], "steps": ["List all zeros, adding any conjugates.", "Write a factor (x − r) for each zero.", "Multiply conjugate pairs first, then the rest.", "If a point is given, plug it in and solve for a.", "Write the answer in standard form."], "examples": [{"q": "A company's profit P(x), in thousands of dollars, is $0 when it sells x = 1, 4, or 6 hundred items, and P(0) = −48 (it loses $48,000 if it sells nothing). Write the cubic model P(x) in standard form.", "a": "P(x) = a(x − 1)(x − 4)(x − 6); P(0) = −24a = −48 → a = 2. P(x) = 2x^3 − 22x^2 + 68x − 48", "lines": 5, "grid": false}, {"q": "Write a polynomial in standard form with zeros 3 and 2i.", "a": "2i means −2i is also a zero. (x − 3)(x^2 + 4) = x^3 − 3x^2 + 4x − 12", "lines": 4, "grid": false}, {"q": "Write a polynomial in standard form with zeros −1 and 2 + 3i.", "a": "Add 2 − 3i. (x + 1)(x^2 − 4x + 13) = x^3 − 3x^2 + 9x + 13", "lines": 5, "grid": false}, {"q": "Challenge: A designer models a skate-park track whose height p(x) crosses ground level at x = 3 and x = ±2, and dips to p(1) = −9 below ground. Write p(x) in standard form.", "a": "p(x) = a(x − 3)(x^2 − 4) = a(x^3 − 3x^2 − 4x + 12). p(1) = a(6) = −9 → a = −3/2. p(x) = −(3/2)x^3 + (9/2)x^2 + 6x − 18", "lines": 6, "grid": false}, {"q": "Challenge: Write a polynomial with integer coefficients and zeros (1 ± 3i)/2.", "a": "Sum = 1, product = (1 + 9)/4 = 5/2 → x^2 − x + 5/2. Multiply by 2: f(x) = 2x^2 − 2x + 5", "lines": 5, "grid": false}], "tryit": [{"q": "Write a polynomial in standard form with zeros −2, 1, and 4.", "a": "(x + 2)(x − 1)(x − 4) = (x^2 + x − 2)(x − 4) = x^3 − 3x^2 − 6x + 8"}, {"q": "Write a polynomial in standard form with zeros 2 and 1 + √3.", "a": "Add 1 − √3. (x − 2)(x^2 − 2x − 2) = x^3 − 4x^2 + 2x + 4"}, {"q": "The hill on a skate ramp is modeled by a polynomial with zeros −4 and 4 and a height of 8 ft at x = 0. Write the equation.", "a": "y = a(x + 4)(x − 4) = a(x^2 − 16); −16a = 8 → a = −1/2. y = −(1/2)x^2 + 8"}], "watch": "write a polynomial function given zeros and a point"};
