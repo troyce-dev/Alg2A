@@ -12725,9 +12725,12 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     if (a === 'snow') { snap(); const t = L ? L.t : ''; shiftFwd(d); const day = dayOf(d); day.c = 'X'; day.ev = day.ev ? day.ev + ' · No school' : 'No school'; afterChange(t ? `Canceled class. “${t}” and everything after it moved forward one class day.` : 'Canceled class.'); return; }
   });
   let typing = false;
-  $('calSide').addEventListener('focusin', e => { if (e.target.matches('#ceT, #ceN, #cdEv, #sbWhere, #sbGen, #sbDay')) typing = false; });
+  $('calSide').addEventListener('focusin', e => { if (e.target.matches('#ceT, #ceN, #cdEv, #sbWhere, #sbGen, #sbDay, [data-sb]')) typing = false; });
   $('calSide').addEventListener('input', e => {
     const t = e.target, L = C.les[calSel];
+    if (t.matches('[data-sb], [data-sbb]')) { if (!typing) { snap(); typing = true; } const c = subCfg();
+      if (t.dataset.sbb) { c.blk = c.blk.filter(x => x !== t.dataset.sbb); if (t.checked) c.blk.push(t.dataset.sbb); calSave(); typing = false; renderSide(); return; }
+      const ks = t.dataset.sb.split('.'); let o = c; for (const k of ks.slice(0, -1)) o = o[k] = o[k] || {}; o[ks[ks.length - 1]] = t.value; calSave(); return; }
     if (t.matches('#sbWhere, #sbGen, #sbDay')) { if (!typing) { snap(); typing = true; } C.sub = C.sub || {}; if (t.id === 'sbWhere') C.sub.where = t.value; if (t.id === 'sbGen') C.sub.gen = t.value; if (t.id === 'sbDay') L.subn = t.value; calSave(); return; }
     if (!t.matches('#ceT, #ceN, #cdEv')) return;
     if (!typing) { snap(); typing = true; }
@@ -13083,24 +13086,75 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const tryAns = Ns.flatMap(N => (N.tryit || []).map(T => T.a));
     return { L, day, days, title, blocks, mats, tryAns, watch };
   }
+  // school sub-plan template: blocks, bell schedules
+  const SB_BLK = [['b1', 'R1/W1'], ['flex', 'FLEX'], ['b2', 'R2/W2'], ['b3', 'R3/W3'], ['b4', 'R4/W4']];
+  const BELL = [
+    ['REGULAR SCHEDULE', [['R1/W1', '7:15 AM', '8:35 AM', '80 min'], ['FLEX', '8:41 AM', '9:14 AM', '33 min'], ['R2/W2', '9:20 AM', '10:40 AM', '80 min'], ['R3/W3', '10:46 AM', '12:32 PM', '106 min'], ['R4/W4', '12:38 PM', '1:58 PM', '80 min'], ['Lunches take place during R3/W3 blocks'], ['Lunch 1', '10:46 AM', '11:08 AM', '22 min'], ['Lunch 2', '11:14 AM', '11:36 AM', '22 min'], ['Lunch 3', '11:42 AM', '12:04 PM', '22 min'], ['Lunch 4', '12:10 PM', '12:32 PM', '22 min']]],
+    ['EARLY RELEASE DAYS', [['R1/W1', '7:15 AM', '8:20 AM', '65 min'], ['R2/W2', '8:26 AM', '9:31 AM', '65 min'], ['R4/W4', '9:37 AM', '10:42 AM', '65 min'], ['R3/W3', '10:48 AM', '12:23 PM', '95 min'], ['During ER days, lunches will still be served during block 3 (at the end of the day).'], ['Lunch 1', '10:48 AM', '11:08 AM', '20 min'], ['Lunch 2', '11:13 AM', '11:33 AM', '20 min'], ['Lunch 3', '11:38 AM', '11:58 AM', '20 min'], ['Lunch 4', '12:03 PM', '12:23 PM', '20 min']]],
+    ['2 HOUR DELAY', [['Warning Bell', '9:10 AM', '—', '—'], ['Final Warning Bell', '9:14 AM', '—', '—'], ['R1/W1', '9:15 AM', '10:12 AM', '57 min'], ['R2/W2', '10:18 AM', '11:15 AM', '57 min'], ['R3/W3', '11:21 AM', '12:55 PM', '94 min'], ['R4/W4', '1:01 PM', '1:58 PM', '57 min'], ['Lunches take place during R3/W3 blocks'], ['Lunch 1', '11:21 AM', '11:43 AM', '22 min'], ['Lunch 2', '11:45 AM', '12:07 PM', '22 min'], ['Lunch 3', '12:09 PM', '12:31 PM', '22 min'], ['Lunch 4', '12:33 PM', '12:55 PM', '22 min']]]];
+  const subCfg = () => { C.sub = C.sub || {}; const c = C.sub; if (!Array.isArray(c.blk)) c.blk = ['b1']; c.o = c.o || {}; SB_BLK.forEach(([k]) => { c.o[k] = c.o[k] || {}; }); return c; };
+  const FLEX_IDEA = 'Take attendance. Students use FLEX as a quiet study hall: finish missing or late work, study for upcoming quizzes and tests, or read quietly. Students who signed up to see another teacher may go with a pass.';
+  // the plan text for a block where this course meets (shown on the page students may see: no personal details)
+  function subPlanText(d, blk) {
+    const P = subPlan(d), L = P.L, ws = wsFor(d).map(k => EXAMS[k].title), cfg = subCfg(), ex = ['test', 'quiz'].includes(L.k), out = [];
+    const xk = examsFor(d).find(k => EXAMS[k].kind !== 'ws' && !EXAMS[k].alt);
+    out.push(ex ? `Students are taking the ${xk ? EXAMS[xk].title : `${UNIT[L.u] || ''} ${KINDS[L.k].toLowerCase()}`.trim()} today.` : L.k === 'review' ? `Review day: “${P.title}”. Students review with the notes and complete the review worksheet.` : L.k === 'project' ? 'Students continue working on their project with their teams.' : `Students learn “${P.title}” on their own from a completed notes packet (every example worked out), then complete the assignment.`);
+    let t = 0; P.blocks.forEach(([m, a, w]) => { out.push(`${t}–${t + m} min · ${a}: ${w}`); t += m; });
+    if (blk === 'b3') out.push('Lunch is during this block. Follow the bell schedule for this class’s lunch wave, then pick up where students left off.');
+    if (ws.length && !ex) out.push(`Assignment: ${ws.join('; ')}.`);
+    if (ws.length && L.k === 'quiz') out.push(`After the quiz: ${ws.join('; ')}.`);
+    out.push('Materials: ' + P.mats.map(m => m.replace(/; it is attached after this page/, '')).filter(m => !(ws.length && /^Assignment worksheet/.test(m))).concat(ws.map(w => `${w} (one per student)`)).join('; ') + '.');
+    if (cfg.where) out.push('Where to find materials: ' + cfg.where);
+    if (L.subn) out.push('Today: ' + L.subn);
+    out.push(ex ? 'More details for the sub are on the pages after the bell schedules.' : 'More details, the “You Try” answers, and the completed notes are on the pages after the bell schedules.');
+    return out;
+  }
+  function subFinish(d) {
+    const L = C.les[d], ws = wsFor(d).map(k => EXAMS[k].title);
+    if (L.k === 'test') return 'Turn in the test, then work quietly on other classwork or read. Phones stay away until every test is collected.';
+    if (L.k === 'quiz') return `Turn in the quiz, then start ${ws.length ? `“${ws[0]}”` : 'the assignment worksheet'}. When that is done, work quietly on missing work or other classwork.`;
+    if (L.k === 'review') return 'Check answers with the key at the front of the room, redo any missed problems, then make a one-page study sheet for the test (formulas, steps, one example of each type).';
+    if (L.k === 'project') return 'Finish the team’s progress note, then help a teammate or polish the project using the rubric.';
+    return 'Check the answers with the key at the front of the room and fix any mistakes. Then try the challenge (last) problems on the assignment, and after that work quietly on missing work or other classwork.';
+  }
   async function subDoc(d) {
-    picId = 1; const P = subPlan(d), L = P.L, kr = [];
-    const rowsInfo = [['Course', S.course || 'Algebra 2A'], ['Date', `${dLong(d)} (${TNAME[P.day.c]})`], ['Class length', `${PERIOD} minutes`], ['Lesson', L.t]];
-    let b = wPara(wr('Substitute Plan', { sz: 44, f: 'Calibri Light' }), { jc: 'center', after: 160 });
-    b += wTable([2200, 8600], rowsInfo.map(([k, v]) => [wPara(wr(k, { b: true }), { after: 0 }), wPara(wr(v), { after: 0 })]));
+    picId = 1; const P = subPlan(d), L = P.L, kr = [], cfg = subCfg();
+    const G = (t, o = {}) => wr(t, { f: 'Georgia', sz: 20, ...o }), GP = (runs, o = {}) => wPara(runs, { after: 20, line: 240, ...o });
+    let b = GP(G('Substitute Plans', { b: true, sz: 32 }), { jc: 'center', after: 80 });
+    b += wTable([5400, 5400], [[GP(G('Date: ', { b: true, i: true }) + G(`${dLong(d)} (${TNAME[P.day.c]})`)), GP(G('Teacher: ', { b: true, i: true }) + G(cfg.teacher || ''))]]);
+    b += GP(G('This page may be displayed for students - do not include any personal details on this page!', { b: true, i: true, c: 'FF0000' }), { jc: 'center', after: 160 });
+    const lines = arr => arr.map(x => GP(G(x), { after: 40 })).join('');
+    SB_BLK.forEach(([k, lab]) => {
+      const mine = cfg.blk.includes(k), o = cfg.o[k] || {};
+      const head = GP(G(lab, { b: true, sz: 30 })) + GP(G('Location: ', { b: true }) + G(mine ? (cfg.loc || o.l || '') : (o.l || ''))) + GP(G('Class Name: ', { b: true }) + G(mine ? (S.course || 'Algebra 2A') : (o.n || '')));
+      let rows;
+      if (k === 'flex') rows = [[head], [GP(G('Flex Plan:', { b: true })) + lines((o.p || FLEX_IDEA).split(/\n+/))]];
+      else rows = [[head], [GP(G('Class/Lesson Plan:', { b: true })) + (mine ? lines(subPlanText(d, k)) : lines((o.p || '').split(/\n+/).filter(Boolean)) || wBlank(2))], [GP(G('What should students do if finished with work?', { b: true })) + (mine ? lines([subFinish(d)]) : lines((o.f || '').split(/\n+/).filter(Boolean)) || wBlank(2))]];
+      b += wTable([10800], rows);
+    });
+    b += GP(G('Bell Schedules', { b: true, sz: 32 }), { jc: 'center', pb: true, after: 120 });
+    BELL.forEach(([name, rows]) => {
+      b += wPara(wr(name, { b: true, sz: 18, f: 'Arial' }), { shd: 'C9C9C9', before: 120, after: 60 });
+      const A = (t, o = {}) => wPara(wr(t, { f: 'Arial', sz: 18, ...o }), { after: 0 });
+      b += wTable([3700, 2300, 2300, 1700], [[A(''), A('Start Time', { b: true, c: 'FFFFFF' }), A('End Time', { b: true, c: 'FFFFFF' }), A('Length', { b: true, c: 'FFFFFF' })], ...rows.map(r => r.length === 1 ? [A(r[0], { b: true }), A(''), A(''), A('')] : [A(r[0], { b: true }), A(r[1]), A(r[2]), A(r[3])])], { header: true, hfill: 'D9232D', bc: 'D9D9D9', center: true });
+    });
+    // teacher details: not for display
+    b += wPara(wr('Details for the substitute', { sz: 40, f: 'Calibri Light' }), { jc: 'center', after: 160, pb: true });
+    b += wPara(wr(`${S.course || 'Algebra 2A'} · ${L.t} · ${SB_BLK.filter(([k]) => cfg.blk.includes(k)).map(x => x[1]).join(', ') || 'block not set'}`, { i: true }), { jc: 'center', after: 160 });
     b += wSubHead('Thank you for covering my class!');
     b += wPara(wr(P.L.k === 'test' || P.L.k === 'quiz' ? `Students are taking a ${KINDS[L.k].toLowerCase()} today.` : 'Students are learning today’s lesson on their own from a completed notes packet with worked examples, then completing an assignment.'));
-    if (C.sub && C.sub.where) b += wPara(wr('Where to find materials: ', { b: true }) + wr(C.sub.where));
+    if (cfg.where) b += wPara(wr('Where to find materials: ', { b: true }) + wr(cfg.where));
     b += wSubHead('Materials');
     P.mats.forEach(m => { b += wPara(wr('☐\t') + wr(m), { ind: 400, hang: 400, after: 40 }); });
+    wsFor(d).forEach(k => { b += wPara(wr('☐\t') + wr(`${EXAMS[k].title} (one per student)`), { ind: 400, hang: 400, after: 40 }); });
     b += wSubHead('Schedule');
-    let t = 0; b += wTable([1500, 2300, 7000], [[wPara(wr('Minutes', { b: true }), { after: 0 }), wPara(wr('Activity', { b: true }), { after: 0 }), wPara(wr('What to do', { b: true }), { after: 0 })], ...P.blocks.map(([m, a, w]) => { const r = [wPara(wr(`${t}–${t + m}`), { after: 0 }), wPara(wr(a, { b: true }), { after: 0 }), wPara(wr(w), { after: 0 })]; t += m; return r; })], { header: true, hfill: 'E2EFD9' });
-    if (UDL) { const k = L.k === 'test' || L.k === 'quiz' ? L.k : L.k === 'review' || L.k === 'project' ? L.k : 'notes', built = L.k === 'test' || L.k === 'quiz' || L.k === 'review' || L.k === 'project' ? UDL_ACT[k] : ['Students set their own pace through the completed notes and rate each goal 1–4.', 'A completed notes packet with every example worked out, plus a video search phrase.', 'Students show work any clear way, check “You Try” answers, then complete the assignment.'];
+    let t = 0; b += wTable([1500, 2300, 7000], [[wPara(wr('Minutes', { b: true }), { after: 0 }), wPara(wr('Activity', { b: true }), { after: 0 }), wPara(wr('What to do', { b: true }), { after: 0 })], ...P.blocks.map(([m, a, w]) => { const r = [wPara(wr(`${t}–${t + m}`), { after: 0 }), wPara(wr(a, { b: true }), { after: 0 }), wPara(wr(w), { after: 0 })]; t += m; return r; })], { header: true, hfill: 'E8EDF3' });
+    if (cfg.blk.includes('b3')) b += wPara(wr('R3/W3 is 106 minutes with lunch inside the block; stretch the assignment time to fill it.', { i: true }));
+    if (UDL) { const k = L.k === 'test' || L.k === 'quiz' ? L.k : L.k === 'review' || L.k === 'project' ? L.k : 'notes', built = L.k === 'test' || L.k === 'quiz' || L.k === 'review' || L.k === 'project' ? UDL_ACT[k] : ['Students set their own pace through the completed notes and rate each goal 1–4.', 'A completed notes packet with every example worked out, plus a video search phrase.', 'Students choose how to show their work on the assignment: written steps, a labeled sketch, or a partner explanation.'];
       b += udlDocx(udlFrame(topicsOf(d), built), null, false, 10800); }
     b += wSubHead('Expectations');
-    ['Phones stay away unless I have said otherwise.', 'Quiet partner talk is fine during the notes; the assignment is done on their own.', 'Early finishers: try the challenge examples in the notes, or work on other math.', 'Please leave a note with absent students, anyone who was especially helpful, and anything I should know.'].forEach(m => { b += wPara(wr('•\t') + wr(m), { ind: 400, hang: 400, after: 40 }); });
-    if (C.sub && C.sub.gen) { b += wSubHead('Notes from me'); C.sub.gen.split(/\n+/).forEach(l => { if (l.trim()) b += wPara(wr(l.trim())); }); }
-    if (L.subn) b += wPara(wr('For today: ', { b: true }) + wr(L.subn));
+    ['Phones stay away unless I have said otherwise.', 'Quiet partner talk is fine during the notes; the assignment is done on their own.', 'Early finishers: see “What should students do if finished with work?” on page 1.', 'Please leave a note with absent students, anyone who was especially helpful, and anything I should know.'].forEach(m => { b += wPara(wr('•\t') + wr(m), { ind: 400, hang: 400, after: 40 }); });
+    if (cfg.gen) { b += wSubHead('Notes from me'); cfg.gen.split(/\n+/).forEach(l => { if (l.trim()) b += wPara(wr(l.trim())); }); }
     if (P.tryAns.length) { b += wSubHead('“You Try” answers to read aloud'); b += wPara(P.tryAns.map((a, i) => wr(`${i + 1}) `, { b: true }) + wMini(a, 'n') + wr('    ')).join('')); }
     if (L.k !== 'test' && L.k !== 'quiz' && L.k !== 'project') b += notesBody(P.days, 'filled', kr);
     return docxBlob(b, /rIdGrid/.test(b));
@@ -13128,17 +13182,30 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       <div class="btns" style="margin-top:10px"><button type="button" class="btn sm primary" data-a="act-build">Build this activity</button></div></div>`;
   }
   function subTabHtml(d) {
-    const P = subPlan(d), L = P.L; let t = 0;
-    return `<div class="card"><h4>Sub plan for ${esc(dLong(d))}</h4><p>${L.k === 'test' || L.k === 'quiz' ? `Students take the ${KINDS[L.k].toLowerCase()} with the sub.` : 'Students learn the lesson on their own from a completed notes packet (blanks filled in and every example worked out), then complete an assignment.'}</p>
+    const P = subPlan(d), L = P.L, cfg = subCfg(), ws = wsFor(d); let t = 0;
+    const v = x => esc(x || '');
+    return `<div class="card"><h4>Sub plan for ${esc(dLong(d))}</h4><p>Built on your school’s <b>Substitute Plans</b> template: Date/Teacher, each block (R1/W1, FLEX, R2/W2, R3/W3, R4/W4) with Location, Class Name, Class/Lesson Plan and “What should students do if finished with work?”, then the bell schedules. Your blocks are filled in from this day’s lesson; details, the answer key and the completed notes follow.</p>
       <ol class="tl">${P.blocks.map(([m, a, w]) => { const r = `<li><b class="m">${t}–${t + m}</b><span><b>${esc(a)}${UDL ? udlBadge(a) : ''}</b>${esc(w)}</span></li>`; t += m; return r; }).join('')}</ol>
-      <p style="margin-top:8px"><b>Materials:</b> ${P.mats.map(esc).join('; ')}</p>
-      <div class="btns"><button type="button" class="btn sm primary" data-a="sub-doc">Download sub plan (Word)</button><button type="button" class="btn sm" data-a="sub-ws" ${topicsOf(d).length ? '' : 'disabled'}>Make the assignment</button></div>
-      ${UDL ? `<p class="hint">UDL is on: the Word file adds a student UDL frame (goals, a 1–4 self-rating, and engagement, representation, and action &amp; expression supports) for the sub to hand out with the assignment.</p>` : ''}
-      <p class="hint">The Word file has the plan on page 1 and the completed notes after it. “Make the assignment” builds the worksheet; print it with Print to PDF or Word document.</p></div>
+      <p style="margin-top:8px"><b>Materials:</b> ${P.mats.filter(m => !(ws.length && /^Assignment worksheet/.test(m))).map(esc).join('; ')}${ws.length ? `; ${ws.map(k => esc(EXAMS[k].title)).join('; ')}` : ''}</p>
+      <p><b>If finished early:</b> ${esc(subFinish(d))}</p>
+      <div class="btns"><button type="button" class="btn sm primary" data-a="sub-doc">Download sub plan (Word)</button>${ws.length ? `<button type="button" class="btn sm" data-a="exam" data-k="${ws[0]}">Open the assignment</button>` : ''}<button type="button" class="btn sm" data-a="sub-ws" ${topicsOf(d).length ? '' : 'disabled'}>${ws.length ? 'Make a new assignment' : 'Make the assignment'}</button></div>
+      ${UDL ? `<p class="hint">UDL is on: the Word file adds a student UDL frame for the sub to hand out with the assignment.</p>` : ''}
+      <p class="hint">Page 1 may be shown to students, so it has no personal details. Everything you type below is saved for every sub plan.</p></div>
+      <div class="card"><h4>Template details</h4>
+      <label class="f">Teacher (top of page 1)<input type="text" data-sb="teacher" maxlength="60" value="${v(cfg.teacher)}" placeholder="e.g. Mr. Smith"></label>
+      <label class="f">${esc(S.course || 'Algebra 2A')} location<input type="text" data-sb="loc" maxlength="60" value="${v(cfg.loc)}" placeholder="e.g. Room 214"></label>
+      <p class="hint" style="margin:6px 0 2px">${esc(S.course || 'Algebra 2A')} meets in (its plan is filled in automatically):</p>
+      <div class="radios" style="display:flex;flex-wrap:wrap;gap:10px">${SB_BLK.filter(x => x[0] !== 'flex').map(([k, l]) => `<label class="rad-l"><input type="checkbox" data-sbb="${k}" ${cfg.blk.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <details style="margin-top:8px"><summary><b>Your other blocks and FLEX</b> (class name, location, plan)</summary>
+      ${SB_BLK.filter(([k]) => k === 'flex' || !cfg.blk.includes(k)).map(([k, l]) => { const o = cfg.o[k]; return `<fieldset class="sbo" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;margin:8px 0"><legend><b>${l}</b></legend>
+        <label class="f">Class name<input type="text" data-sb="o.${k}.n" maxlength="60" value="${v(o.n)}" placeholder="${k === 'flex' ? 'e.g. FLEX' : 'e.g. Geometry, or Planning'}"></label>
+        <label class="f">Location<input type="text" data-sb="o.${k}.l" maxlength="60" value="${v(o.l)}"></label>
+        <label class="f">${k === 'flex' ? 'Flex plan' : 'Class/Lesson plan'}<textarea data-sb="o.${k}.p" maxlength="600" placeholder="${k === 'flex' ? esc(FLEX_IDEA) : 'Left blank in Word if empty'}">${v(o.p)}</textarea></label>
+        ${k === 'flex' ? '' : `<label class="f">If finished with work<textarea data-sb="o.${k}.f" maxlength="300">${v(o.f)}</textarea></label>`}</fieldset>`; }).join('')}</details></div>
       <div class="card"><h4>Details for the sub</h4>
       <label class="f">Where to find materials (every sub plan)<input type="text" id="sbWhere" maxlength="120" value="${esc((C.sub && C.sub.where) || '')}" placeholder="e.g. Blue sub folder on my desk"></label>
-      <label class="f">Notes for any sub (every sub plan)<textarea id="sbGen" maxlength="600" placeholder="Seating chart location, helpful students, bathroom pass, fire-drill route…">${esc((C.sub && C.sub.gen) || '')}</textarea></label>
-      <label class="f">Notes for this day only<textarea id="sbDay" maxlength="300" placeholder="e.g. Period 3 has an assembly">${esc(L.subn || '')}</textarea></label></div>`;
+      <label class="f">Notes for any sub (every sub plan; on the details pages, not page 1)<textarea id="sbGen" maxlength="600" placeholder="Seating chart location, helpful students, bathroom pass, fire-drill route…">${esc((C.sub && C.sub.gen) || '')}</textarea></label>
+      <label class="f">Notes for this day only (shows on page 1: no student names)<textarea id="sbDay" maxlength="300" placeholder="e.g. Period 3 has an assembly">${esc(L.subn || '')}</textarea></label></div>`;
   }
   async function dlDoc(btn, label, make, name) {
     if (busy) return; busy = true; btn.disabled = true; btn.textContent = 'Building…';
