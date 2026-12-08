@@ -98,6 +98,14 @@ label.f input { display: block; width: 100%; margin-top: 5px; padding: 8px 11px;
 /* ---------- printed page (fixed letter size) ---------- */
 .page { width: 816px; height: 1056px; background: #fff; color: #15181F; padding: 46px 54px 0; position: relative; font-family: var(--math); font-size: 15.5px; line-height: 1.45; box-shadow: 0 1px 2px rgba(20, 30, 50, .14), 0 10px 30px rgba(20, 30, 50, .12); }
 .pbody { height: 950px; overflow: hidden; }
+.page.fit1 .work { height: max(0px, calc(56px + var(--sp, 0px) / 2)); } .page.fit1 .c1 .work { height: max(0px, calc(76px + var(--sp, 0px) / 2)); } .page.fit1 .mc .work { height: 6px; }
+.page.fit2 .work { height: 18px !important; } .page.fit2 .rw { padding-top: 2px; } .page.fit2 .pbody { font-size: 14px; line-height: 1.35; }
+.page.fit3 .pbody > * { zoom: .84; }
+#sheets .it[draggable="true"] { cursor: grab; }
+#sheets .it.dragging { opacity: .45; }
+#sheets .page.drop { outline: 3px dashed var(--focus, #2F6FEB); outline-offset: 4px; }
+.ppg { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; }
+.ppg select { padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); font: inherit; font-size: .85rem; }
 .pfoot { position: absolute; left: 54px; right: 54px; bottom: 22px; display: flex; justify-content: space-between; font-family: var(--ui); font-size: 11px; color: #6A7280; }
 .wh { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; border-bottom: 1.5px solid #15181F; padding-bottom: 9px; margin-bottom: 12px; }
 .wt { font-size: 1.45em; font-weight: 600; line-height: 1.2; }
@@ -345,17 +353,20 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
 .cd .dn { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--muted); font-weight: 700; }
 .cd .lt { font-weight: 700; overflow-wrap: anywhere; }
 .cd .ev { font-size: .74rem; font-style: italic; color: var(--muted); overflow-wrap: anywhere; }
-.cd .bd { margin-left: auto; font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.cd .dn { flex-wrap: wrap; row-gap: 3px; }
+.cd .bds { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; min-width: 0; }
+.cd .bd { font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .bd.notes { background: var(--nbg); color: var(--blue); }
 .bd.sc { background: var(--okbg); color: var(--ok); }
 .bd.as { background: var(--abg); color: var(--red); }
-.bd.wsb { background: #E4ECFA; color: #1F4FB8; margin-left: 3px; }
+.bd.wsb { background: #E4ECFA; color: #1F4FB8; }
 .xfl { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .xfl li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
 .xfl li:first-child { border-top: 0; padding-top: 0; }
 .xfl small { display: block; color: var(--muted); font-size: .78rem; }
 .exsw { padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); font: inherit; font-size: .85rem; max-width: 260px; }
 .cd.mine { border-left-width: 5px; }
+.cd.mine.isr { background: var(--rbg); }
 .cd.mine.open .lt { color: var(--muted); font-weight: 400; font-style: italic; }
 .cd.other { background: repeating-linear-gradient(135deg, var(--soft), var(--soft) 6px, transparent 6px, transparent 12px); color: var(--muted); min-height: 0; }
 .cd.other.isr { background: repeating-linear-gradient(135deg, var(--rbg), var(--rbg) 6px, transparent 6px, transparent 12px); }
@@ -534,12 +545,13 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
         <button type="button" class="btn" id="clearAll" title="Remove everything from the worksheet">Start over</button>
         <button type="button" class="btn" id="fresh">New questions</button>
         <span class="exbar" id="exBar" hidden><button type="button" class="btn" id="exScr" title="Shuffle the order of the problems inside each section">Scramble</button><button type="button" class="btn" id="exNew" title="Replace every problem with a similar one in the same format">Regenerate all</button><button type="button" class="btn" id="exOrig" title="Go back to your original quiz, test, or worksheet">Original</button></span><select class="exsw" id="exSwitch" aria-label="Switch to another worksheet for this day" hidden></select>
+        <label class="ppg" title="How many problems go on each page. You can also drag a problem onto another page in the preview.">Problems per page <select id="perPage"><option value="0">Auto</option></select></label><button type="button" class="btn" id="layReset" hidden title="Undo your page changes (dragged problems and problems per page)">Reset pages</button>
         <button type="button" class="btn" id="docx">Word document</button>
         <button type="button" class="btn primary" id="pdf">Print to PDF</button>
       </div>
     </div>
     <p class="note" id="pnote" role="status"></p>
-    <p class="note ehint" id="ehint">Click a problem to select it. <kbd>Space</kbd> swaps it for a new one from the same topic, <kbd>Delete</kbd> removes it, <kbd>+</kbd> and <kbd>−</kbd> add or remove writing space under it, and double-clicking lets you edit it. Directions work the same way: click to select and press <kbd>Delete</kbd>, or double-click to change them. Problems inside activities and lessons (cards, stations, examples, exit tickets) work the same way: click one, press <kbd>Space</kbd> for a similar problem, or double-click to edit the question (or the answer, on the answer key). For a project, click its title and press <kbd>Space</kbd> for a different project. With nothing selected, <kbd>Space</kbd> gives you all new problems.</p>
+    <p class="note ehint" id="ehint">Click a problem to select it. <kbd>Space</kbd> swaps it for a new one from the same topic, <kbd>Delete</kbd> removes it, <kbd>+</kbd> and <kbd>−</kbd> add or remove writing space under it, and double-clicking lets you edit it. Drag a problem onto another page to move it there (the page shrinks the writing space to fit), or set <b>Problems per page</b>. Directions work the same way: click to select and press <kbd>Delete</kbd>, or double-click to change them. Problems inside activities and lessons (cards, stations, examples, exit tickets) work the same way: click one, press <kbd>Space</kbd> for a similar problem, or double-click to edit the question (or the answer, on the answer key). For a project, click its title and press <kbd>Space</kbd> for a different project. With nothing selected, <kbd>Space</kbd> gives you all new problems.</p>
     <div id="sheets"></div>
   </main>
 </div>
@@ -12187,7 +12199,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   const UNIT = { lin: 'Linear', oops: 'Order of operations', quadf: 'Quadratic equations & graphs', solveq: 'Solving quadratic equations', poly: 'Polynomial equations', rad: 'Radical equations & expressions', exp: 'Exponents & logarithms', ratl: 'Rational functions', seq: 'Sequences & series', trig: 'Right triangle trigonometry', exam: 'My quizzes & tests' };
   const PRE = ['Easy', 'Medium', 'Hard'];
   const LS = 'ws-maker-v2';
-  const DEF = { course: 'Algebra 2A', title: 'Algebra 2 Practice', subtitle: '', versions: 1, key: true, meta: true, box: true, sections: [] };
+  const DEF = { course: 'Algebra 2A', title: 'Algebra 2 Practice', subtitle: '', versions: 1, key: true, meta: true, box: true, sections: [], lay: { per: 0, br: {} } };
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const safe = h => String(h).replace(/<(?=[^a-zA-Z\/!])/g, '&lt;');
@@ -12316,7 +12328,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(LS));
-      if (v && Array.isArray(v.sections)) return { ...DEF, ...v, sections: v.sections.filter(s => catById(s.cat) && subFor(catById(s.cat), s.sub)) };
+      if (v && Array.isArray(v.sections)) return { ...DEF, ...v, course: (v.course || '').trim() || DEF.course, sections: v.sections.filter(s => catById(s.cat) && subFor(catById(s.cat), s.sub)) };
       const old = JSON.parse(localStorage.getItem('ws-maker-v1'));
       if (old && Array.isArray(old.sections)) return { ...DEF, title: old.title || DEF.title, subtitle: old.subtitle || '', versions: old.versions || 1, key: old.key !== false, meta: old.meta !== false, box: old.box !== false,
         sections: old.sections.filter(s => catById(s.cat) && subFor(catById(s.cat), s.sub)).map(s => ({ id: s.id, cat: s.cat, sub: s.sub, n: s.n, fmt: old.fmt || 'fr', o: presetOpts(subFor(catById(s.cat), s.sub), (s.d || 2) - 1) })) };
@@ -12664,31 +12676,45 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       if (ed.show) out.push({ brk: !!(X && X.s.brk), html: `<div class="dir" data-dir="${ed.run.join(',')}"><span class="dt">${safe(ed.text)}</span>${ut ? `<div class="udlg">Goal: ${miniHtml(ut.goal)}</div>` : ''}${key && sec.fmt === 'sat' ? `<div class="satnote">${esc(satNote(cat, sec.sub))}</div>` : ''}</div>`, keep: true });
       else if (si === ed.head) out.push({ html: '<div class="dir-gap"></div>' });
       if (items.stem) out.push({ html: `<div class="stem">${safe(items.stem)}</div>`, keep: true });
-      const per = one ? 1 : 2;
-      for (let i = 0; i < items.length; i += per) out.push({ html: `<div class="${cls}">${items.slice(i, i + per).map((it, j) => itemHtml(it, n + i + j, key, `${si}:${v}:${i + j}`)).join('')}</div>` });
+      const per = one ? 1 : 2, br = key ? {} : layOf().br;
+      for (let i = 0; i < items.length;) { let k = 1; while (k < per && i + k < items.length && br[`${sec.id}:${i + k}`] !== 'b') k++;
+        out.push({ ik: items.slice(i, i + k).map((_, j) => `${sec.id}:${i + j}`), html: `<div class="${cls}">${items.slice(i, i + k).map((it, j) => itemHtml(it, n + i + j, key, `${si}:${v}:${i + j}`)).join('')}</div>` }); i += k; }
       n += items.length;
     });
     return out;
   }
-  function paginate(blocks, host, label) {
-    const pages = [];
-    const newPage = () => { const p = document.createElement('div'); p.className = 'page'; p.innerHTML = '<div class="pbody"></div><div class="pfoot"><span></span><span></span></div>'; host.appendChild(p); pages.push(p); return p.firstChild; };
+  function layOf() { if (!S.lay || typeof S.lay !== 'object') S.lay = { per: 0, br: {} }; S.lay.br = S.lay.br || {}; S.lay.per = +S.lay.per || 0; return S.lay; }
+  // lay (student pages only): your page choices — problems per page, and problems dragged to start a page ('b') or pulled back onto the page before ('k')
+  function paginate(blocks, host, label, lay) {
+    const pages = []; let cnt = 0;
+    const newPage = () => { const p = document.createElement('div'); p.className = 'page'; p.innerHTML = '<div class="pbody"></div><div class="pfoot"><span></span><span></span></div>'; host.appendChild(p); pages.push(p); cnt = 0; return p.firstChild; };
+    const over = b => b.scrollHeight > b.clientHeight + 1, FITS = ['fit1', 'fit2', 'fit3'];
     let body = newPage();
     for (let i = 0; i < blocks.length; i++) {
       const group = [blocks[i]]; if (blocks[i].keep && blocks[i + 1]) group.push(blocks[++i]);
-      if (group[0].brk && [...body.children].some(c => !c.matches('.wh, .wbox'))) body = newPage();
+      const ik = group.flatMap(g => g.ik || []), br = lay ? lay.br : {}, pin = ik.length && ik.some(k => br[k] === 'k'), cut = ik.length && br[ik[0]] === 'b';
+      const used = () => [...body.children].some(c => !c.matches('.wh, .wbox, .udl, .udlt'));
+      if ((group[0].brk || cut) && used()) body = newPage();
+      else if (lay && lay.per && ik.length && cnt > 0 && cnt + ik.length > lay.per && !pin) body = newPage();
+      else if (ik.length && !pin && /\bfit\d/.test(body.parentElement.className)) body = newPage();
       const els = group.map(g => { const t = document.createElement('template'); t.innerHTML = g.html; return t.content.firstElementChild; });
       els.forEach(e => body.appendChild(e));
-      if (body.scrollHeight > body.clientHeight + 1 && body.children.length > els.length) { els.forEach(e => e.remove()); body = newPage(); els.forEach(e => body.appendChild(e)); }
+      if (over(body) && body.children.length > els.length) {
+        let ok = false; const pg = body.parentElement;
+        if (pin) { for (const f of FITS) { pg.classList.add(f); if (!over(body)) { ok = true; break; } } if (!ok) { FITS.forEach(f => pg.classList.remove(f)); lastFit = 'nofit'; } }
+        if (!ok) { els.forEach(e => e.remove()); body = newPage(); els.forEach(e => body.appendChild(e)); }
+      }
+      cnt += ik.length;
     }
     pages.forEach((p, i) => { const f = p.querySelectorAll('.pfoot span'); f[0].textContent = label; f[1].textContent = `Page ${i + 1} of ${pages.length}`; });
     return pages;
   }
+  let lastFit = '';
   function buildAll(host, which) {
-    host.innerHTML = '';
+    host.innerHTML = ''; lastFit = '';
     const pages = [], title = S.title || 'Worksheet';
     const vs = (which === 'key' || which === 'all') ? [...Array(S.versions).keys()] : [+which];
-    if (which !== 'key') vs.forEach(v => pages.push(...paginate(blocksFor(v, false), host, `${title}${S.versions > 1 ? ' — Version ' + L[v] : ''}`)));
+    if (which !== 'key') vs.forEach(v => pages.push(...paginate(blocksFor(v, false), host, `${title}${S.versions > 1 ? ' — Version ' + L[v] : ''}`, layOf())));
     const lesOnly = !S.key;
     if ((which === 'key' || which === 'all') && (S.key || hasLes())) vs.forEach(v => pages.push(...paginate(blocksFor(v, true, lesOnly), host, `${title} — ${lesOnly ? 'Lesson plans' : hasLes() ? 'Answer key & lesson plans' : 'Answer key'}${S.versions > 1 ? ' ' + L[v] : ''}`)));
     return pages;
@@ -12702,11 +12728,15 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     $('tabs').innerHTML = tabs.map(([id, lab]) => `<button type="button" role="tab" class="${id === 'key' ? 'k' : ''}" data-t="${id}" aria-selected="${id === tab}">${lab}</button>`).join('');
     const host = $('sheets'), m = $('measure');
     const pages = S.sections.length ? buildAll(m, tab) : paginate([{ html: header(0, false) }, { html: '<p style="font-family:var(--ui);color:#6A7280;border:1.5px dashed #C3CAD3;border-radius:8px;padding:26px;text-align:center;margin-top:24px">Choose a topic on the left to start this worksheet.</p>' }], (m.innerHTML = '', m), '');
+    const nofit = lastFit === 'nofit';
     host.innerHTML = ''; pages.forEach(p => host.appendChild(p));
+    if (tab !== 'key') host.querySelectorAll('.it[data-ref]').forEach(e => { if (/^\d+:\d+:\d+$/.test(e.dataset.ref)) e.draggable = true; });
+    const ly = layOf(); $('perPage').value = String(ly.per); $('layReset').hidden = !(ly.per || Object.keys(ly.br).length);
     markSel();
     $('exBar').hidden = !S.sections.some(exOf); renderSwitch();
     fit();
-    if (!busy) { $('pnote').className = 'note'; $('pnote').textContent = S.sections.length ? `Print to PDF saves ${S.versions > 1 ? 'all ' + S.versions + ' versions' : 'the worksheet'}${S.key ? ' and answer key' + (S.versions > 1 ? 's' : '') : ''} in one file, each starting on a new page.` : ''; }
+    if (!busy && nofit && tab !== 'key') { $('pnote').className = 'note'; $('pnote').textContent = 'One of the problems you moved still does not fit on that page, even with less writing space, so it stays on the next page. Remove a problem or some writing space and try again.'; }
+    else if (!busy) { $('pnote').className = 'note'; $('pnote').textContent = S.sections.length ? `Print to PDF saves ${S.versions > 1 ? 'all ' + S.versions + ' versions' : 'the worksheet'}${S.key ? ' and answer key' + (S.versions > 1 ? 's' : '') : ''} in one file, each starting on a new page.` : ''; }
   }
   // switch between your files for the same calendar day (or make a worksheet from the day's topics)
   function renderSwitch() {
@@ -12718,6 +12748,28 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   $('exSwitch').onchange = e => { const v = e.target.value, d = S.exDay; S.sections = []; if (v === '*gen') { calSel = d; S.exKey = ''; buildFrom('ws', 'new'); renderSwitch(); return; } loadExam(v, d); };
   function fit() { const w = $('sheets').parentElement.clientWidth; $('sheets').style.zoom = Math.min(1, (w - 4) / 816); }
   window.addEventListener('resize', fit);
+  // ---------- page layout: problems per page, drag a problem to another page ----------
+  $('perPage').innerHTML = '<option value="0">Auto</option>' + Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('perPage').onchange = e => { layOf().per = +e.target.value; save(); renderSheets(); };
+  $('layReset').onclick = () => { S.lay = { per: 0, br: {} }; save(); renderSheets(); $('pnote').className = 'note'; $('pnote').textContent = 'Page layout reset: problems flow onto pages automatically again.'; };
+  const refKey = ref => { const [si, , i] = ref.split(':').map(Number); const sec = S.sections[si]; return sec ? `${sec.id}:${i}` : null; };
+  const pageOf = el => [...$('sheets').querySelectorAll('.page')].indexOf(el.closest('.page'));
+  let drag = null;
+  $('sheets').addEventListener('dragstart', e => { const it = e.target.closest && e.target.closest('.it[draggable="true"]'); if (!it || editing) { e.preventDefault(); return; } drag = { ref: it.dataset.ref, from: pageOf(it) }; it.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', it.dataset.ref); } catch (x) {} });
+  $('sheets').addEventListener('dragend', () => { drag = null; $('sheets').querySelectorAll('.dragging, .drop').forEach(x => x.classList.remove('dragging', 'drop')); });
+  $('sheets').addEventListener('dragover', e => { if (!drag) return; const pg = e.target.closest('.page'); if (!pg) return; e.preventDefault(); $('sheets').querySelectorAll('.page.drop').forEach(x => x !== pg && x.classList.remove('drop')); pg.classList.add('drop'); });
+  $('sheets').addEventListener('drop', e => {
+    if (!drag) return; e.preventDefault(); const pg = e.target.closest('.page'), D = drag; drag = null;
+    $('sheets').querySelectorAll('.dragging, .drop').forEach(x => x.classList.remove('dragging', 'drop'));
+    if (!pg) return; const to = pageOf(pg), from = D.from, key = refKey(D.ref), ly = layOf(); if (!key || to === from || to < 0) return;
+    const pages = [...$('sheets').querySelectorAll('.page')], keysOn = p => [...pages[p].querySelectorAll('.it[data-ref]')].map(x => x.dataset.ref).filter(r => /^\d+:\d+:\d+$/.test(r)).map(refKey);
+    let msg;
+    if (to > from) { ly.br[key] = 'b'; msg = `Problem moved: it now starts page ${from + 2}${to > from + 1 ? ' (problems stay in order, so it goes to the top of the next page)' : ''}.`; }
+    else { const moved = []; for (let p = to + 1; p <= from; p++) for (const k of keysOn(p)) { moved.push(k); if (k === key) break; }
+      moved.forEach(k => { ly.br[k] = 'k'; }); msg = `Moved ${moved.length === 1 ? 'the problem' : moved.length + ' problems (to keep them in order)'} onto page ${to + 1}; that page uses less writing space if needed to fit.`; }
+    save(); renderSheets();
+    if (lastFit !== 'nofit') { $('pnote').className = 'note'; $('pnote').textContent = msg; }
+  });
 
   // ---------- sidebar ----------
   function renderUnits() {
@@ -13119,6 +13171,12 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       const ver = S.versions > 1 ? ` (Version ${L[v]})` : '';
       body += wP(`${wRun(S.course || '')}${TAB}${wRun((S.title || 'Worksheet') + ver + (key ? (lesOnly ? ' — Lesson Plans' : ' — Answer Key') : ''))}${TAB}${wRun(key ? '' : 'Name:____________________')}`, `${first ? '' : '<w:pageBreakBefore/>'}<w:tabs><w:tab w:val="center" w:pos="${TBL_W / 2}"/><w:tab w:val="right" w:pos="${TBL_W}"/></w:tabs>`);
       first = false;
+      // your page choices (problems per page, dragged problems): break the Word pages where the preview does
+      const pgS = new Set(), pgI = new Set(), ly = layOf();
+      if (!key && (ly.per || Object.keys(ly.br).length)) { const m = $('measure'); m.innerHTML = '';
+        paginate(blocksFor(v, false), m, '', ly).slice(1).forEach(pg => { const f = pg.querySelector('.pbody').firstElementChild; if (!f) return;
+          if (f.matches('.dir[data-dir]')) pgS.add(+f.dataset.dir.split(',')[0]); else { const it = pg.querySelector('.it[data-ref]'); if (it) { const [si, , i] = it.dataset.ref.split(':'); pgI.add(`${si}:${i}`); } } });
+        m.innerHTML = ''; }
       if (!key) body += wP(wRun(S.meta ? 'Date: ____________    Period: __________' : 'Period: __________'), '<w:jc w:val="right"/>');
       if (S.subtitle) body += wP(wRun(S.subtitle, '<w:i/>'));
       if (S.box && !key) {
@@ -13139,8 +13197,9 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
         const cat = catById(sec.cat), sub = subFor(cat, sec.sub), items = itemsFor(sec, v), ed = eds[S.sections.indexOf(sec)];
         const X = exOf(sec), ut = UDL && udlTopic(secTop(sec)); st.used = true;
         if (X && X.s.restart) num = 1;
-        if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${X && X.s.brk ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
-        else body += wP('', '<w:spacing w:before="0" w:after="60"/>');
+        const si0 = S.sections.indexOf(sec);
+        if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${(X && X.s.brk) || pgS.has(si0) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
+        else body += wP('', `${pgS.has(si0) || pgI.has(`${si0}:0`) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="60"/>`);
         if (ed.show && ut) body += wPara(wr('Goal: ', { b: true, i: true, sz: 20, c: '1F5C39' }) + wMini(ut.goal, 'filled', { i: true, sz: 20, c: '1F5C39' }), { keep: true, after: 60 });
         if (items.stem) body += wP(wContent(items.stem), '<w:keepNext/><w:spacing w:before="40" w:after="100"/>');
         if (key && sec.fmt === 'sat' && ed.show) body += wP(wRun(satNote(cat, sec.sub), '<w:i/>'), '<w:keepNext/><w:spacing w:before="0" w:after="80"/>');
@@ -13160,7 +13219,9 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
           return `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${x}</w:tc>`;
         };
         let rows = '';
+        const tblOpen = `<w:tbl><w:tblPr><w:tblW w:w="${cw * cols}" w:type="dxa"/>${NOB}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="${CELL_PAD}" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="${CELL_PAD}" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${cw}"/>`.repeat(cols)}</w:tblGrid>`;
         for (let i = 0; i < items.length; i += cols) {
+          if (i > 0 && pgI.size && items.slice(i, i + cols).some((_, j) => pgI.has(`${si0}:${i + j}`))) { rows += `</w:tbl>${wP('', '<w:pageBreakBefore/><w:spacing w:before="0" w:after="0"/>')}${tblOpen}`; }
           let cells = ''; for (let j = 0; j < cols; j++) cells += items[i + j] ? await cell(items[i + j]) : `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${wP('')}</w:tc>`;
           const rsp = key ? 0 : Math.max(...items.slice(i, i + cols).map(x => x.sp || 0)), rh = Math.max(0, rowH + rsp * 360);
           rows += `<w:tr><w:trPr><w:cantSplit/>${rh ? `<w:trHeight w:val="${rh}" w:hRule="atLeast"/>` : ''}</w:trPr>${cells}</w:tr>`;
@@ -13223,7 +13284,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const E = EXAMS[k]; if (!E) return false;
     if (S.sections.length && !confirm(`Replace the worksheet you are working on with “${E.title}”?`)) return false;
     S.sections = E.secs.map((x, j) => ({ id: 'x' + Date.now().toString(36) + j + riU(0, 999), cat: 'exam', sub: `${k}~${j}`, n: x.items.length, fmt: 'fr', pts: '', o: { lv: 2, mode: 'orig', scr: 0 } }));
-    S.title = E.title; S.subtitle = d ? dLong(d) : ''; S.box = true; if (!S.course) S.course = 'Algebra 2A'; S.exKey = k; S.exDay = d || '';
+    S.title = E.title; S.subtitle = d ? dLong(d) : ''; S.box = true; if (!S.course) S.course = 'Algebra 2A'; S.exKey = k; S.exDay = d || ''; S.lay = { per: 0, br: {} };
     $('title').value = S.title; $('subtitle').value = S.subtitle; $('box').checked = true; $('course').value = S.course;
     sel = null; editing = null; seed++; cache.clear(); seqs.clear(); save(); renderPlan(); renderSheets();
     exNote(`Loaded your ${XKIND[E.kind] || E.kind} “${exLabel(k)}”. Click a problem and press Space for a similar one, double-click to edit it, press Space with nothing selected (or Regenerate all) for a whole new version, or Scramble to mix up the order.`);
@@ -13232,7 +13293,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   $('clearAll').onclick = () => {
     if (!S.sections.length) { $('pnote').className = 'note'; $('pnote').textContent = 'The worksheet is already empty.'; return; }
     if (!confirm('Clear the whole worksheet and start over? This removes every topic, activity, and lesson you added.')) return;
-    S.sections = []; S.exDay = ''; S.exKey = ''; sel = null; editing = null; seed++; cache.clear(); seqs.clear(); save(); renderPlan(); renderSheets();
+    S.sections = []; S.exDay = ''; S.exKey = ''; S.lay = { per: 0, br: {} }; sel = null; editing = null; seed++; cache.clear(); seqs.clear(); save(); renderPlan(); renderSheets();
     $('pnote').className = 'note'; $('pnote').textContent = 'Cleared. Pick a topic on the left to start a new worksheet.';
   };
 
@@ -13360,6 +13421,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   $('docx').onclick = exportWord;
   $('title').value = S.title; $('subtitle').value = S.subtitle; $('course').value = S.course || '';
   $('course').oninput = e => { S.course = e.target.value; save(); renderSheets(); };
+  $('course').onblur = e => { if (!e.target.value.trim()) { S.course = DEF.course; e.target.value = DEF.course; save(); renderSheets(); } };
   $('title').oninput = e => { S.title = e.target.value; save(); renderSheets(); };
   $('subtitle').oninput = e => { S.subtitle = e.target.value; save(); renderSheets(); };
   stepper($('vers'), 1, 6, () => S.versions, v => { S.versions = v; save(); renderSheets(); });
@@ -13484,7 +13546,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return { type, auto, why, plan, act, er: isER(day) };
   }
   const BADGE = { notes: ['notes', 'Notes'], sc: ['sc', 'Activity'], as: ['as', ''] };
-  const badgeOf = (d, L) => { const w = wsFor(d).length ? `<span class="bd wsb" title="Your worksheet for this day (click to open)">WS</span>` : ''; if (L.k === 'quiz' || L.k === 'test') return `<span class="bd as">${KINDS[L.k]}</span>` + w; const r = recFor(d); return `<span class="bd ${BADGE[r.type][0]}">${BADGE[r.type][1]}</span>` + w; };
+  const badgeOf = (d, L) => { const w = wsFor(d).length ? `<span class="bd wsb" title="Your worksheet for this day (click to open)">WS</span>` : ''; if (L.k === 'quiz' || L.k === 'test') return `<span class="bds"><span class="bd as">${KINDS[L.k]}</span>${w}</span>`; const r = recFor(d); return `<span class="bds"><span class="bd ${BADGE[r.type][0]}">${BADGE[r.type][1]}</span>${w}</span>`; };
 
   // ---------- grid ----------
   function renderCal() {
@@ -13502,7 +13564,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const pr = `aria-pressed="${calSel === x.d}" data-d="${x.d}"`;
     if (mine) {
       const col = L && L.u && UCOL[L.u] ? `style="border-left-color:${UCOL[L.u]}"` : '';
-      return `<button type="button" class="cd mine ${L ? '' : 'open'} ${isER(x) ? 'er' : ''}" ${col} ${pr}><span class="dn">${dot}${dShort(x.d)}${L ? badgeOf(x.d, L) : ''}</span><span class="lt">${L ? esc(L.t) : 'Open day'}</span>${ev}</button>`;
+      return `<button type="button" class="cd mine ${x.c === 'R' ? 'isr' : ''} ${L ? '' : 'open'} ${isER(x) ? 'er' : ''}" ${col} ${pr}><span class="dn">${dot}${dShort(x.d)}${L ? badgeOf(x.d, L) : ''}</span><span class="lt">${L ? esc(L.t) : 'Open day'}</span>${ev}</button>`;
     }
     if (x.c === 'X') return `<button type="button" class="cd off" ${pr}><span class="dn">${dShort(x.d)}</span>${ev || '<span class="ev">No school</span>'}</button>`;
     if (x.c === 'E') return `<button type="button" class="cd norot" ${pr}><span class="dn">${dShort(x.d)}</span>${ev || '<span class="ev">No red/white</span>'}</button>`;
@@ -13527,7 +13589,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       const n = classDays().length, used = classDays().filter(d => C.les[d]).length;
       S1.innerHTML = `<h3>How to use this calendar</h3><p class="sub">${n} ${C.track === 'R' ? 'red' : 'white'} class days · ${used} with lessons · ${n - used} open</p>
         <div class="card"><p>Click any day to see its lesson, get a recommendation for guided notes or a student-centered activity for an ${PERIOD}-minute period, download the notes or build the activity, print a sub plan, and make a worksheet for it.</p><p>From a day you can also edit the lesson, delete it, add your own day (replacing the lesson or moving the rest back a day), or push everything forward or back a class day. Snow day? Click the day and choose <b>Cancel class</b>.</p></div>
-        <div class="card"><h4>Key</h4><ul class="legend"><li><span class="dot r"></span>Red day</li><li><span class="dot w"></span>White day</li><li><i style="background:var(--offbg)"></i>No school</li><li><i style="background:var(--soft)"></i>School day with no red/white (exams, orientation, SAT)</li><li><span class="bd notes" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Notes</span>Guided notes recommended (click it to open the notes)</li><li><span class="bd sc" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Activity</span>Student-centered activity recommended (click it to pick one)</li><li><span class="bd as" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Quiz</span>Quiz or test (click it to open your own quiz or test)</li><li><b style="font-size:.72rem;color:var(--muted)">ER</b>Early release</li></ul></div>
+        <div class="card"><h4>Key</h4><ul class="legend"><li><span class="dot r"></span>Red day</li><li><span class="dot w"></span>White day</li><li><i style="background:var(--offbg)"></i>No school</li><li><i style="background:var(--soft)"></i>School day with no red/white (exams, orientation, SAT)</li><li><span class="bd notes" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Notes</span>Guided notes recommended (click it to open the notes)</li><li><span class="bd sc" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Activity</span>Student-centered activity recommended (click it to pick one)</li><li><span class="bd as" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Quiz</span>Quiz or test (click it to open your own quiz or test)</li><li><span class="bd wsb" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">WS</span>Your worksheet for that day (click it to open)</li><li><b style="font-size:.72rem;color:var(--muted)">ER</b>Early release</li></ul></div>
         ${extraHtml()}
         <div class="card"><h4>Start over</h4><p>Put every lesson back in its original order on the 2026–27 calendar. Your changes are lost, but you can undo this.</p><button type="button" class="btn sm dg" data-a="reset">Restore the original calendar</button></div>`;
       return;
