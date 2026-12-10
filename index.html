@@ -810,6 +810,84 @@ function arcSvg(deg, rLab, aLab, sector) {
   return s + '</svg>';
 }
 // ================= LINEAR =================
+// ---- worked-solution helpers (prefix wkA) ----
+// "Subtract 3x from both sides" / "Add 5 to both sides" for moving term k·v
+const wkAmv = (k, v = '') => { k = q(k); const t = tsum([[k.abs(), v]]); return (k.n > 0 ? `Subtract ${t} from` : `Add ${t} to`) + ' both sides'; };
+// steps that solve a·v + b = c·v + e (numbers or Q) for v, ending at "v = x"
+function wkAlin(a, b, c, e, v = X) {
+  a = q(a); b = q(b); c = q(c); e = q(e); const A = a.sub(c), x = e.sub(b).div(A), out = [];
+  if (c.n) out.push(`${wkAmv(c, v)}: ${tsum([[A, v], [b, '']])} = ${e.h()}`);
+  if (b.n) out.push(`${wkAmv(b)}: ${tsum([[A, v]])} = ${e.sub(b).h()}`);
+  if (!A.eq(1)) out.push(`Divide both sides by ${A.h()}: ${v} = ${x.h()}`);
+  return out;
+}
+const wkAeq = (e, vs) => `${tsum(e.slice(0, -1).map((c, i) => [c, vs[i]]))} = ${sn(e[e.length - 1])}`;
+// eliminate var j from Ek using Ei (integer rows [c1, c2, c3, r]); returns [row, text]
+function wkAcomb(Ei, Ek, j, ni, nk) {
+  const ci = Ei[j], ck = Ek[j], L = lcm(ci, ck); let mk = L / ck, mi = L / ci; if (mk < 0) { mk = -mk; mi = -mi; }
+  let r = Ek.map((x, t) => mk * x - mi * Ei[t]); const g = r.reduce((s, x) => gcd(s, x), 0) || 1; r = r.map(x => x / g);
+  const cf = m => (Math.abs(m) === 1 ? '' : Math.abs(m) + '·');
+  return [r, `${cf(mk)}(${nk}) ${mi > 0 ? '−' : '+'} ${cf(mi)}(${ni})${g > 1 ? `, then divide by ${g}` : ''}`];
+}
+// solve a 3×3 integer system by elimination; vs = variable html; sol = known integer solution
+function wkAelim3(E, vs, nm = ['1', '2', '3']) {
+  const out = [], best = rows => { let b = null; rows.forEach(([row, n]) => row.slice(0, -1).forEach((c, j) => { if (c && (!b || Math.abs(c) < Math.abs(b.c))) b = { row, n, j, c }; })); return b; };
+  // pick the variable/equation with the smallest nonzero coefficient
+  let piv = null; E.forEach((row, i) => row.slice(0, 3).forEach((c, j) => { if (c && (!piv || Math.abs(c) < Math.abs(piv.c) || (Math.abs(c) === Math.abs(piv.c) && j > piv.j))) piv = { i, j, c }; }));
+  const { i, j } = piv, others = [0, 1, 2].filter(t => t !== i), two = [];
+  others.forEach((k, t) => { const lab = String(4 + t);
+    if (!E[k][j]) { two.push([E[k], nm[k]]); out.push(`(${nm[k]}) has no ${vs[j]} term: ${wkAeq(E[k], vs)}`); return; }
+    const [r, how] = wkAcomb(E[i], E[k], j, nm[i], nm[k]); two.push([r, lab]); out.push(`Eliminate ${vs[j]} with ${how}: ${wkAeq(r, vs)} (${lab})`); });
+  const p2 = best(two), oth = two.find(z => z[0] !== p2.row), j2 = p2.j, o = [0, 1, 2].find(t => t !== j && t !== j2);
+  let last;
+  if (oth[0][j2]) { const [r, how] = wkAcomb(p2.row, oth[0], j2, p2.n, oth[1]); last = r; out.push(`Eliminate ${vs[j2]} with ${how}: ${wkAeq(r, vs)}`); } else last = oth[0];
+  const vo = last[3] / last[o]; if (last[o] !== 1) out.push(`Solve: ${vs[o]} = ${sn(vo)}`);
+  const r2 = p2.row[3] - p2.row[o] * vo, v2 = r2 / p2.row[j2];
+  const so = (c, v, r, x) => `${tsum([[c, v]])} = ${sn(r)}${c === 1 ? '' : `, so ${v} = ${sn(x)}`}`;
+  out.push(`Substitute ${vs[o]} = ${sn(vo)} into (${p2.n}): ${so(p2.row[j2], vs[j2], r2, v2)}`);
+  const val = []; val[o] = vo; val[j2] = v2; const r1 = E[i][3] - E[i][o] * vo - E[i][j2] * v2, v1 = r1 / E[i][j]; val[j] = v1;
+  out.push(`Substitute both values into (${nm[i]}): ${so(E[i][j], vs[j], r1, v1)}`);
+  return { steps: out, val };
+}
+// point-slope → slope-intercept steps for slope m (Q) through (x1, y1)
+function wkAps(m, x1, y1) {
+  m = q(m); const b = m.mul(-x1).add(y1);
+  return [`Point-slope form: ${shiftIn(y1, 'y')} = ${coefPre(m)}(${shiftIn(x1)})`, `Distribute: ${shiftIn(y1, 'y')} = ${poly([m, m.mul(-x1)])}`, `${q(y1).n ? (y1 < 0 ? `Subtract ${-y1} from` : `Add ${y1} to`) + ' both sides' : 'Simplify'}: ${Y} = ${poly([m, b])}`];
+}
+const wkAslope = (x1, y1, x2, y2) => [`Slope formula: ${V('m')} = ${F(`${V('y')}<sub>2</sub> − ${V('y')}<sub>1</sub>`, `${V('x')}<sub>2</sub> − ${V('x')}<sub>1</sub>`)} = ${F(`${sn(y2)} − ${par(y1)}`, `${sn(x2)} − ${par(x1)}`)}`, `Simplify: ${V('m')} = ${F(sn(y2 - y1), sn(x2 - x1))}${gcd(y2 - y1, x2 - x1) === 1 && x2 > x1 ? '' : ` = ${fr(y2 - y1, x2 - x1)}`}`];
+// a ± b with a common denominator shown (Q)
+function wkAqop(A, B, op) {
+  A = q(A); B = q(B); const r = qOp(A, B, op);
+  if (op === '+' || op === M) { if (A.d === 1 && B.d === 1) return `${A.h()} ${op} ${par(B.n)} = ${r.h()}`; const L = lcm(A.d, B.d); return `${A.h()} ${op} ${B.h()} = ${F(A.n * L / A.d, L)} ${op} ${F(B.n * L / B.d, L)} = ${r.h()}`; }
+  if (op === '×') { const raw = new Q(1, 1); raw.n = A.n * B.n; raw.d = A.d * B.d; return `${A.h()} × ${B.h()} = ${r.n === raw.n && r.d === raw.d ? r.h() : `${F(raw.n, raw.d)} = ${r.h()}`}`; }
+  return `${A.h()} ÷ ${B.h()} = ${A.h()} × ${new Q(B.d, B.n).h()} = ${r.h()}`;
+}
+const wkAdl = x => dc(x, 3).replace(/\.?0+$/, ''); // short decimal for intermediate values
+// substitute x = v (Q) into a·x² + b·x + c, e.g. "2(−3)² − 4(−3) + 1"
+const wkAsubQ = (cs, v) => { v = q(v); const deg = cs.length - 1; let o = '';
+  cs.forEach((c0, i) => { const c = q(c0); if (c.n === 0) return; const p = deg - i, cAbs = c.abs(), lead = o === '';
+    const co = p && cAbs.eq(1) ? '' : cAbs.h(), body = p ? `${co}(${v.h()})${p > 1 ? `<sup>${p}</sup>` : ''}` : co;
+    o += lead ? (c.n < 0 ? M : '') + body : (c.n < 0 ? ` ${M} ` : ' + ') + body; });
+  return o || '0'; };
+// vertex of a·x² + b·x + c (with intercept-form shortcut when f.ip is set)
+const wkAvtx = f => {
+  if (f.ip) { const [p, r] = f.ip; return [`The ${X}-intercepts are ${X} = ${sn(p)} and ${X} = ${sn(r)}; the axis of symmetry is halfway between them: ${X} = ${F(`${sn(p)} + ${par(r)}`, 2)} = ${f.h.h()}`,
+    `Substitute ${X} = ${f.h.h()}: ${Y} = ${coefPre(f.a)}(${f.h.h()} ${p < 0 ? '+' : M} ${Math.abs(p)})(${f.h.h()} ${r < 0 ? '+' : M} ${Math.abs(r)}) = ${f.k.h()}`]; }
+  return [`${V('a')} = ${q(f.a).h()}, ${V('b')} = ${q(f.b).h()}: ${X} = ${F(`${M}${V('b')}`, `2${V('a')}`)} = ${F(sn(-f.b), `2(${q(f.a).h()})`)} = ${f.h.h()}`,
+    `Substitute ${X} = ${f.h.h()}: ${Y} = ${wkAsubQ([f.a, f.b, f.c], f.h)} = ${f.k.h()}`];
+};
+// complete the square on a·x² + b·x + c (integers) → vertex form
+const wkActs = f => { const a = q(f.a), bA = q(f.b).div(a), half = bA.div(2), sq = half.mul(half), st = [];
+  if (f.ip) st.push(`Multiply out: ${Y} = ${poly([f.a, f.b, f.c])}`);
+  if (!a.eq(1)) st.push(`Factor ${a.h()} out of the ${X}-terms: ${Y} = ${coefPre(a)}(${poly([1, bA, 0])})${addConst(f.c)}`);
+  st.push(`Half of ${bA.h()} is ${half.h()}; square it: (${half.h()})<sup>2</sup> = ${sq.h()}`);
+  st.push(`Add and subtract it inside: ${Y} = ${coefPre(a)}(${poly([1, bA, sq])})${addConst(q(f.c).sub(a.mul(sq)))}${a.eq(1) ? '' : `  (subtract ${a.h()} · ${sq.h()} = ${a.mul(sq).h()} outside)`}`);
+  st.push(`Factor the perfect square: ${Y} = ${vform(f.a, f.h, f.k)}`); return st; };
+// SOH-CAH-TOA steps for integer legs opp, adj and hypotenuse o√i (i = 1 when it is a whole number)
+const wkAsct = (opp, adj, o, i) => { const hy = radT(o, i), rz = (n) => (i === 1 ? (gcd(n, o) === 1 ? fr(n, o) : `${F(n, o)} = ${fr(n, o)}`) : `${F(n, hy)} = ${fracRad(n, o, i)} (rationalize the denominator)`);
+  return [`sin A = ${F('opposite', 'hypotenuse')} = ${rz(opp)}`, `cos A = ${F('adjacent', 'hypotenuse')} = ${rz(adj)}`, `tan A = ${F('opposite', 'adjacent')} = ${gcd(opp, adj) === 1 ? fr(opp, adj) : `${F(opp, adj)} = ${fr(opp, adj)}`}`]; };
+const wkAsct1 = (opp, adj, hyp) => [`Relative to angle A: opposite = ${opp}, adjacent = ${adj}, hypotenuse = ${hyp}`, ...wkAsct(opp, adj, hyp, 1)];
+const wkAsct2 = (opp, adj, o, i) => [`Pythagorean theorem: hypotenuse = ${rad(`${opp}<sup>2</sup> + ${adj}<sup>2</sup>`)} = ${rad(opp * opp + adj * adj)} = ${radT(o, i)}`, ...wkAsct(opp, adj, o, i)];
 const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
   { id: 'solve', n: 'Solve linear equations', dir: 'Solve each equation.', gen(d) {
     const x = rnz(-9, 9);
@@ -828,7 +906,9 @@ const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
     const xx = lcm(m, n) * rnz(-2, 2); let A, Cc;
     do { A = new Q(rnz(-7, 7), m); Cc = new Q(rnz(-7, 7), n); } while (A.eq(Cc) || A.int || Cc.int);
     const b = rnz(-9, 9), e = A.mul(xx).add(b).sub(Cc.mul(xx));
-    return { q: `${poly([A, b])} = ${poly([Cc, e])}`, a: `${X} = ${sn(xx)}` };
+    const L = lcm(A.d, Cc.d), AL = A.mul(L).v, CL = Cc.mul(L).v;
+    return { q: `${poly([A, b])} = ${poly([Cc, e])}`, a: `${X} = ${sn(xx)}`,
+      work: [`Multiply both sides by the LCD ${L}: ${poly([AL, b * L])} = ${poly([CL, e.v * L])}`, ...wkAlin(AL, b * L, CL, e.v * L)] };
   } },
   { id: 'slope', n: 'Slope', dir: 'Find the slope.', gen(d) {
     const x1 = ri(-8, 8), y1 = ri(-8, 8);
@@ -836,66 +916,92 @@ const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
       let dx = ri(1, 6) * pick([1, -1]), dy;
       if (d === 1) dy = rnz(-5, 5) * dx; else { if (Math.abs(dx) === 1) dx *= 3; do { dy = rnz(-9, 9); } while (dy % dx === 0); }
       return { q: `Through ${pt(x1, y1)} and ${pt(x1 + dx, y1 + dy)}`, a: `${V('m')} = ${fr(dy, dx)}`,
-        w: [`${V('m')} = ${fr(dx, dy)}`, `${V('m')} = ${fr(-dy, dx)}`, `${V('m')} = ${fr(-dx, dy)}`] };
+        w: [`${V('m')} = ${fr(dx, dy)}`, `${V('m')} = ${fr(-dy, dx)}`, `${V('m')} = ${fr(-dx, dy)}`], work: wkAslope(x1, y1, x1 + dx, y1 + dy) };
     }
     const A = rnz(-6, 6), B = rnz(-6, 6), Cc = rnz(-12, 12), type = pick(['perpendicular', 'parallel']);
-    const m = type === 'parallel' ? new Q(-A, B) : new Q(B, A);
+    const m = type === 'parallel' ? new Q(-A, B) : new Q(B, A), m0 = new Q(-A, B);
     return { q: `Slope of a line ${type} to ${tsum([[A, X], [B, Y]])} = ${sn(Cc)}`, a: `${V('m')} = ${m.h()}`,
-      w: [`${V('m')} = ${m.neg().h()}`, `${V('m')} = ${new Q(m.d, m.n).h()}`, `${V('m')} = ${new Q(-m.d, m.n).h()}`] };
+      w: [`${V('m')} = ${m.neg().h()}`, `${V('m')} = ${new Q(m.d, m.n).h()}`, `${V('m')} = ${new Q(-m.d, m.n).h()}`],
+      work: [`Solve for ${Y}: ${B === 1 ? '' : `${tsum([[B, Y]])} = ${tsum([[-A, X], [Cc, '']])}, so `}${Y} = ${poly([m0, new Q(Cc, B)])}`, `The given line has slope ${m0.h()}`,
+        type === 'parallel' ? `Parallel lines have equal slopes: ${V('m')} = ${m.h()}` : `Perpendicular slope is the opposite reciprocal of ${m0.h()}: ${V('m')} = ${m.h()}`] };
   } },
   { id: 'write', n: 'Write equations of lines', dir: 'Write the equation of each line in slope-intercept form.', gen(d) {
     const x1 = ri(-6, 6), y1 = ri(-8, 8);
-    if (d === 1) { const m = rnz(-6, 6); return { q: `Slope ${sn(m)}, through ${pt(x1, y1)}`, a: `${Y} = ${poly([m, y1 - m * x1])}` }; }
+    if (d === 1) { const m = rnz(-6, 6); return { q: `Slope ${sn(m)}, through ${pt(x1, y1)}`, a: `${Y} = ${poly([m, y1 - m * x1])}`, work: wkAps(m, x1, y1) }; }
     if (d === 2) { const dx = rnz(-6, 6), dy = rnz(-8, 8); const m = new Q(dy, dx); const b = m.mul(-x1).add(y1);
-      return { q: `Through ${pt(x1, y1)} and ${pt(x1 + dx, y1 + dy)}`, a: `${Y} = ${poly([m, b])}` }; }
+      return { q: `Through ${pt(x1, y1)} and ${pt(x1 + dx, y1 + dy)}`, a: `${Y} = ${poly([m, b])}`, work: [...wkAslope(x1, y1, x1 + dx, y1 + dy), ...wkAps(m, x1, y1)] }; }
     const m0 = new Q(rnz(-5, 5), pick([1, 2, 3])), b0 = rnz(-9, 9), type = pick(['parallel', 'perpendicular']);
     const m = type === 'parallel' ? m0 : new Q(-m0.d, m0.n); const b = m.mul(-x1).add(y1);
-    return { q: `Through ${pt(x1, y1)}, ${type} to ${Y} = ${poly([m0, b0])}`, a: `${Y} = ${poly([m, b])}` };
+    return { q: `Through ${pt(x1, y1)}, ${type} to ${Y} = ${poly([m0, b0])}`, a: `${Y} = ${poly([m, b])}`,
+      work: [type === 'parallel' ? `Parallel lines have equal slopes: ${V('m')} = ${m.h()}` : `Perpendicular slope is the opposite reciprocal of ${m0.h()}: ${V('m')} = ${m.h()}`, ...wkAps(m, x1, y1)] };
   } },
   { id: 'forms', n: 'Intercepts, slope-intercept & standard form', dir: 'Complete each problem.', gen(d) {
     if (d === 1) { const A = rnz(-6, 6), B = rnz(-6, 6), k = rnz(-3, 3), Cc = A * B * k;
-      return { q: `Find the ${X}- and ${Y}-intercepts of ${tsum([[A, X], [B, Y]])} = ${sn(Cc)}.`, a: `${X}-int ${pt(B * k, 0)}; ${Y}-int ${pt(0, A * k)}` }; }
+      return { q: `Find the ${X}- and ${Y}-intercepts of ${tsum([[A, X], [B, Y]])} = ${sn(Cc)}.`, a: `${X}-int ${pt(B * k, 0)}; ${Y}-int ${pt(0, A * k)}`,
+        work: [`${X}-intercept: set ${Y} = 0: ${tsum([[A, X]])} = ${sn(Cc)}, so ${X} = ${sn(B * k)}`, `${Y}-intercept: set ${X} = 0: ${tsum([[B, Y]])} = ${sn(Cc)}, so ${Y} = ${sn(A * k)}`, `Intercepts: ${X}-int ${pt(B * k, 0)}; ${Y}-int ${pt(0, A * k)}`] }; }
     if (d === 2) { const A = rnz(-8, 8), B = rnz(-6, 6), Cc = rnz(-15, 15);
-      return { q: `Write ${tsum([[A, X], [B, Y]])} = ${sn(Cc)} in slope-intercept form.`, a: `${Y} = ${poly([new Q(-A, B), new Q(Cc, B)])}` }; }
+      return { q: `Write ${tsum([[A, X], [B, Y]])} = ${sn(Cc)} in slope-intercept form.`, a: `${Y} = ${poly([new Q(-A, B), new Q(Cc, B)])}`,
+        work: [`${wkAmv(A, X)}: ${tsum([[B, Y]])} = ${poly([-A, Cc])}`, ...(B !== 1 ? [`Divide every term by ${sn(B)}: ${Y} = ${poly([new Q(-A, B), new Q(Cc, B)])}`] : [])] }; }
     const m = new Q(rnz(-7, 7), pick([2, 3, 4, 5])), b = new Q(rnz(-9, 9), pick([1, 2, 3, 4]));
-    const L = lcm(m.d, b.d); let A = -m.n * L / m.d, B = L, Cc = b.n * L / b.d; if (A < 0) { A = -A; B = -B; Cc = -Cc; }
-    const g = gcd(gcd(A, B), Cc); A /= g; B /= g; Cc /= g;
-    return { q: `Write ${Y} = ${poly([m, b])} in standard form with integer coefficients.`, a: `${tsum([[A, X], [B, Y]])} = ${sn(Cc)}` };
+    const L = lcm(m.d, b.d); let A = -m.n * L / m.d, B = L, Cc = b.n * L / b.d; const st = [...(L > 1 ? [`Multiply every term by the LCD ${L}: ${L}${Y} = ${poly([m.mul(L), b.mul(L)])}`] : []), `${wkAmv(m.mul(L), X)}: ${tsum([[A, X], [B, Y]])} = ${sn(Cc)}`];
+    if (A < 0) { A = -A; B = -B; Cc = -Cc; st.push(`Multiply by −1 so the ${X}-coefficient is positive: ${tsum([[A, X], [B, Y]])} = ${sn(Cc)}`); }
+    const g = gcd(gcd(A, B), Cc); A /= g; B /= g; Cc /= g; if (g > 1) st.push(`Divide by the common factor ${g}: ${tsum([[A, X], [B, Y]])} = ${sn(Cc)}`);
+    return { q: `Write ${Y} = ${poly([m, b])} in standard form with integer coefficients.`, a: `${tsum([[A, X], [B, Y]])} = ${sn(Cc)}`, work: st };
   } },
   { id: 'ineq', n: 'Linear inequalities', dir: 'Solve each inequality. Write your answer in interval notation.', gen(d) {
     const ops = ['<', '≤', '>', '≥'];
     if (d < 3) {
       const k = rnz(-9, 9), Rop = pick(ops);
-      if (d === 1) { const a = ri(2, 8), b = rnz(-12, 12); return { q: `${poly([a, b])} ${Rop} ${sn(a * k + b)}`, a: `${X} ${Rop} ${sn(k)}; ${oneSideIvl(Rop, k)}`, w: [`${X} ${flipOp[Rop]} ${sn(k)}; ${oneSideIvl(flipOp[Rop], k)}`] }; }
+      const ivS = `Interval notation: ${oneSideIvl(Rop, k)}`;
+      if (d === 1) { const a = ri(2, 8), b = rnz(-12, 12); return { q: `${poly([a, b])} ${Rop} ${sn(a * k + b)}`, a: `${X} ${Rop} ${sn(k)}; ${oneSideIvl(Rop, k)}`, w: [`${X} ${flipOp[Rop]} ${sn(k)}; ${oneSideIvl(flipOp[Rop], k)}`],
+        work: [`${wkAmv(b)}: ${a}${X} ${Rop} ${sn(a * k)}`, `Divide both sides by ${a} (positive, so the sign stays): ${X} ${Rop} ${sn(k)}`, ivS] }; }
       let a, c; do { a = rnz(-7, 7); c = rnz(-7, 7); } while (a === c || a - c > 0);
       const b = rnz(-10, 10), e = (a - c) * k + b, shown = flipOp[Rop];
-      return { q: `${poly([a, b])} ${shown} ${poly([c, e])}`, a: `${X} ${Rop} ${sn(k)}; ${oneSideIvl(Rop, k)}`, w: [`${X} ${shown} ${sn(k)}; ${oneSideIvl(shown, k)}`] };
+      return { q: `${poly([a, b])} ${shown} ${poly([c, e])}`, a: `${X} ${Rop} ${sn(k)}; ${oneSideIvl(Rop, k)}`, w: [`${X} ${shown} ${sn(k)}; ${oneSideIvl(shown, k)}`],
+        work: [`${wkAmv(c, X)}: ${poly([a - c, b])} ${shown} ${sn(e)}`, ...(b ? [`${wkAmv(b)}: ${poly([a - c, 0])} ${shown} ${sn(e - b)}`] : []), `Divide both sides by ${sn(a - c)} and flip the sign (dividing by a negative): ${X} ${Rop} ${sn(k)}`, ivS] };
     }
     const k1 = ri(-8, 3), k2 = k1 + ri(2, 9), o1 = pick(['<', '≤']), o2 = pick(['<', '≤']), a = rnz(-5, 5), b = rnz(-9, 9);
     const lhs = poly([a, b]);
     const q1 = a > 0 ? `${sn(a * k1 + b)} ${o1} ${lhs} ${o2} ${sn(a * k2 + b)}` : `${sn(a * k2 + b)} ${o2} ${lhs} ${o1} ${sn(a * k1 + b)}`;
-    return { q: q1, a: `${sn(k1)} ${o1} ${X} ${o2} ${sn(k2)}; ${ivl(k1, o1 === '≤', k2, o2 === '≤')}` };
+    const mid = a > 0 ? `${sn(a * k1)} ${o1} ${poly([a, 0])} ${o2} ${sn(a * k2)}` : `${sn(a * k2)} ${o2} ${poly([a, 0])} ${o1} ${sn(a * k1)}`;
+    return { q: q1, a: `${sn(k1)} ${o1} ${X} ${o2} ${sn(k2)}; ${ivl(k1, o1 === '≤', k2, o2 === '≤')}`,
+      work: [`${b > 0 ? `Subtract ${b} from` : `Add ${-b} to`} all three parts: ${mid}`, ...(a === 1 ? [] : [a > 0 ? `Divide all three parts by ${a}: ${sn(k1)} ${o1} ${X} ${o2} ${sn(k2)}` : `Divide all three parts by ${sn(a)} and flip both signs: ${sn(k2)} ${o2 === '<' ? '>' : '≥'} ${X} ${o1 === '<' ? '>' : '≥'} ${sn(k1)}, i.e. ${sn(k1)} ${o1} ${X} ${o2} ${sn(k2)}`]),
+        `Interval notation: ${ivl(k1, o1 === '≤', k2, o2 === '≤')}`] };
   } },
   { id: 'systems', n: 'Systems of equations', dir: 'Solve each system.', gen(d) {
     const x = rnz(-6, 6), y = rnz(-6, 6), sys = (...e) => `<span class="sys">${e.join('<br>')}</span>`;
     if (d === 1) { let m1, m2; do { m1 = rnz(-4, 4); m2 = rnz(-4, 4); } while (m1 === m2);
-      return { q: sys(`${Y} = ${poly([m1, y - m1 * x])}`, `${Y} = ${poly([m2, y - m2 * x])}`), a: pt(x, y) }; }
+      return { q: sys(`${Y} = ${poly([m1, y - m1 * x])}`, `${Y} = ${poly([m2, y - m2 * x])}`), a: pt(x, y),
+        work: [`Set the two expressions for ${Y} equal: ${poly([m1, y - m1 * x])} = ${poly([m2, y - m2 * x])}`, ...wkAlin(m1, y - m1 * x, m2, y - m2 * x),
+          `Substitute ${X} = ${sn(x)} into the first equation: ${Y} = ${coefPre(m1)}(${sn(x)})${addConst(y - m1 * x)} = ${sn(y)}`, `Solution: ${pt(x, y)}`] }; }
     if (d === 2) { let a, b, c, e; do { a = rnz(-6, 6); b = rnz(-6, 6); c = rnz(-6, 6); e = rnz(-6, 6); } while (a * e - b * c === 0);
-      return { q: sys(`${tsum([[a, X], [b, Y]])} = ${sn(a * x + b * y)}`, `${tsum([[c, X], [e, Y]])} = ${sn(c * x + e * y)}`), a: pt(x, y) }; }
+      const p1 = a * x + b * y, p2 = c * x + e * y, L = lcm(b, e), m1 = L / b, m2 = L / e, A = a * m1 - c * m2, P = p1 * m1 - p2 * m2;
+      return { q: sys(`${tsum([[a, X], [b, Y]])} = ${sn(p1)}`, `${tsum([[c, X], [e, Y]])} = ${sn(p2)}`), a: pt(x, y),
+        work: [`${m1 === 1 && m2 === 1 ? 'The ' + Y + '-terms already match' : `Multiply ${[m1 !== 1 ? `the first equation by ${sn(m1)}` : '', m2 !== 1 ? `the second by ${sn(m2)}` : ''].filter(Boolean).join(' and ')} so the ${Y}-terms match`}: ${tsum([[a * m1, X], [L, Y]])} = ${sn(p1 * m1)} and ${tsum([[c * m2, X], [L, Y]])} = ${sn(p2 * m2)}`,
+          `Subtract the equations to eliminate ${Y}: ${tsum([[A, X]])} = ${sn(P)}`, ...(A !== 1 ? [`Divide by ${sn(A)}: ${X} = ${sn(x)}`] : []),
+          `Substitute ${X} = ${sn(x)} into the first equation: ${coefPre(a)}(${sn(x)}) ${b < 0 ? M : '+'} ${tsum([[Math.abs(b), Y]])} = ${sn(p1)}, so ${tsum([[b, Y]])} = ${sn(p1 - a * x)}${b === 1 ? '' : `, ${Y} = ${sn(y)}`}`, `Solution: ${pt(x, y)}`] }; }
     const z = rnz(-5, 5); let m;
     const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
     do { m = [0, 1, 2].map(() => [ri(-4, 4), ri(-4, 4), ri(-4, 4)]); } while (det(m) === 0 || m.some(r => r.filter(v => v).length < 2));
-    return { q: sys(...m.map(r => `${tsum([[r[0], X], [r[1], Y], [r[2], Z]])} = ${sn(r[0] * x + r[1] * y + r[2] * z)}`)), a: `(${sn(x)}, ${sn(y)}, ${sn(z)})` };
+    const el = wkAelim3(m.map(r => [...r, r[0] * x + r[1] * y + r[2] * z]), [X, Y, Z]);
+    return { q: sys(...m.map(r => `${tsum([[r[0], X], [r[1], Y], [r[2], Z]])} = ${sn(r[0] * x + r[1] * y + r[2] * z)}`)), a: `(${sn(x)}, ${sn(y)}, ${sn(z)})`,
+      work: [`Number the equations (1), (2), (3) from top to bottom`, ...el.steps, `Solution: (${sn(x)}, ${sn(y)}, ${sn(z)})`] };
   } },
   { id: 'abs', n: 'Absolute value equations & inequalities', dir: 'Solve.', gen(d) {
-    if (d === 1) { const b = rnz(-9, 9), c = ri(1, 12); return { q: `|${poly([1, b])}| = ${c}`, a: `${X} = ${sn(-c - b)}, ${sn(c - b)}` }; }
+    const split = (b, c) => [`Split into two equations: ${poly([1, b])} = ${c} or ${poly([1, b])} = ${sn(-c)}`, `${wkAmv(b)}: ${X} = ${sn(c - b)} or ${X} = ${sn(-c - b)}`, `Solutions: ${X} = ${sn(-c - b)}, ${sn(c - b)}`];
+    if (d === 1) { const b = rnz(-9, 9), c = ri(1, 12); return { q: `|${poly([1, b])}| = ${c}`, a: `${X} = ${sn(-c - b)}, ${sn(c - b)}`, work: split(b, c) }; }
     if (d === 2) { const a = ri(2, 5), b = rnz(-9, 9), c = rnz(-10, 10);
-      if (R() < 0.15) { const t = -ri(1, 5); return { q: `${a}|${poly([1, b])}|${addConst(c)} = ${sn(a * t + c)}`, a: 'No solution', w: [`${X} = ${sn(-t - b)}, ${sn(t - b)}`] }; }
-      const t = ri(1, 9); return { q: `${a}|${poly([1, b])}|${addConst(c)} = ${sn(a * t + c)}`, a: `${X} = ${sn(-t - b)}, ${sn(t - b)}` }; }
+      const iso = t => [`${wkAmv(c)}: ${a}|${poly([1, b])}| = ${sn(a * t)}`, `Divide both sides by ${a}: |${poly([1, b])}| = ${sn(t)}`];
+      if (R() < 0.15) { const t = -ri(1, 5); return { q: `${a}|${poly([1, b])}|${addConst(c)} = ${sn(a * t + c)}`, a: 'No solution', w: [`${X} = ${sn(-t - b)}, ${sn(t - b)}`],
+        work: [...iso(t), `An absolute value can never be negative, so there is no solution`] }; }
+      const t = ri(1, 9); return { q: `${a}|${poly([1, b])}|${addConst(c)} = ${sn(a * t + c)}`, a: `${X} = ${sn(-t - b)}, ${sn(t - b)}`, work: [...iso(t), ...split(b, t)] }; }
     const a = ri(1, 4), b = rnz(-9, 9), c = ri(2, 12), op = pick(['<', '≤', '>', '≥']);
     const lo = new Q(-c - b, a), hi = new Q(c - b, a), inc = op.includes('=') || op === '≤' || op === '≥';
-    const ans = (op === '<' || op === '≤') ? ivl(lo, inc, hi, inc) : `${ivl(null, 0, lo, inc)} ∪ ${ivl(hi, inc, null, 0)}`;
-    return { q: `|${poly([a, b])}| ${op} ${c}`, a: ans };
+    const ans = (op === '<' || op === '≤') ? ivl(lo, inc, hi, inc) : `${ivl(null, 0, lo, inc)} ∪ ${ivl(hi, inc, null, 0)}`, ax = poly([a, 0]);
+    const work = (op === '<' || op === '≤')
+      ? [`Rewrite as a compound inequality: ${sn(-c)} ${op} ${poly([a, b])} ${op} ${c}`, `${b > 0 ? `Subtract ${b} from` : `Add ${-b} to`} all three parts: ${sn(-c - b)} ${op} ${ax} ${op} ${sn(c - b)}`, ...(a > 1 ? [`Divide all three parts by ${a}: ${lo.h()} ${op} ${X} ${op} ${hi.h()}`] : [])]
+      : [`Split into two inequalities: ${poly([a, b])} ${flipOp[op]} ${sn(-c)} or ${poly([a, b])} ${op} ${c}`, `${wkAmv(b)}: ${ax} ${flipOp[op]} ${sn(-c - b)} or ${ax} ${op} ${sn(c - b)}`, ...(a > 1 ? [`Divide by ${a}: ${X} ${flipOp[op]} ${lo.h()} or ${X} ${op} ${hi.h()}`] : [])];
+    return { q: `|${poly([a, b])}| ${op} ${c}`, a: ans, work: [...work, `Interval notation: ${ans}`] };
   } },
   { id: 'word', word: true, n: 'Word problems (real-world)', dir: 'Solve each problem. Define your variables.', gen(d) {
     if (d === 1) {
@@ -919,62 +1025,77 @@ const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
 
 // ================= ORDER OF OPERATIONS =================
 const OOPS1 = [
-  () => { const a = ri(2, 20), b = ri(2, 9), c = ri(2, 9); return [`${a} + ${b} × ${c}`, a + b * c]; },
-  () => { const a = ri(2, 9), b = ri(2, 9), d = ri(2, 6), k = ri(2, 8); return [`${a} × ${b} − ${d * k} ÷ ${d}`, a * b - k]; },
-  () => { const a = ri(2, 12), b = ri(2, 12), c = ri(2, 6), e = ri(1, 20); return [`(${a} + ${b}) × ${c} − ${e}`, (a + b) * c - e]; },
-  () => { const a = ri(10, 40), b = ri(2, 9), c = ri(2, 6), d = ri(2, 6); return [`${a} − ${b} + ${c} × ${d}`, a - b + c * d]; },
-  () => { const b = ri(2, 5), k = ri(2, 6), a = ri(1, 15); return [`${a} + ${b * k * b} ÷ ${b}<sup>2</sup>`, a + k]; },
+  () => { const a = ri(2, 20), b = ri(2, 9), c = ri(2, 9); return [`${a} + ${b} × ${c}`, a + b * c, [`Multiply: ${b} × ${c} = ${b * c}`, `Add: ${a} + ${b * c} = ${a + b * c}`]]; },
+  () => { const a = ri(2, 9), b = ri(2, 9), d = ri(2, 6), k = ri(2, 8); return [`${a} × ${b} − ${d * k} ÷ ${d}`, a * b - k, [`Multiply: ${a} × ${b} = ${a * b}`, `Divide: ${d * k} ÷ ${d} = ${k}`, `Subtract: ${a * b} − ${k} = ${sn(a * b - k)}`]]; },
+  () => { const a = ri(2, 12), b = ri(2, 12), c = ri(2, 6), e = ri(1, 20); return [`(${a} + ${b}) × ${c} − ${e}`, (a + b) * c - e, [`Parentheses: ${a} + ${b} = ${a + b}`, `Multiply: ${a + b} × ${c} = ${(a + b) * c}`, `Subtract: ${(a + b) * c} − ${e} = ${sn((a + b) * c - e)}`]]; },
+  () => { const a = ri(10, 40), b = ri(2, 9), c = ri(2, 6), d = ri(2, 6); return [`${a} − ${b} + ${c} × ${d}`, a - b + c * d, [`Multiply: ${c} × ${d} = ${c * d}`, `Add and subtract from left to right: ${a} − ${b} = ${a - b}`, `Add: ${a - b} + ${c * d} = ${a - b + c * d}`]]; },
+  () => { const b = ri(2, 5), k = ri(2, 6), a = ri(1, 15); return [`${a} + ${b * k * b} ÷ ${b}<sup>2</sup>`, a + k, [`Exponent: ${b}<sup>2</sup> = ${b * b}`, `Divide: ${b * k * b} ÷ ${b * b} = ${k}`, `Add: ${a} + ${k} = ${a + k}`]]; },
 ];
 const OOPS2 = [
-  () => { const a = ri(2, 15), b = ri(2, 5), c = ri(5, 12), d = ri(1, c - 1); return [`${a} + ${b} × (${c} − ${d})<sup>2</sup>`, a + b * (c - d) ** 2]; },
-  () => { const s = ri(4, 12), divs = []; for (let i = 2; i <= s * s; i++) if ((s * s) % i === 0 && i < s * s) divs.push(i); const c = pick(divs), a = ri(1, s - 1), e = ri(1, 15); return [`(${a} + ${s - a})<sup>2</sup> ÷ ${c} − ${e}`, s * s / c - e]; },
-  () => { const a = ri(2, 6), b = ri(2, 10), c = ri(5, 15), d = ri(1, 4), e = ri(2, 5); return [`${a} × [${b} + (${c} − ${d})] − ${e}<sup>2</sup>`, a * (b + c - d) - e * e]; },
-  () => { const a = ri(5, 20), b = ri(2, 6), c = ri(2, 5), d = ri(1, 9), e = ri(10, 15); return [`${a} − ${b}<sup>2</sup> + ${c}(${d} − ${e})`, a - b * b + c * (d - e)]; },
-  () => { const c = ri(2, 4), k = ri(2, 6), d = ri(2, 4), a = ri(10, 30); return [`${a} − ${c * k} ÷ ${c} × ${d}`, a - k * d]; },
+  () => { const a = ri(2, 15), b = ri(2, 5), c = ri(5, 12), d = ri(1, c - 1), t = c - d; return [`${a} + ${b} × (${c} − ${d})<sup>2</sup>`, a + b * (c - d) ** 2, [`Parentheses: ${c} − ${d} = ${t}`, `Exponent: ${t}<sup>2</sup> = ${t * t}`, `Multiply: ${b} × ${t * t} = ${b * t * t}`, `Add: ${a} + ${b * t * t} = ${a + b * t * t}`]]; },
+  () => { const s = ri(4, 12), divs = []; for (let i = 2; i <= s * s; i++) if ((s * s) % i === 0 && i < s * s) divs.push(i); const c = pick(divs), a = ri(1, s - 1), e = ri(1, 15); return [`(${a} + ${s - a})<sup>2</sup> ÷ ${c} − ${e}`, s * s / c - e, [`Parentheses: ${a} + ${s - a} = ${s}`, `Exponent: ${s}<sup>2</sup> = ${s * s}`, `Divide: ${s * s} ÷ ${c} = ${s * s / c}`, `Subtract: ${s * s / c} − ${e} = ${sn(s * s / c - e)}`]]; },
+  () => { const a = ri(2, 6), b = ri(2, 10), c = ri(5, 15), d = ri(1, 4), e = ri(2, 5); return [`${a} × [${b} + (${c} − ${d})] − ${e}<sup>2</sup>`, a * (b + c - d) - e * e, [`Inner parentheses: ${c} − ${d} = ${c - d}`, `Brackets: ${b} + ${c - d} = ${b + c - d}`, `Exponent: ${e}<sup>2</sup> = ${e * e}`, `Multiply: ${a} × ${b + c - d} = ${a * (b + c - d)}`, `Subtract: ${a * (b + c - d)} − ${e * e} = ${sn(a * (b + c - d) - e * e)}`]]; },
+  () => { const a = ri(5, 20), b = ri(2, 6), c = ri(2, 5), d = ri(1, 9), e = ri(10, 15); return [`${a} − ${b}<sup>2</sup> + ${c}(${d} − ${e})`, a - b * b + c * (d - e), [`Parentheses: ${d} − ${e} = ${sn(d - e)}`, `Exponent: ${b}<sup>2</sup> = ${b * b}`, `Multiply: ${c}(${sn(d - e)}) = ${sn(c * (d - e))}`, `Left to right: ${a} − ${b * b} = ${sn(a - b * b)}`, `Add: ${sn(a - b * b)} + ${par(c * (d - e))} = ${sn(a - b * b + c * (d - e))}`]]; },
+  () => { const c = ri(2, 4), k = ri(2, 6), d = ri(2, 4), a = ri(10, 30); return [`${a} − ${c * k} ÷ ${c} × ${d}`, a - k * d, [`Divide first (left to right): ${c * k} ÷ ${c} = ${k}`, `Multiply: ${k} × ${d} = ${k * d}`, `Subtract: ${a} − ${k * d} = ${sn(a - k * d)}`]]; },
 ];
 const OOPS3 = [
-  () => { let d, e; do { d = ri(2, 12); e = ri(-9, 9); } while (d + e === 0); const D = d + e, k = rnz(-6, 6), a = ri(2, 9), b = ri(2, 9), c = a * b - k * D; return [F(`${a} × ${b} − ${par(c)}`, `${d} + ${par(e)}`), k]; },
-  () => { const b = ri(2, 4), a = ri(2, 5), c = pick([b, b * b, -b]); return [`${M}${a}<sup>2</sup> + (${M}${b})<sup>3</sup> ÷ ${par(c)}`, -a * a + (-b) ** 3 / c]; },
-  () => { const a = ri(20, 40), b = ri(2, 12), c = ri(1, 4), d = ri(1, 3), e = ri(2, 4); return [`{${a} − [${b} − (${c} + ${d})<sup>2</sup>]} × ${e}`, (a - (b - (c + d) ** 2)) * e]; },
-  () => { const a = rnz(-9, 9), b = ri(-9, 9), c = ri(2, 12), d = ri(2, 5); return [`${sn(a)} − |${sn(b)} − ${c}| × ${d}`, a - Math.abs(b - c) * d]; },
-  () => { const a = ri(2, 5), b = ri(2, 4), c = ri(2, 6); return [`${M}${a}<sup>2</sup>(${c} − ${b}<sup>2</sup>) + (${M}${a})<sup>2</sup>`, -a * a * (c - b * b) + a * a]; },
+  () => { let d, e; do { d = ri(2, 12); e = ri(-9, 9); } while (d + e === 0); const D = d + e, k = rnz(-6, 6), a = ri(2, 9), b = ri(2, 9), c = a * b - k * D; return [F(`${a} × ${b} − ${par(c)}`, `${d} + ${par(e)}`), k, [`Numerator: ${a} × ${b} = ${a * b}, then ${a * b} − ${par(c)} = ${sn(a * b - c)}`, `Denominator: ${d} + ${par(e)} = ${sn(D)}`, `Divide: ${sn(a * b - c)} ÷ ${par(D)} = ${sn(k)}`]]; },
+  () => { const b = ri(2, 4), a = ri(2, 5), c = pick([b, b * b, -b]), t = (-b) ** 3 / c; return [`${M}${a}<sup>2</sup> + (${M}${b})<sup>3</sup> ÷ ${par(c)}`, -a * a + (-b) ** 3 / c, [`Exponents: ${M}${a}<sup>2</sup> = ${M}(${a}·${a}) = ${sn(-a * a)} and (${M}${b})<sup>3</sup> = ${sn(-(b ** 3))}`, `Divide: ${sn(-(b ** 3))} ÷ ${par(c)} = ${sn(t)}`, `Add: ${sn(-a * a)} + ${par(t)} = ${sn(-a * a + t)}`]]; },
+  () => { const a = ri(20, 40), b = ri(2, 12), c = ri(1, 4), d = ri(1, 3), e = ri(2, 4), s2 = (c + d) ** 2; return [`{${a} − [${b} − (${c} + ${d})<sup>2</sup>]} × ${e}`, (a - (b - (c + d) ** 2)) * e, [`Parentheses: ${c} + ${d} = ${c + d}`, `Exponent: ${c + d}<sup>2</sup> = ${s2}`, `Brackets: ${b} − ${s2} = ${sn(b - s2)}`, `Braces: ${a} − ${par(b - s2)} = ${a - b + s2}`, `Multiply: ${a - b + s2} × ${e} = ${(a - b + s2) * e}`]]; },
+  () => { const a = rnz(-9, 9), b = ri(-9, 9), c = ri(2, 12), d = ri(2, 5), t = Math.abs(b - c); return [`${sn(a)} − |${sn(b)} − ${c}| × ${d}`, a - Math.abs(b - c) * d, [`Inside the absolute value: ${sn(b)} − ${c} = ${sn(b - c)}`, `Absolute value: |${sn(b - c)}| = ${t}`, `Multiply: ${t} × ${d} = ${t * d}`, `Subtract: ${sn(a)} − ${t * d} = ${sn(a - t * d)}`]]; },
+  () => { const a = ri(2, 5), b = ri(2, 4), c = ri(2, 6), t = c - b * b; return [`${M}${a}<sup>2</sup>(${c} − ${b}<sup>2</sup>) + (${M}${a})<sup>2</sup>`, -a * a * (c - b * b) + a * a, [`Exponent inside the parentheses: ${b}<sup>2</sup> = ${b * b}`, `Parentheses: ${c} − ${b * b} = ${sn(t)}`, `Exponents: ${M}${a}<sup>2</sup> = ${sn(-a * a)} and (${M}${a})<sup>2</sup> = ${a * a}`, `Multiply: ${sn(-a * a)} × ${par(t)} = ${sn(-a * a * t)}`, `Add: ${sn(-a * a * t)} + ${a * a} = ${sn(-a * a * t + a * a)}`]]; },
 ];
 const qOp = (A, B, op) => op === '+' ? A.add(B) : op === M ? A.sub(B) : op === '×' ? A.mul(B) : A.div(B);
 const rq = () => new Q(ri(1, 8), ri(2, 9));
 const ORDER = { id: 'oops', name: 'Order of operations', subs: [
-  { id: 'int', n: 'Integers (PEMDAS)', dir: 'Evaluate each expression.', gen(d) { const [h, v] = pick([OOPS1, OOPS2, OOPS3][d - 1])(); return { q: h, a: sn(v) }; } },
+  { id: 'int', n: 'Integers (PEMDAS)', dir: 'Evaluate each expression.', gen(d) { const [h, v, work] = pick([OOPS1, OOPS2, OOPS3][d - 1])(); return { q: h, a: sn(v), work }; } },
   { id: 'frac', n: 'Fractions & decimals', dir: 'Evaluate. Write fractions in simplest form.', gen(d) {
     if (d === 1) {
-      if (R() < 0.4) { const a = ri(11, 49) / 10, b = ri(11, 49) / 10, c = ri(2, 6); return { q: `${a} + ${b} × ${c}`, a: dc(a + b * c, 1) }; }
-      const A = rq(), B = rq(), Cc = rq(), op = pick(['+', M]); return { q: `${A.h()} ${op} ${B.h()} × ${Cc.h()}`, a: qOp(A, B.mul(Cc), op).h() };
+      if (R() < 0.4) { const a = ri(11, 49) / 10, b = ri(11, 49) / 10, c = ri(2, 6); return { q: `${a} + ${b} × ${c}`, a: dc(a + b * c, 1), work: [`Multiply: ${b} × ${c} = ${dc(b * c, 1)}`, `Add: ${a} + ${dc(b * c, 1)} = ${dc(a + b * c, 1)}`] }; }
+      const A = rq(), B = rq(), Cc = rq(), op = pick(['+', M]); return { q: `${A.h()} ${op} ${B.h()} × ${Cc.h()}`, a: qOp(A, B.mul(Cc), op).h(), work: [`Multiply first: ${wkAqop(B, Cc, '×')}`, `${op === '+' ? 'Add' : 'Subtract'} with a common denominator: ${wkAqop(A, B.mul(Cc), op)}`] };
     }
-    if (d === 2) { const A = rq(), B = rq(), Cc = rq(), g = ri(1, 4); return { q: `(${A.h()} − ${B.h()}) ÷ ${Cc.h()} + ${g}`, a: A.sub(B).div(Cc).add(g).h() }; }
-    if (R() < 0.5) { const A = rq(), B = rq(), Cc = rq(), D = rq(); if (Cc.eq(D)) return this.gen(d); return { q: F(`${A.h()} + ${B.h()}`, `${Cc.h()} − ${D.h()}`), a: A.add(B).div(Cc.sub(D)).h() }; }
-    const A = rq(), B = rq(), Cc = rq(); return { q: `(${M}${A.h()})<sup>2</sup> − ${B.h()} ÷ (${M}${Cc.h()})`, a: A.mul(A).add(B.div(Cc)).h() };
+    if (d === 2) { const A = rq(), B = rq(), Cc = rq(), g = ri(1, 4), P = A.sub(B), Qt = P.div(Cc); return { q: `(${A.h()} − ${B.h()}) ÷ ${Cc.h()} + ${g}`, a: A.sub(B).div(Cc).add(g).h(),
+      work: [`Parentheses: ${wkAqop(A, B, M)}`, `Divide (multiply by the reciprocal): ${wkAqop(P, Cc, '÷')}`, `Add: ${wkAqop(Qt, q(g), '+')}`] }; }
+    if (R() < 0.5) { const A = rq(), B = rq(), Cc = rq(), D = rq(); if (Cc.eq(D)) return this.gen(d); return { q: F(`${A.h()} + ${B.h()}`, `${Cc.h()} − ${D.h()}`), a: A.add(B).div(Cc.sub(D)).h(),
+      work: [`Numerator: ${wkAqop(A, B, '+')}`, `Denominator: ${wkAqop(Cc, D, M)}`, `Divide numerator by denominator: ${wkAqop(A.add(B), Cc.sub(D), '÷')}`] }; }
+    const A = rq(), B = rq(), Cc = rq(); return { q: `(${M}${A.h()})<sup>2</sup> − ${B.h()} ÷ (${M}${Cc.h()})`, a: A.mul(A).add(B.div(Cc)).h(),
+      work: [`Exponent: (${M}${A.h()})<sup>2</sup> = ${A.mul(A).h()}`, `Divide: ${B.h()} ÷ (${M}${Cc.h()}) = ${B.h()} × (${new Q(-Cc.d, Cc.n).h()}) = ${B.div(Cc).neg().h()}`, `Subtract: ${A.mul(A).h()} − (${B.div(Cc).neg().h()}) = ${wkAqop(A.mul(A), B.div(Cc), '+')}`] };
   } },
   { id: 'eval', n: 'Evaluate expressions with variables', dir: 'Evaluate each expression for the given values.', gen(d) {
     const x = d === 1 ? ri(1, 6) : rnz(-6, 6), y = d === 1 ? ri(1, 6) : rnz(-6, 6);
+    const sx = `(${sn(x)})`, sy = `(${sn(y)})`, cf = k => (k === 1 ? '' : k), ts = (...t) => tsum(t.map(z => [z, '']));
     if (d === 3 && R() < 0.5) { const den = 2 * x + y; if (den === 0) return this.gen(d);
-      return { q: `${F(`${X}<sup>2</sup> − 3${Y}`, `2${X} + ${Y}`)} when ${X} = ${sn(x)}, ${Y} = ${sn(y)}`, a: new Q(x * x - 3 * y, den).h() }; }
+      return { q: `${F(`${X}<sup>2</sup> − 3${Y}`, `2${X} + ${Y}`)} when ${X} = ${sn(x)}, ${Y} = ${sn(y)}`, a: new Q(x * x - 3 * y, den).h(),
+        work: [`Substitute: ${F(`${sx}<sup>2</sup> − 3${sy}`, `2${sx} + ${sy}`)}`, `Numerator: ${ts(x * x, -3 * y)} = ${sn(x * x - 3 * y)}; denominator: ${ts(2 * x, y)} = ${sn(den)}`, `Simplify: ${F(sn(x * x - 3 * y), sn(den))} = ${new Q(x * x - 3 * y, den).h()}`] }; }
     const a = ri(1, 5), b = ri(1, 5), c = rnz(-6, 6);
-    const forms = d === 1 ? [[`${tsum([[a, X], [b, Y]])}`, a * x + b * y], [tsum([[1, X + '<sup>2</sup>'], [b, Y]]), x * x + b * y], [`${a === 1 ? '' : a}(${X} + ${Y}) − ${X}`, a * (x + y) - x]]
-      : [[tsum([[a, X + '<sup>2</sup>'], [-b, X + Y], [c, Y]]), a * x * x - b * x * y + c * y], [tsum([[-1, X + '<sup>2</sup>'], [a, X + Y + '<sup>2</sup>']]), -x * x + a * x * y * y], [tsum([[1, `(${X} − ${Y})<sup>2</sup>`], [-a, Y]]), (x - y) ** 2 - a * y]];
-    const [h, v] = pick(forms); return { q: `${h} when ${X} = ${sn(x)}, ${Y} = ${sn(y)}`, a: sn(v) };
+    const forms = d === 1 ? [[`${tsum([[a, X], [b, Y]])}`, a * x + b * y, [`${cf(a)}${sx} + ${cf(b)}${sy}`, ts(a * x, b * y)]], [tsum([[1, X + '<sup>2</sup>'], [b, Y]]), x * x + b * y, [`${sx}<sup>2</sup> + ${cf(b)}${sy}`, ts(x * x, b * y)]], [`${a === 1 ? '' : a}(${X} + ${Y}) − ${X}`, a * (x + y) - x, [`${cf(a)}(${sn(x)} + ${sn(y)}) − ${sn(x)}`, `${cf(a)}(${x + y}) − ${x}`, ts(a * (x + y), -x)]]]
+      : [[tsum([[a, X + '<sup>2</sup>'], [-b, X + Y], [c, Y]]), a * x * x - b * x * y + c * y, [`${cf(a)}${sx}<sup>2</sup> − ${cf(b)}${sx}${sy} ${c < 0 ? M : '+'} ${cf(Math.abs(c))}${sy}`, ts(a * x * x, -b * x * y, c * y)]],
+        [tsum([[-1, X + '<sup>2</sup>'], [a, X + Y + '<sup>2</sup>']]), -x * x + a * x * y * y, [`${M}${sx}<sup>2</sup> + ${cf(a)}${sx}${sy}<sup>2</sup>`, ts(-x * x, a * x * y * y)]], [tsum([[1, `(${X} − ${Y})<sup>2</sup>`], [-a, Y]]), (x - y) ** 2 - a * y, [`(${sn(x)} − ${par(y)})<sup>2</sup> − ${cf(a)}${sy}`, `(${sn(x - y)})<sup>2</sup> − ${cf(a)}${sy}`, ts((x - y) ** 2, -a * y)]]];
+    const [h, v, st] = pick(forms); return { q: `${h} when ${X} = ${sn(x)}, ${Y} = ${sn(y)}`, a: sn(v),
+      work: [`Substitute ${X} = ${sn(x)} and ${Y} = ${sn(y)}: ${st[0]}`, ...st.slice(1, -1).map(t => `Parentheses first: ${t}`), `Evaluate powers and products: ${st[st.length - 1]}`, `Combine: ${sn(v)}`] };
   } },
   { id: 'neg', n: 'Exponents with negatives', dir: 'Evaluate each expression.', gen(d) {
     const a = ri(2, 6), b = ri(2, 5);
-    if (d === 1) { const opts = [[`${M}${a}<sup>2</sup>`, -a * a], [`(${M}${a})<sup>2</sup>`, a * a], [`(${M}${b})<sup>3</sup>`, -(b ** 3)], [`${M}${a}<sup>2</sup> + (${M}${b})<sup>2</sup>`, -a * a + b * b]]; const [h, v] = pick(opts); return { q: h, a: sn(v), w: [sn(-v), sn(v + 1), sn(v * 2)] }; }
-    if (d === 2) { const c = ri(2, 5), e = pick([2, 4]); if (a ** e > 300) return this.gen(d); return { q: `${M}${a}<sup>${e}</sup> + (${M}${b})<sup>2</sup> × ${c}`, a: sn(-(a ** e) + b * b * c), w: [sn(a ** e + b * b * c), sn(-(a ** e) - b * b * c), sn((-(a ** e) + b * b) * c)] }; }
+    const neg2 = `The exponent applies only to ${a}, not the negative: ${M}${a}<sup>2</sup> = ${M}(${a} · ${a}) = ${sn(-a * a)}`;
+    if (d === 1) { const opts = [[`${M}${a}<sup>2</sup>`, -a * a, [neg2]], [`(${M}${a})<sup>2</sup>`, a * a, [`The negative is inside the parentheses, so it is squared too: (${M}${a})(${M}${a}) = ${a * a}`]], [`(${M}${b})<sup>3</sup>`, -(b ** 3), [`Multiply three factors of ${M}${b}: (${M}${b})(${M}${b})(${M}${b}) = ${sn(-(b ** 3))} (an odd power of a negative is negative)`]], [`${M}${a}<sup>2</sup> + (${M}${b})<sup>2</sup>`, -a * a + b * b, [neg2, `(${M}${b})<sup>2</sup> = (${M}${b})(${M}${b}) = ${b * b}`, `Add: ${sn(-a * a)} + ${b * b} = ${sn(-a * a + b * b)}`]]]; const [h, v, work] = pick(opts); return { q: h, a: sn(v), w: [sn(-v), sn(v + 1), sn(v * 2)], work }; }
+    if (d === 2) { const c = ri(2, 5), e = pick([2, 4]); if (a ** e > 300) return this.gen(d); return { q: `${M}${a}<sup>${e}</sup> + (${M}${b})<sup>2</sup> × ${c}`, a: sn(-(a ** e) + b * b * c), w: [sn(a ** e + b * b * c), sn(-(a ** e) - b * b * c), sn((-(a ** e) + b * b) * c)],
+      work: [`The exponent applies only to ${a}: ${M}${a}<sup>${e}</sup> = ${M}(${a}<sup>${e}</sup>) = ${sn(-(a ** e))}`, `(${M}${b})<sup>2</sup> = ${b * b}`, `Multiply: ${b * b} × ${c} = ${b * b * c}`, `Add: ${sn(-(a ** e))} + ${b * b * c} = ${sn(-(a ** e) + b * b * c)}`] }; }
     const c = ri(2, 5), e = ri(2, 3); const val = new Q(1, a ** e).add(1).sub(c * c);
-    return { q: `${a}<sup>${M}${e}</sup> + ${b}<sup>0</sup> − (${M}${c})<sup>2</sup>`, a: val.h() };
+    return { q: `${a}<sup>${M}${e}</sup> + ${b}<sup>0</sup> − (${M}${c})<sup>2</sup>`, a: val.h(),
+      work: [`Negative exponent: ${a}<sup>${M}${e}</sup> = ${F(1, `${a}<sup>${e}</sup>`)} = ${fr(1, a ** e)}`, `Zero exponent: ${b}<sup>0</sup> = 1`, `(${M}${c})<sup>2</sup> = ${c * c}`, `Combine: ${fr(1, a ** e)} + 1 − ${c * c} = ${fr(1, a ** e)} ${M} ${c * c - 1} = ${F(1 - (c * c - 1) * a ** e, a ** e)} = ${val.h()}`] };
   } },
   { id: 'simp', n: 'Simplify expressions (distribute & combine)', dir: 'Simplify each expression.', gen(d) {
     const a = rnz(-6, 6), b = rnz(-6, 6), c = rnz(-9, 9), e = rnz(-6, 6), f = rnz(-6, 6), g = rnz(-9, 9);
-    if (d === 1) return { q: `${coefPre(a)}(${poly([b, c])}) ${e < 0 ? M : '+'} ${tsum([[Math.abs(e), X], [g, '']])}`, a: poly([a * b + e, a * c + g]) };
-    if (d === 2) return { q: `${coefPre(a)}(${poly([b, c])}) − ${Math.abs(e) === 1 ? '' : Math.abs(e)}(${poly([f, g])})`, a: poly(padd(pscale([b, c], a), pscale([f, g], -Math.abs(e)))) };
+    const X2 = X + '<sup>2</sup>', E = Math.abs(e);
+    if (d === 1) return { q: `${coefPre(a)}(${poly([b, c])}) ${e < 0 ? M : '+'} ${tsum([[Math.abs(e), X], [g, '']])}`, a: poly([a * b + e, a * c + g]),
+      work: [`Distribute ${sn(a)}: ${tsum([[a * b, X], [a * c, ''], [e, X], [g, '']])}`, `Combine like terms: (${sn(a * b)} ${e < 0 ? M : '+'} ${E})${X} + (${sn(a * c)} ${g < 0 ? M : '+'} ${Math.abs(g)}) = ${poly([a * b + e, a * c + g])}`] };
+    if (d === 2) return { q: `${coefPre(a)}(${poly([b, c])}) − ${Math.abs(e) === 1 ? '' : Math.abs(e)}(${poly([f, g])})`, a: poly(padd(pscale([b, c], a), pscale([f, g], -Math.abs(e)))),
+      work: [`Distribute ${sn(a)} and ${M}${E}: ${tsum([[a * b, X], [a * c, ''], [-E * f, X], [-E * g, '']])}`, `Combine like terms: ${poly(padd(pscale([b, c], a), pscale([f, g], -Math.abs(e))))}`] };
     const h = ri(2, 5); // a x(bx + c) − |e|(x^2 + f x) − h[x − g x]
     return { q: `${coefPre(a)}${X}(${poly([b, c])}) − ${Math.abs(e) === 1 ? '' : Math.abs(e)}(${poly([1, f, 0])}) − ${h}[${X} ${g < 0 ? '+' : M} ${Math.abs(g)}${X}]`,
-      a: poly(padd(padd(pscale([b, c, 0], a), pscale([1, f, 0], -Math.abs(e))), [-h * (1 - g), 0])) };
+      a: poly(padd(padd(pscale([b, c, 0], a), pscale([1, f, 0], -Math.abs(e))), [-h * (1 - g), 0])),
+      work: [`Combine inside the brackets: ${X} ${g < 0 ? '+' : M} ${Math.abs(g) === 1 ? '' : Math.abs(g)}${X} = ${poly([1 - g, 0])}`, `Distribute: ${tsum([[a * b, X2], [a * c, X], [-E, X2], [-E * f, X], [-h * (1 - g), X]])}`,
+        `Combine like terms: ${poly(padd(padd(pscale([b, c, 0], a), pscale([1, f, 0], -Math.abs(e))), [-h * (1 - g), 0]))}`] };
   } },
   { id: 'word', word: true, n: 'Word problems (real-world)', dir: 'Write a single expression for each situation, then evaluate it.', gen(d) {
     if (d === 1) { const p = pick([12, 15, 18]), k = pick([6, 8, 9]), A = ri(2, 4), Kk = ri(1, 5), c = pick([5, 10]);
@@ -991,7 +1112,7 @@ const quadPick = d => { // returns {a,b,c,h,k,shown}
   if (d === 1) { const h = ri(-6, 6), k = ri(-9, 9); return { a: 1, b: -2 * h, c: h * h + k, h: q(h), k: q(k), shown: poly([1, -2 * h, h * h + k]) }; }
   if (d === 2) {
     if (R() < 0.35) { const a = pick([1, 2, 3, -1, -2]), p = ri(-6, 6); let r; do { r = ri(-6, 6); } while ((p + r) % 2 !== 0 || r === p); const h = (p + r) / 2, k = a * (h - p) * (h - r);
-      return { a, b: -a * (p + r), c: a * p * r, h: q(h), k: q(k), shown: `${coefPre(a)}${r === 0 ? facStr(r) + facStr(p) : facStr(p) + facStr(r)}` }; }
+      return { a, b: -a * (p + r), c: a * p * r, h: q(h), k: q(k), shown: `${coefPre(a)}${r === 0 ? facStr(r) + facStr(p) : facStr(p) + facStr(r)}`, ip: [p, r] }; }
     const a = pick([2, 3, -1, -2, 4]), h = ri(-5, 5), k = ri(-10, 10); return { a, b: -2 * a * h, c: a * h * h + k, h: q(h), k: q(k), shown: poly([a, -2 * a * h, a * h * h + k]) };
   }
   const a = pick([2, 3, -2, 4, 5, 8]); let b; do { b = rnz(-13, 13); } while (b % (2 * a) === 0); const c = rnz(-9, 9); const h = new Q(-b, 2 * a), k = h.mul(h).mul(a).add(h.mul(b)).add(c);
@@ -999,52 +1120,74 @@ const quadPick = d => { // returns {a,b,c,h,k,shown}
 };
 const QUADF = { id: 'quadf', name: 'Quadratic functions & graphs', subs: [
   { id: 'vertex', n: 'Vertex & axis of symmetry', dir: 'Find the vertex and the axis of symmetry.', gen(d) {
-    const f = quadPick(d); return { q: `${Y} = ${f.shown}`, a: `Vertex ${pt(f.h, f.k)}; ${X} = ${f.h.h()}`, w: [`Vertex ${pt(f.h.neg(), f.k)}; ${X} = ${f.h.neg().h()}`, `Vertex ${pt(f.h, f.k.neg())}; ${X} = ${f.h.h()}`, `Vertex ${pt(f.h.neg(), f.k.neg())}; ${X} = ${f.h.neg().h()}`] };
+    const f = quadPick(d); return { q: `${Y} = ${f.shown}`, a: `Vertex ${pt(f.h, f.k)}; ${X} = ${f.h.h()}`, w: [`Vertex ${pt(f.h.neg(), f.k)}; ${X} = ${f.h.neg().h()}`, `Vertex ${pt(f.h, f.k.neg())}; ${X} = ${f.h.h()}`, `Vertex ${pt(f.h.neg(), f.k.neg())}; ${X} = ${f.h.neg().h()}`],
+      work: [...wkAvtx(f), `Vertex ${pt(f.h, f.k)}; axis of symmetry ${X} = ${f.h.h()}`] };
   } },
   { id: 'tovertex', n: 'Rewrite in vertex form', dir: 'Rewrite each function in vertex form.', gen(d) {
     const f = quadPick(d === 1 ? 1 : d); if (f.h.n === 0) return this.gen(d);
-    return { q: `${Y} = ${f.shown}`, a: `${Y} = ${vform(f.a, f.h, f.k)}`, w: [`${Y} = ${vform(f.a, f.h.neg(), f.k)}`, `${Y} = ${vform(f.a, f.h, f.k.neg())}`, `${Y} = ${vform(f.a, f.h, f.k.add(f.a))}`] };
+    return { q: `${Y} = ${f.shown}`, a: `${Y} = ${vform(f.a, f.h, f.k)}`, w: [`${Y} = ${vform(f.a, f.h.neg(), f.k)}`, `${Y} = ${vform(f.a, f.h, f.k.neg())}`, `${Y} = ${vform(f.a, f.h, f.k.add(f.a))}`], work: wkActs(f) };
   } },
   { id: 'graph', n: 'Graph quadratics', dir: 'Graph each function. Label the vertex, axis of symmetry, and intercepts.', grid: true, gen(d) {
-    let a, h, k, shown;
+    let a, h, k, shown, ip;
     if (d === 1) { a = pick([1, -1]); h = ri(-5, 5); k = ri(-6, 6); shown = vform(a, h, k); }
     else if (d === 2) { a = pick([1, -1, 2, -2]); h = ri(-4, 4); k = ri(-7, 7); shown = poly([a, -2 * a * h, a * h * h + k]); }
-    else { a = pick([new Q(1, 2), new Q(-1, 2), q(2), q(-2)]); const p = ri(-6, 4), r = p + 2 * ri(1, 3); h = (p + r) / 2; k = q(a).mul((h - p) * (h - r)); shown = `${coefPre(a)}${r === 0 ? facStr(r) + facStr(p) : facStr(p) + facStr(r)}`; if (Math.abs(k.v) > 9) return this.gen(d); }
+    else { a = pick([new Q(1, 2), new Q(-1, 2), q(2), q(-2)]); const p = ri(-6, 4), r = p + 2 * ri(1, 3); ip = [p, r]; h = (p + r) / 2; k = q(a).mul((h - p) * (h - r)); shown = `${coefPre(a)}${r === 0 ? facStr(r) + facStr(p) : facStr(p) + facStr(r)}`; if (Math.abs(k.v) > 9) return this.gen(d); }
     a = q(a); k = q(k); const b = a.mul(-2 * h), c = a.mul(h * h).add(k);
-    const A = a.d === 1 ? a.n : 2 * a.n, B = a.d === 1 ? b.v : 2 * b.v, Cc = a.d === 1 ? c.v : 2 * c.v; const s = solveQuad(A, Math.round(B), Math.round(Cc));
+    const A = a.d === 1 ? a.n : 2 * a.v, B = a.d === 1 ? b.v : 2 * b.v, Cc = a.d === 1 ? c.v : 2 * c.v; const s = solveQuad(A, Math.round(B), Math.round(Cc));
     const xi = s.D < 0 ? 'none' : s.h.replace(`${X} = `, '');
-    return { q: `${Y} = ${shown}`, a: `Vertex ${pt(h, k)}; ${X} = ${sn(h)}; ${Y}-int ${pt(0, c)}; ${X}-int: ${xi}`, mq: `What is the vertex of ${Y} = ${shown}?`, ma: `${pt(h, k)}`, mw: [pt(-h, k), pt(h, k.neg()), pt(k, h)] };
+    const ans = `Vertex ${pt(h, k)}; ${X} = ${sn(h)}; ${Y}-int ${pt(0, c)}; ${X}-int: ${xi}`, work = [];
+    if (d === 1) work.push(`Vertex form ${Y} = ${V('a')}(${X} − ${V('h')})<sup>2</sup> + ${V('k')}: vertex ${pt(h, k)}, axis ${X} = ${sn(h)}`);
+    else if (d === 2) work.push(`${X} = ${F(`${M}${V('b')}`, `2${V('a')}`)} = ${F(sn(-b.v), `2(${sn(a.v)})`)} = ${sn(h)}; ${Y} = ${wkAsubQ([a, b, c], h)} = ${k.h()}: vertex ${pt(h, k)}, axis ${X} = ${sn(h)}`);
+    else work.push(`The ${X}-intercepts are ${sn(ip[0])} and ${sn(ip[1])}; the axis is halfway between them: ${X} = ${F(`${sn(ip[0])} + ${par(ip[1])}`, 2)} = ${sn(h)}`, `${Y} = ${coefPre(a)}(${sn(h)} ${ip[0] < 0 ? '+' : M} ${Math.abs(ip[0])})(${sn(h)} ${ip[1] < 0 ? '+' : M} ${Math.abs(ip[1])}) = ${k.h()}: vertex ${pt(h, k)}`);
+    work.push(`${Y}-intercept: set ${X} = 0: ${Y} = ${c.h()}`);
+    if (d === 3) work.push(`${X}-intercepts: set each factor to 0: ${X} = ${xi}`);
+    else if (s.D < 0) work.push(`${X}-intercepts: ${a.v > 0 ? 'opens up' : 'opens down'} from a vertex ${a.v > 0 ? 'above' : 'below'} the ${X}-axis (discriminant ${sn(s.D)} < 0), so none`);
+    else work.push(`${X}-intercepts: set ${Y} = 0: ${coefPre(a)}(${shiftIn(h)})<sup>2</sup> = ${k.neg().h()}, so (${shiftIn(h)})<sup>2</sup> = ${k.neg().div(a).h()} and ${X} = ${xi}`);
+    work.push(`More points from symmetry: ${pt(h - 1, k.add(a))}, ${pt(h + 1, k.add(a))}, ${pt(h - 2, k.add(a.mul(4)))}, ${pt(h + 2, k.add(a.mul(4)))}`, `Plot and connect with a smooth U-shaped curve: ${ans}`);
+    return { q: `${Y} = ${shown}`, a: ans, mq: `What is the vertex of ${Y} = ${shown}?`, ma: `${pt(h, k)}`, mw: [pt(-h, k), pt(h, k.neg()), pt(k, h)], work };
   } },
   { id: 'range', n: 'Domain & range', dir: 'State the domain and range of each function.', gen(d) {
     const f = quadPick(d), op = f.a > 0 ? '≥' : '≤';
-    return { q: `${Y} = ${f.shown}`, a: `D: all real numbers; R: ${Y} ${op} ${f.k.h()}`, w: [`D: all real numbers; R: ${Y} ${flipOp[op]} ${f.k.h()}`, `D: all real numbers; R: ${Y} ${op} ${f.h.h()}`, `D: ${X} ${op} ${f.h.h()}; R: all real numbers`] };
+    return { q: `${Y} = ${f.shown}`, a: `D: all real numbers; R: ${Y} ${op} ${f.k.h()}`, w: [`D: all real numbers; R: ${Y} ${flipOp[op]} ${f.k.h()}`, `D: all real numbers; R: ${Y} ${op} ${f.h.h()}`, `D: ${X} ${op} ${f.h.h()}; R: all real numbers`],
+      work: [...wkAvtx(f), `${V('a')} = ${sn(f.a)} ${f.a > 0 ? '> 0, so the parabola opens up and the vertex is a minimum' : '< 0, so the parabola opens down and the vertex is a maximum'}: ${Y} ${op} ${f.k.h()}`, `Any ${X} can be used: D: all real numbers; R: ${Y} ${op} ${f.k.h()}`] };
   } },
   { id: 'write', n: 'Write a quadratic from a graph or points', dir: 'Write an equation of the parabola.', gen(d) {
     const h = ri(-5, 5), k = ri(-8, 8);
     if (d < 3) { const a = d === 1 ? q(rnz(-3, 3)) : new Q(pick([1, -1, 3, -3]), pick([2, 3])); let dx; do { dx = rnz(-4, 4); } while (!a.mul(dx * dx).int); const y = a.mul(dx * dx).add(k);
-      return { q: `Vertex ${pt(h, k)}, passes through ${pt(h + dx, y)}`, a: `${Y} = ${vform(a, h, k)}` }; }
+      return { q: `Vertex ${pt(h, k)}, passes through ${pt(h + dx, y)}`, a: `${Y} = ${vform(a, h, k)}`,
+        work: [`Start with vertex form: ${Y} = ${V('a')}${h ? `(${shiftIn(h)})` : X}<sup>2</sup>${addConst(k)}`, `Substitute ${pt(h + dx, y)}: ${y.h()} = ${V('a')}(${sn(h + dx)} ${h < 0 ? '+' : M} ${Math.abs(h)})<sup>2</sup>${addConst(k)}`,
+          `Simplify: ${y.h()} = ${tsum([[dx * dx, V('a')], [k, '']])}${dx * dx === 1 ? '' : `, so ${dx * dx}${V('a')} = ${y.sub(k).h()}`} and ${V('a')} = ${a.h()}`, `Write the equation: ${Y} = ${vform(a, h, k)}`] }; }
     const a = rnz(-3, 3), b = ri(-6, 6), c = ri(-9, 9), xs = shuffle([-3, -2, -1, 0, 1, 2, 3]).slice(0, 3).sort((u, v) => u - v);
-    return { q: `Passes through ${xs.map(x => pt(x, a * x * x + b * x + c)).join(', ')}`, a: `${Y} = ${poly([a, b, c])}` };
+    const E = xs.map(x => [x * x, x, 1, a * x * x + b * x + c]), vs = [V('a'), V('b'), V('c')], el = wkAelim3(E, vs);
+    return { q: `Passes through ${xs.map(x => pt(x, a * x * x + b * x + c)).join(', ')}`, a: `${Y} = ${poly([a, b, c])}`,
+      work: [`Substitute each point into ${Y} = ${V('a')}${X}<sup>2</sup> + ${V('b')}${X} + ${V('c')}: ${E.map((e, i) => `(${i + 1}) ${wkAeq(e, vs)}`).join('; ')}`, ...el.steps, `Write the equation: ${Y} = ${poly([a, b, c])}`] };
   } },
   { id: 'trans', n: 'Transformations of functions', dir: 'Write the equation of each transformed function.', gen(d) {
     const P = pick([['quad', i => (i === X ? X + '<sup>2</sup>' : `(${i})<sup>2</sup>`)], ['abs', i => `|${i}|`], ['sqrt', i => rad(i)], ['cube', i => (i === X ? X + '<sup>3</sup>' : `(${i})<sup>3</sup>`)]]);
     const fn = (a, h, k) => coefPre(a) + P[1](shiftIn(h)) + addConst(k);
     const h = rnz(-5, 5), k = rnz(-6, 6);
     const hw = h > 0 ? `${h} unit${h > 1 ? 's' : ''} right` : `${-h} unit${h < -1 ? 's' : ''} left`, kw = k > 0 ? `${k} unit${k > 1 ? 's' : ''} up` : `${-k} unit${k < -1 ? 's' : ''} down`;
-    if (d === 1) return { q: `${V('f')}(${X}) = ${P[1](X)} is translated ${hw} and ${kw}.`, a: `${V('g')}(${X}) = ${fn(1, h, k)}`, w: [`${V('g')}(${X}) = ${fn(1, -h, k)}`, `${V('g')}(${X}) = ${fn(1, h, -k)}`, `${V('g')}(${X}) = ${fn(1, -h, -k)}`] };
+    const hS = `Translate ${hw}: replace ${X} with ${shiftIn(h)}`, kS = `Translate ${kw}: ${k > 0 ? 'add' : 'subtract'} ${Math.abs(k)} to the whole function`;
+    if (d === 1) return { q: `${V('f')}(${X}) = ${P[1](X)} is translated ${hw} and ${kw}.`, a: `${V('g')}(${X}) = ${fn(1, h, k)}`, w: [`${V('g')}(${X}) = ${fn(1, -h, k)}`, `${V('g')}(${X}) = ${fn(1, h, -k)}`, `${V('g')}(${X}) = ${fn(1, -h, -k)}`],
+      work: [`${hS}: ${fn(1, h, 0)}`, `${kS}: ${V('g')}(${X}) = ${fn(1, h, k)}`] };
     if (d === 2) { const a = ri(2, 5), c = rnz(-5, 5); const start = P[1](X) + addConst(c);
-      return { q: `${V('f')}(${X}) = ${start} has a vertical stretch by a factor of ${a}, followed by a translation ${hw}.`, a: `${V('g')}(${X}) = ${fn(a, h, a * c)}`, w: [`${V('g')}(${X}) = ${fn(a, h, c)}`, `${V('g')}(${X}) = ${fn(a, -h, a * c)}`, `${V('g')}(${X}) = ${fn(1 / a === 0 ? 1 : new Q(1, a), h, c)}`] }; }
+      return { q: `${V('f')}(${X}) = ${start} has a vertical stretch by a factor of ${a}, followed by a translation ${hw}.`, a: `${V('g')}(${X}) = ${fn(a, h, a * c)}`, w: [`${V('g')}(${X}) = ${fn(a, h, c)}`, `${V('g')}(${X}) = ${fn(a, -h, a * c)}`, `${V('g')}(${X}) = ${fn(1 / a === 0 ? 1 : new Q(1, a), h, c)}`],
+        work: [`Vertical stretch by ${a}: multiply the whole function by ${a}: ${a}(${start}) = ${fn(a, 0, a * c)}`, `${hS}: ${V('g')}(${X}) = ${fn(a, h, a * c)}`] }; }
     const a = pick([new Q(-1, 2), new Q(-1, 3), q(-2), q(-3), new Q(1, 2)]);
-    if (R() < 0.5) return { q: `Describe the transformations from ${V('f')}(${X}) = ${P[1](X)} to ${V('g')}(${X}) = ${fn(a, h, k)}.`, a: `${a.n < 0 ? 'Reflect over the x-axis, ' : ''}vertical ${Math.abs(a.v) > 1 ? 'stretch' : 'shrink'} by ${a.abs().h()}, ${hw}, ${kw}` };
-    return { q: `${V('f')}(${X}) = ${P[1](X)} is ${a.n < 0 ? 'reflected over the x-axis, ' : ''}vertically ${Math.abs(a.v) > 1 ? 'stretched' : 'shrunk'} by a factor of ${a.abs().h()}, then translated ${hw} and ${kw}.`, a: `${V('g')}(${X}) = ${fn(a, h, k)}` };
+    const aS = `${V('a')} = ${a.h()}: ${a.n < 0 ? 'negative, so reflect over the x-axis; ' : ''}|${V('a')}| = ${a.abs().h()} is ${Math.abs(a.v) > 1 ? 'greater than 1, a vertical stretch' : 'between 0 and 1, a vertical shrink'}`;
+    if (R() < 0.5) return { q: `Describe the transformations from ${V('f')}(${X}) = ${P[1](X)} to ${V('g')}(${X}) = ${fn(a, h, k)}.`, a: `${a.n < 0 ? 'Reflect over the x-axis, ' : ''}vertical ${Math.abs(a.v) > 1 ? 'stretch' : 'shrink'} by ${a.abs().h()}, ${hw}, ${kw}`,
+      work: [aS, `${shiftIn(h)} inside means a shift ${hw}`, `${addConst(k).trim()} outside means a shift ${kw}`, `Transformations: ${a.n < 0 ? 'Reflect over the x-axis, ' : ''}vertical ${Math.abs(a.v) > 1 ? 'stretch' : 'shrink'} by ${a.abs().h()}, ${hw}, ${kw}`] };
+    return { q: `${V('f')}(${X}) = ${P[1](X)} is ${a.n < 0 ? 'reflected over the x-axis, ' : ''}vertically ${Math.abs(a.v) > 1 ? 'stretched' : 'shrunk'} by a factor of ${a.abs().h()}, then translated ${hw} and ${kw}.`, a: `${V('g')}(${X}) = ${fn(a, h, k)}`,
+      work: [`${a.n < 0 ? 'Reflect and ' : ''}${Math.abs(a.v) > 1 ? 'stretch' : 'shrink'}: multiply by ${a.h()}: ${fn(a, 0, 0)}`, `${hS}: ${fn(a, h, 0)}`, `${kS}: ${V('g')}(${X}) = ${fn(a, h, k)}`] };
   } },
   { id: 'example', n: 'Give an example', dir: 'Give an example of a quadratic function that fits each description.', gen(d) {
     const h = rnz(-6, 6), k = rnz(-6, 6), p = rnz(-6, 6); let r; do { r = rnz(-6, 6); } while (r === p);
-    const opts = d === 1 ? [[`Vertex at ${pt(h, k)}`, `${Y} = ${vform(1, h, k)}`], ['Opens down', `${Y} = ${M}${X}<sup>2</sup>`], ['Vertex on the y-axis', `${Y} = ${X}<sup>2</sup>${addConst(k)}`], ['In intercept form', `${Y} = (${shiftIn(p)})(${shiftIn(r)})`]]
-      : d === 2 ? [['Vertex in Quadrant II', `${Y} = ${vform(1, -Math.abs(h), Math.abs(k))}`], [`${X}-intercepts ${sn(p)} and ${sn(r)}`, `${Y} = (${shiftIn(p)})(${shiftIn(r)})`], [`Range ${Y} ≤ ${sn(k)}`, `${Y} = ${vform(-1, h, k)}`], [`Opens up with vertex ${pt(h, k)}`, `${Y} = ${vform(2, h, k)}`]]
-      : [[`${X}-intercepts ${sn(p)} and ${sn(r)}, opens down`, `${Y} = ${M}(${shiftIn(p)})(${shiftIn(r)})`], [`Axis of symmetry ${X} = ${sn(h)} and maximum value ${sn(k)}`, `${Y} = ${vform(-1, h, k)}`], [`Vertex ${pt(h, k)} and narrower than ${Y} = ${X}<sup>2</sup>`, `${Y} = ${vform(3, h, k)}`]];
-    const [qq, aa] = pick(opts);
-    return { q: qq, a: `Sample: ${aa}`, mq: `Which function has its vertex at ${pt(h, k)}?`, ma: `${Y} = ${vform(1, h, k)}`, mw: [`${Y} = ${vform(1, -h, k)}`, `${Y} = ${vform(1, k, h)}`, `${Y} = ${vform(1, -h, -k)}`] };
+    const vf = `${Y} = ${V('a')}(${X} − ${V('h')})<sup>2</sup> + ${V('k')}`, ifm = `intercept form ${Y} = ${V('a')}(${X} − ${V('p')})(${X} − ${V('q')})`;
+    const opts = d === 1 ? [[`Vertex at ${pt(h, k)}`, `${Y} = ${vform(1, h, k)}`, `Use vertex form ${vf} with ${V('h')} = ${sn(h)}, ${V('k')} = ${sn(k)}; any ${V('a')} ≠ 0 works, so choose ${V('a')} = 1`], ['Opens down', `${Y} = ${M}${X}<sup>2</sup>`, `A parabola opens down when ${V('a')} < 0; choose ${V('a')} = ${M}1`], ['Vertex on the y-axis', `${Y} = ${X}<sup>2</sup>${addConst(k)}`, `The vertex is on the ${Y}-axis when ${V('h')} = 0; choose ${V('k')} = ${sn(k)}`], ['In intercept form', `${Y} = (${shiftIn(p)})(${shiftIn(r)})`, `Use ${ifm}; choose ${V('a')} = 1, ${V('p')} = ${sn(p)}, ${V('q')} = ${sn(r)}`]]
+      : d === 2 ? [['Vertex in Quadrant II', `${Y} = ${vform(1, -Math.abs(h), Math.abs(k))}`, `Quadrant II needs ${V('h')} < 0 and ${V('k')} > 0; choose vertex ${pt(-Math.abs(h), Math.abs(k))} in ${vf}`], [`${X}-intercepts ${sn(p)} and ${sn(r)}`, `${Y} = (${shiftIn(p)})(${shiftIn(r)})`, `Each ${X}-intercept gives a factor: (${shiftIn(p)}) and (${shiftIn(r)}); use ${V('a')} = 1`], [`Range ${Y} ≤ ${sn(k)}`, `${Y} = ${vform(-1, h, k)}`, `Range ${Y} ≤ ${sn(k)} means it opens down (${V('a')} < 0) with maximum ${V('k')} = ${sn(k)}; any ${V('h')} works`], [`Opens up with vertex ${pt(h, k)}`, `${Y} = ${vform(2, h, k)}`, `Opens up means ${V('a')} > 0 (choose 2); vertex gives ${V('h')} = ${sn(h)}, ${V('k')} = ${sn(k)} in ${vf}`]]
+      : [[`${X}-intercepts ${sn(p)} and ${sn(r)}, opens down`, `${Y} = ${M}(${shiftIn(p)})(${shiftIn(r)})`, `Use ${ifm} with ${V('p')} = ${sn(p)}, ${V('q')} = ${sn(r)}; opens down needs ${V('a')} < 0, so choose ${V('a')} = ${M}1`], [`Axis of symmetry ${X} = ${sn(h)} and maximum value ${sn(k)}`, `${Y} = ${vform(-1, h, k)}`, `Axis ${X} = ${sn(h)} gives ${V('h')} = ${sn(h)}; a maximum of ${sn(k)} means ${V('k')} = ${sn(k)} and ${V('a')} < 0 (choose ${M}1)`], [`Vertex ${pt(h, k)} and narrower than ${Y} = ${X}<sup>2</sup>`, `${Y} = ${vform(3, h, k)}`, `Narrower than ${Y} = ${X}<sup>2</sup> needs |${V('a')}| > 1 (choose 3); vertex gives ${V('h')} = ${sn(h)}, ${V('k')} = ${sn(k)}`]];
+    const [qq, aa, why] = pick(opts);
+    return { q: qq, a: `Sample: ${aa}`, mq: `Which function has its vertex at ${pt(h, k)}?`, ma: `${Y} = ${vform(1, h, k)}`, mw: [`${Y} = ${vform(1, -h, k)}`, `${Y} = ${vform(1, k, h)}`, `${Y} = ${vform(1, -h, -k)}`], work: [why, `Sample answer (answers vary): ${aa}`] };
   } },
   { id: 'word', word: true, n: 'Word problems (real-world)', dir: 'Solve each problem. Show all work.', gen(d) {
     if (d === 1) { const t = ri(1, 4), v = 32 * t, s = pick([0, 0, 5, 6, 10]), mx = -16 * t * t + v * t + s;
@@ -1645,11 +1788,15 @@ const piQ = qq => { qq = q(qq); const top = qq.n === 1 ? 'π' : qq.n === -1 ? `$
 const TRIG = { id: 'trig', name: 'Right triangle trigonometry', subs: [
   { id: 'ratios', n: 'Trig ratios (SOH-CAH-TOA)', dir: 'Find sin A, cos A, and tan A. Write answers as simplified fractions.', gen(d) {
     if (d === 1) { const [a, b, c] = pick(TRIPLES), k = ri(1, 3), sw = R() < 0.5, opp = (sw ? b : a) * k, adj = (sw ? a : b) * k, hyp = c * k;
-      return { q: '', fig: triSvg({ base: adj, vert: opp, hyp, letters: true, ang: toD(Math.atan(opp / adj)) }), a: `sin A = ${fr(opp, hyp)}, cos A = ${fr(adj, hyp)}, tan A = ${fr(opp, adj)}`, w: [`sin A = ${fr(adj, hyp)}, cos A = ${fr(opp, hyp)}, tan A = ${fr(adj, opp)}`, `sin A = ${fr(opp, adj)}, cos A = ${fr(adj, hyp)}, tan A = ${fr(opp, hyp)}`] }; }
+      return { q: '', fig: triSvg({ base: adj, vert: opp, hyp, letters: true, ang: toD(Math.atan(opp / adj)) }), a: `sin A = ${fr(opp, hyp)}, cos A = ${fr(adj, hyp)}, tan A = ${fr(opp, adj)}`, w: [`sin A = ${fr(adj, hyp)}, cos A = ${fr(opp, hyp)}, tan A = ${fr(adj, opp)}`, `sin A = ${fr(opp, adj)}, cos A = ${fr(adj, hyp)}, tan A = ${fr(opp, hyp)}`], work: wkAsct1(opp, adj, hyp) }; }
     if (d === 2) { const opp = ri(2, 9), adj = ri(2, 9); const [o, i] = sroot(opp * opp + adj * adj); if (i === 1) return this.gen(d);
-      return { q: '', fig: triSvg({ base: adj, vert: opp, letters: true, ang: toD(Math.atan(opp / adj)) }), a: `sin A = ${fracRad(opp, o, i)}, cos A = ${fracRad(adj, o, i)}, tan A = ${fr(opp, adj)}` }; }
+      return { q: '', fig: triSvg({ base: adj, vert: opp, letters: true, ang: toD(Math.atan(opp / adj)) }), a: `sin A = ${fracRad(opp, o, i)}, cos A = ${fracRad(adj, o, i)}, tan A = ${fr(opp, adj)}`, work: wkAsct2(opp, adj, o, i) }; }
     const [a, b, c] = pick(TRIPLES), f = pick(['sin', 'cos', 'tan']); const given = f === 'sin' ? fr(a, c) : f === 'cos' ? fr(b, c) : fr(a, b);
-    return { q: `If ${f} A = ${given} and A is acute, find the other two ratios.`, a: [['sin', fr(a, c)], ['cos', fr(b, c)], ['tan', fr(a, b)]].filter(z => z[0] !== f).map(z => `${z[0]} A = ${z[1]}`).join(', ') };
+    const ans = [['sin', fr(a, c)], ['cos', fr(b, c)], ['tan', fr(a, b)]].filter(z => z[0] !== f).map(z => `${z[0]} A = ${z[1]}`).join(', ');
+    const st = f === 'sin' ? [`sin A = ${F('opposite', 'hypotenuse')}: opposite = ${a}, hypotenuse = ${c}`, `Pythagorean theorem: adjacent = ${rad(`${c}<sup>2</sup> − ${a}<sup>2</sup>`)} = ${rad(c * c - a * a)} = ${b}`]
+      : f === 'cos' ? [`cos A = ${F('adjacent', 'hypotenuse')}: adjacent = ${b}, hypotenuse = ${c}`, `Pythagorean theorem: opposite = ${rad(`${c}<sup>2</sup> − ${b}<sup>2</sup>`)} = ${rad(c * c - b * b)} = ${a}`]
+      : [`tan A = ${F('opposite', 'adjacent')}: opposite = ${a}, adjacent = ${b}`, `Pythagorean theorem: hypotenuse = ${rad(`${a}<sup>2</sup> + ${b}<sup>2</sup>`)} = ${rad(a * a + b * b)} = ${c}`];
+    return { q: `If ${f} A = ${given} and A is acute, find the other two ratios.`, a: ans, work: [...st, `Use SOH-CAH-TOA (A is acute, so both are positive): ${ans}`] };
   } },
   { id: 'side', n: 'Find a missing side', dir: 'Find x. Round to the nearest tenth.', gen(d) {
     const ang = ri(18, 72), L = ri(5, 40), r = toR(ang);
@@ -1667,18 +1814,23 @@ const TRIG = { id: 'trig', name: 'Right triangle trigonometry', subs: [
     return { q: '', fig: triSvg({ ...cfg[0], angA: 'A', ang: cfg[1] }), a: `A ≈ ${dc(cfg[1])}°` };
   } },
   { id: 'solve', n: 'Solve right triangles', dir: 'Solve each right triangle (find all missing sides and angles). Round to the nearest tenth.', gen(d) {
-    if (d === 1 || (d === 2 && R() < 0.5)) { const ang = ri(20, 70), L = ri(5, 30), r = toR(ang); return { q: `C = 90°, A = ${ang}°, ${V('c')} = ${L}`, a: `B = ${90 - ang}°, ${V('a')} ≈ ${dc(L * Math.sin(r))}, ${V('b')} ≈ ${dc(L * Math.cos(r))}`, fig: triSvg({ letters: true, ang, hyp: 'c', base: 'b', vert: 'a' }) }; }
-    const a = ri(3, 20), b = ri(3, 20), A = toD(Math.atan(a / b)); return { q: `C = 90°, ${V('a')} = ${a}, ${V('b')} = ${b}`, a: `${V('c')} ≈ ${dc(Math.hypot(a, b))}, A ≈ ${dc(A)}°, B ≈ ${dc(90 - A)}°`, fig: triSvg({ letters: true, ang: A, hyp: 'c', base: 'b', vert: 'a' }) };
+    if (d === 1 || (d === 2 && R() < 0.5)) { const ang = ri(20, 70), L = ri(5, 30), r = toR(ang); return { q: `C = 90°, A = ${ang}°, ${V('c')} = ${L}`, a: `B = ${90 - ang}°, ${V('a')} ≈ ${dc(L * Math.sin(r))}, ${V('b')} ≈ ${dc(L * Math.cos(r))}`, fig: triSvg({ letters: true, ang, hyp: 'c', base: 'b', vert: 'a' }),
+      work: [`The acute angles add to 90°: B = 90° − ${ang}° = ${90 - ang}°`, `sin ${ang}° = ${F(V('a'), L)}, so ${V('a')} = ${L} sin ${ang}° ≈ ${dc(L * Math.sin(r))}`, `cos ${ang}° = ${F(V('b'), L)}, so ${V('b')} = ${L} cos ${ang}° ≈ ${dc(L * Math.cos(r))}`] }; }
+    const a = ri(3, 20), b = ri(3, 20), A = toD(Math.atan(a / b)); return { q: `C = 90°, ${V('a')} = ${a}, ${V('b')} = ${b}`, a: `${V('c')} ≈ ${dc(Math.hypot(a, b))}, A ≈ ${dc(A)}°, B ≈ ${dc(90 - A)}°`, fig: triSvg({ letters: true, ang: A, hyp: 'c', base: 'b', vert: 'a' }),
+      work: [`Pythagorean theorem: ${V('c')} = ${rad(`${a}<sup>2</sup> + ${b}<sup>2</sup>`)} = ${rad(a * a + b * b)} ≈ ${dc(Math.hypot(a, b))}`, `tan A = ${F(V('a'), V('b'))} = ${F(a, b)}, so A = tan<sup>${M}1</sup>(${a}/${b}) ≈ ${dc(A)}°`, `B = 90° − A ≈ ${dc(90 - A)}°`] };
   } },
   { id: 'special', n: 'Special right triangles', dir: 'Find the exact values of x and y.', gen(d) {
     const s = ri(2, 12);
-    if (R() < 0.5) { if (d === 1) return { q: '', fig: triSvg({ base: s, vert: 'x', hyp: 'y', angA: '45°', ang: 45 }), a: `${X} = ${s}, ${Y} = ${radT(s, 2)}` };
-      if (d === 2) return { q: '', fig: triSvg({ base: 'x', vert: 'y', hyp: radT(s, 2).replace(/<[^>]+>/g, ''), angA: '45°', ang: 45 }), a: `${X} = ${s}, ${Y} = ${s}` };
-      return { q: '', fig: triSvg({ base: 'x', vert: 'y', hyp: String(s), angA: '45°', ang: 45 }), a: `${X} = ${Y} = ${s % 2 === 0 ? radT(s / 2, 2) : F(radT(s, 2), 2)}` }; }
-    if (d === 1) return { q: '', fig: triSvg({ vert: s, base: 'x', hyp: 'y', angA: '30°', ang: 30 }), a: `${X} = ${radT(s, 3)}, ${Y} = ${2 * s}` };
-    if (d === 2) return { q: '', fig: triSvg({ vert: 'x', base: 'y', hyp: 2 * s, angA: '30°', ang: 30 }), a: `${X} = ${s}, ${Y} = ${radT(s, 3)}` };
+    const t45 = `45°-45°-90° triangle: the legs are equal and hypotenuse = leg · ${rad(2)}`, t30 = `30°-60°-90° triangle: hypotenuse = 2 · short leg, long leg = short leg · ${rad(3)}`;
+    if (R() < 0.5) { if (d === 1) return { q: '', fig: triSvg({ base: s, vert: 'x', hyp: 'y', angA: '45°', ang: 45 }), a: `${X} = ${s}, ${Y} = ${radT(s, 2)}`, work: [t45, `The legs are equal: ${X} = ${s}`, `Hypotenuse: ${Y} = ${s} · ${rad(2)} = ${radT(s, 2)}`] };
+      if (d === 2) return { q: '', fig: triSvg({ base: 'x', vert: 'y', hyp: radT(s, 2).replace(/<[^>]+>/g, ''), angA: '45°', ang: 45 }), a: `${X} = ${s}, ${Y} = ${s}`, work: [t45, `Leg = ${F('hypotenuse', rad(2))} = ${F(radT(s, 2), rad(2))} = ${s}`, `Both legs: ${X} = ${s}, ${Y} = ${s}`] };
+      const lg = s % 2 === 0 ? radT(s / 2, 2) : F(radT(s, 2), 2);
+      return { q: '', fig: triSvg({ base: 'x', vert: 'y', hyp: String(s), angA: '45°', ang: 45 }), a: `${X} = ${Y} = ${lg}`, work: [t45, `Leg = ${F('hypotenuse', rad(2))} = ${F(s, rad(2))} = ${F(radT(s, 2), 2)}${s % 2 === 0 ? ` = ${lg}` : ''} (rationalize)`, `Both legs: ${X} = ${Y} = ${lg}`] }; }
+    if (d === 1) return { q: '', fig: triSvg({ vert: s, base: 'x', hyp: 'y', angA: '30°', ang: 30 }), a: `${X} = ${radT(s, 3)}, ${Y} = ${2 * s}`, work: [t30, `The short leg (opposite 30°) is ${s}`, `Long leg: ${X} = ${s} · ${rad(3)} = ${radT(s, 3)}`, `Hypotenuse: ${Y} = 2 · ${s} = ${2 * s}`] };
+    if (d === 2) return { q: '', fig: triSvg({ vert: 'x', base: 'y', hyp: 2 * s, angA: '30°', ang: 30 }), a: `${X} = ${s}, ${Y} = ${radT(s, 3)}`, work: [t30, `Short leg (opposite 30°): ${X} = ${F(2 * s, 2)} = ${s}`, `Long leg: ${Y} = ${s} · ${rad(3)} = ${radT(s, 3)}`] };
     const L = ri(2, 12); const sh = L % 3 === 0 ? radT(L / 3, 3) : F(radT(L, 3), 3), hy = (2 * L) % 3 === 0 ? radT(2 * L / 3, 3) : F(radT(2 * L, 3), 3);
-    return { q: '', fig: triSvg({ vert: 'x', base: String(L), hyp: 'y', angA: '30°', ang: 30 }), a: `${X} = ${sh}, ${Y} = ${hy}` };
+    return { q: '', fig: triSvg({ vert: 'x', base: String(L), hyp: 'y', angA: '30°', ang: 30 }), a: `${X} = ${sh}, ${Y} = ${hy}`,
+      work: [t30, `The long leg (next to 30°) is ${L}, so short leg ${X} = ${F(L, rad(3))} = ${F(radT(L, 3), 3)}${L % 3 === 0 ? ` = ${sh}` : ''} (rationalize)`, `Hypotenuse: ${Y} = 2 · ${X} = ${F(radT(2 * L, 3), 3)}${(2 * L) % 3 === 0 ? ` = ${hy}` : ''}`] };
   } },
   { id: 'radians', n: 'Degrees ↔ radians', dir: 'Convert each angle.',
     opts: [{ id: 'conv', label: 'Convert', choices: [['d2r', 'Degrees → radians'], ['r2d', 'Radians → degrees'], ['mix', 'Both']], def: 'mix' }],
@@ -1735,83 +1887,129 @@ const I = V; // italic var helper
 const WORDS = {
 lin: [
   [[1], 'Gym membership', () => { const f = pick([25, 40, 49, 60, 75]), m = pick([15, 19, 22, 25, 30]), k = ri(4, 12);
-    return { q: `A gym charges a ${money(f, 0)} sign-up fee plus ${money(m, 0)} per month. Write an equation for the total cost ${I('C')} after ${I('n')} months, then find the cost of a ${k}-month membership.`, a: `${I('C')} = ${m}${I('n')} + ${f}; ${money(m * k + f, 0)}` }; }],
+    return { q: `A gym charges a ${money(f, 0)} sign-up fee plus ${money(m, 0)} per month. Write an equation for the total cost ${I('C')} after ${I('n')} months, then find the cost of a ${k}-month membership.`, a: `${I('C')} = ${m}${I('n')} + ${f}; ${money(m * k + f, 0)}`,
+      work: [`Let ${I('n')} = number of months and ${I('C')} = total cost. The fee is paid once; ${money(m, 0)} is added each month`, `Equation: ${I('C')} = ${m}${I('n')} + ${f}`, `Substitute ${I('n')} = ${k}: ${I('C')} = ${m}(${k}) + ${f} = ${m * k} + ${f} = ${m * k + f}`, `A ${k}-month membership costs ${money(m * k + f, 0)}`] }; }],
   [[1], 'Taxi ride', () => { const b = pick([3, 3.5, 4, 2.5]), r = pick([2, 2.5, 3, 1.75]), mi = ri(4, 20);
-    return { q: `A taxi charges ${money(b)} plus ${money(r)} per mile. Your ride cost ${money(b + r * mi)}. How many miles long was the ride?`, a: `${mi} miles` }; }],
+    return { q: `A taxi charges ${money(b)} plus ${money(r)} per mile. Your ride cost ${money(b + r * mi)}. How many miles long was the ride?`, a: `${mi} miles`,
+      work: [`Let ${I('m')} = number of miles: ${b} + ${r}${I('m')} = ${dc(b + r * mi, 2)}`, `Subtract ${b}: ${r}${I('m')} = ${dc(r * mi, 2)}`, `Divide by ${r}: ${I('m')} = ${mi}`, `The ride was ${mi} miles long`] }; }],
   [[1, 2], 'Server’s wages', () => { const w = pick([9, 10, 12, 14, 15]), t = ri(30, 120), h = ri(3, 9);
-    return { q: `A server earns ${money(w, 0)} per hour plus tips. On Saturday she made ${money(t, 0)} in tips and ${money(w * h + t, 0)} in all. How many hours did she work?`, a: `${h} hours` }; }],
+    return { q: `A server earns ${money(w, 0)} per hour plus tips. On Saturday she made ${money(t, 0)} in tips and ${money(w * h + t, 0)} in all. How many hours did she work?`, a: `${h} hours`,
+      work: [`Let ${I('h')} = hours worked: ${w}${I('h')} + ${t} = ${w * h + t}`, `Subtract ${t}: ${w}${I('h')} = ${w * h}`, `Divide by ${w}: ${I('h')} = ${h}`, `She worked ${h} hours`] }; }],
   [[1, 2], 'Draining a pool', () => { const r = pick([150, 200, 250, 400, 500]), t = ri(10, 60), V0 = r * (t + ri(10, 40)), W0 = V0 - r * t;
-    return { q: `A pool holds ${V0.toLocaleString()} gallons and drains at ${r} gallons per minute. Write an equation for the gallons ${I('G')} left after ${I('t')} minutes. When will ${W0.toLocaleString()} gallons remain?`, a: `${I('G')} = ${V0} − ${r}${I('t')}; after ${t} minutes` }; }],
+    return { q: `A pool holds ${V0.toLocaleString()} gallons and drains at ${r} gallons per minute. Write an equation for the gallons ${I('G')} left after ${I('t')} minutes. When will ${W0.toLocaleString()} gallons remain?`, a: `${I('G')} = ${V0} − ${r}${I('t')}; after ${t} minutes`,
+      work: [`Start at ${V0} gallons and lose ${r} each minute: ${I('G')} = ${V0} − ${r}${I('t')}`, `Set ${I('G')} = ${W0}: ${V0} − ${r}${I('t')} = ${W0}`, `Subtract ${V0}: −${r}${I('t')} = ${M}${V0 - W0}`, `Divide by −${r}: ${I('t')} = ${t}, so ${W0.toLocaleString()} gallons remain after ${t} minutes`] }; }],
   [[2], 'Comparing phone plans', () => { const n = ri(4, 15), r1 = ri(8, 20), r2 = r1 + ri(2, 10), a2 = ri(0, 40), a1 = a2 + (r2 - r1) * n;
-    return { q: `Phone plan A costs ${money(a1, 0)} up front plus ${money(r1, 0)} per month. Plan B costs ${money(a2, 0)} up front plus ${money(r2, 0)} per month. After how many months do the plans cost the same? What is that cost?`, a: `${n} months; ${money(a1 + r1 * n, 0)}` }; }],
+    return { q: `Phone plan A costs ${money(a1, 0)} up front plus ${money(r1, 0)} per month. Plan B costs ${money(a2, 0)} up front plus ${money(r2, 0)} per month. After how many months do the plans cost the same? What is that cost?`, a: `${n} months; ${money(a1 + r1 * n, 0)}`,
+      work: [`Let ${I('m')} = months. Plan A: ${a1} + ${r1}${I('m')}; Plan B: ${a2} + ${r2}${I('m')}`, `Set them equal: ${a1} + ${r1}${I('m')} = ${a2} + ${r2}${I('m')}`, `Subtract ${r1}${I('m')} and ${a2}: ${a1 - a2} = ${r2 - r1}${I('m')}`, `Divide by ${r2 - r1}: ${I('m')} = ${n}`, `Cost: ${a1} + ${r1}(${n}) = ${a1 + r1 * n}, so ${n} months; ${money(a1 + r1 * n, 0)}`] }; }],
   [[2], 'Car rental budget', () => { const a = pick([29, 35, 42, 45]), b = pick([0.2, 0.25, 0.3, 0.4]), B = a + ri(20, 60);
-    return { q: `A rental car costs ${money(a, 0)} per day plus ${money(b)} per mile. You have ${money(B, 0)} to spend on a one-day trip. Write an inequality and find the greatest number of miles you can drive.`, a: `${a} + ${b}${I('m')} ≤ ${B}; ${Math.floor((B - a) / b + 1e-9)} miles` }; }],
+    return { q: `A rental car costs ${money(a, 0)} per day plus ${money(b)} per mile. You have ${money(B, 0)} to spend on a one-day trip. Write an inequality and find the greatest number of miles you can drive.`, a: `${a} + ${b}${I('m')} ≤ ${B}; ${Math.floor((B - a) / b + 1e-9)} miles`,
+      work: [`Let ${I('m')} = miles driven: ${a} + ${b}${I('m')} ≤ ${B}`, `Subtract ${a}: ${b}${I('m')} ≤ ${B - a}`, `Divide by ${b}: ${I('m')} ≤ ${wkAdl((B - a) / b)}`, `The greatest whole number of miles is ${Math.floor((B - a) / b + 1e-9)}`] }; }],
   [[2], 'Party budget', () => { const F = pick([150, 200, 250, 300]), p = pick([12, 15, 18, 22]), B = F + p * ri(10, 40) + ri(1, p - 1);
-    return { q: `Renting a party room costs ${money(F, 0)} plus ${money(p, 0)} per guest. Your budget is ${money(B, 0)}. Write an inequality and find the most guests you can invite.`, a: `${F} + ${p}${I('g')} ≤ ${B}; ${Math.floor((B - F) / p)} guests` }; }],
+    return { q: `Renting a party room costs ${money(F, 0)} plus ${money(p, 0)} per guest. Your budget is ${money(B, 0)}. Write an inequality and find the most guests you can invite.`, a: `${F} + ${p}${I('g')} ≤ ${B}; ${Math.floor((B - F) / p)} guests`,
+      work: [`Let ${I('g')} = number of guests: ${F} + ${p}${I('g')} ≤ ${B}`, `Subtract ${F}: ${p}${I('g')} ≤ ${B - F}`, `Divide by ${p}: ${I('g')} ≤ ${wkAdl((B - F) / p)}`, `Guests must be a whole number, so round down: ${Math.floor((B - F) / p)} guests`] }; }],
   [[2, 3], 'Cars leaving town', () => { const r1 = ri(35, 60), r2 = ri(40, 70), t = pick([1.5, 2, 2.5, 3, 4]);
-    return { q: `Two cars leave the same town at the same time, driving in opposite directions. One averages ${r1} mph and the other ${r2} mph. After how many hours will they be ${dc((r1 + r2) * t, 1).replace(/\.0$/, '')} miles apart?`, a: `${t} hours` }; }],
+    const Dd = dc((r1 + r2) * t, 1).replace(/\.0$/, '');
+    return { q: `Two cars leave the same town at the same time, driving in opposite directions. One averages ${r1} mph and the other ${r2} mph. After how many hours will they be ${Dd} miles apart?`, a: `${t} hours`,
+      work: [`Let ${I('t')} = hours. Going opposite ways, the distance apart grows by ${r1} + ${r2} = ${r1 + r2} miles each hour`, `Equation: ${r1 + r2}${I('t')} = ${Dd}`, `Divide by ${r1 + r2}: ${I('t')} = ${t}`, `They are ${Dd} miles apart after ${t} hours`] }; }],
   [[2], 'Savings race', () => { const a = ri(5, 15), b = a + ri(3, 12), w = ri(4, 20), B = ri(20, 100), A = B + (b - a) * w;
-    return { q: `Maya has ${money(A, 0)} saved and adds ${money(a, 0)} each week. Jordan has ${money(B, 0)} saved and adds ${money(b, 0)} each week. In how many weeks will they have the same amount?`, a: `${w} weeks (${money(A + a * w, 0)} each)` }; }],
+    return { q: `Maya has ${money(A, 0)} saved and adds ${money(a, 0)} each week. Jordan has ${money(B, 0)} saved and adds ${money(b, 0)} each week. In how many weeks will they have the same amount?`, a: `${w} weeks (${money(A + a * w, 0)} each)`,
+      work: [`Let ${I('w')} = weeks. Maya: ${A} + ${a}${I('w')}; Jordan: ${B} + ${b}${I('w')}`, `Set them equal: ${A} + ${a}${I('w')} = ${B} + ${b}${I('w')}`, `Subtract ${a}${I('w')} and ${B}: ${A - B} = ${b - a}${I('w')}`, `Divide by ${b - a}: ${I('w')} = ${w}`, `Each has ${A} + ${a}(${w}) = ${A + a * w}: ${w} weeks (${money(A + a * w, 0)} each)`] }; }],
   [[2, 3], 'Laptop depreciation', () => { const P = ri(8, 20) * 100, t = ri(2, 4), drop = ri(1, 3) * 100, Vt = P - drop * t, k = t + ri(1, 3);
-    return { q: `A laptop bought for ${money(P, 0)} is worth ${money(Vt, 0)} after ${t} years. Assuming its value drops linearly, write an equation for its value ${I('V')} after ${I('t')} years and find its value after ${k} years.`, a: `${I('V')} = ${P} − ${drop}${I('t')}; ${money(P - drop * k, 0)}` }; }],
+    return { q: `A laptop bought for ${money(P, 0)} is worth ${money(Vt, 0)} after ${t} years. Assuming its value drops linearly, write an equation for its value ${I('V')} after ${I('t')} years and find its value after ${k} years.`, a: `${I('V')} = ${P} − ${drop}${I('t')}; ${money(P - drop * k, 0)}`,
+      work: [`Use the points (0, ${P}) and (${t}, ${sn(Vt)}): slope = ${F(`${sn(Vt)} − ${P}`, `${t} − 0`)} = ${F(Vt - P, t)} = ${M}${drop} dollars per year`, `The starting value is the ${I('V')}-intercept: ${I('V')} = ${P} − ${drop}${I('t')}`, `Substitute ${I('t')} = ${k}: ${I('V')} = ${P} − ${drop}(${k}) = ${sn(P - drop * k)}`, `After ${k} years it is worth ${money(P - drop * k, 0)}`] }; }],
   [[3], 'Play tickets (system)', () => { const a = pick([12, 15, 18, 20]), s = pick([6, 8, 9, 10]), A = ri(40, 150), S = ri(40, 200);
-    return { q: `A school play sold ${A + S} tickets for ${money(a * A + s * S, 0)}. Adult tickets cost ${money(a, 0)} and student tickets cost ${money(s, 0)}. How many of each were sold?`, a: `${A} adult, ${S} student` }; }],
+    return { q: `A school play sold ${A + S} tickets for ${money(a * A + s * S, 0)}. Adult tickets cost ${money(a, 0)} and student tickets cost ${money(s, 0)}. How many of each were sold?`, a: `${A} adult, ${S} student`,
+      work: [`Let ${I('a')} = adult tickets and ${I('s')} = student tickets: ${I('a')} + ${I('s')} = ${A + S} and ${a}${I('a')} + ${s}${I('s')} = ${a * A + s * S}`, `Substitute ${I('s')} = ${A + S} − ${I('a')}: ${a}${I('a')} + ${s}(${A + S} − ${I('a')}) = ${a * A + s * S}`,
+        `Simplify: ${a - s}${I('a')} + ${s * (A + S)} = ${a * A + s * S}, so ${a - s}${I('a')} = ${(a - s) * A} and ${I('a')} = ${A}`, `${I('s')} = ${A + S} − ${A} = ${S}`, `${A} adult, ${S} student`] }; }],
   [[3], 'Break-even point', () => { const F0 = pick([1200, 1500, 2400, 3000]), v = pick([4, 6, 8]), p = v + pick([4, 5, 6, 8]), be = Math.ceil(F0 / (p - v)), sold = be + ri(50, 300);
-    return { q: `A t-shirt business has fixed costs of ${money(F0, 0)} per month. Each shirt costs ${money(v, 0)} to make and sells for ${money(p, 0)}. How many shirts must be sold to break even? What is the profit if ${sold} shirts are sold?`, a: `${be} shirts; ${money((p - v) * sold - F0, 0)}` }; }],
+    return { q: `A t-shirt business has fixed costs of ${money(F0, 0)} per month. Each shirt costs ${money(v, 0)} to make and sells for ${money(p, 0)}. How many shirts must be sold to break even? What is the profit if ${sold} shirts are sold?`, a: `${be} shirts; ${money((p - v) * sold - F0, 0)}`,
+      work: [`Let ${I('n')} = shirts sold. Each shirt earns ${p} − ${v} = ${p - v} dollars, so profit ${I('P')} = ${p - v}${I('n')} − ${F0}`, `Break even when ${I('P')} ≥ 0: ${p - v}${I('n')} ≥ ${F0}, so ${I('n')} ≥ ${wkAdl(F0 / (p - v))}`, `Round up to a whole shirt: ${be} shirts`, `Profit for ${sold} shirts: ${p - v}(${sold}) − ${F0} = ${(p - v) * sold - F0}, so ${money((p - v) * sold - F0, 0)}`] }; }],
   [[3], 'Coffee blend (mixture)', () => { let a, b, x, y, N; do { a = pick([6, 8, 9, 10]); b = pick([12, 14, 15, 16]); x = ri(2, 12); y = ri(2, 12); N = x + y; } while ((a * x + b * y) % N !== 0);
-    return { q: `A shop mixes coffee that costs ${money(a, 0)}/lb with coffee that costs ${money(b, 0)}/lb to make ${N} lb of a blend worth ${money((a * x + b * y) / N, 0)}/lb. How many pounds of each should be used?`, a: `${x} lb at ${money(a, 0)}, ${y} lb at ${money(b, 0)}` }; }],
+    const av = (a * x + b * y) / N;
+    return { q: `A shop mixes coffee that costs ${money(a, 0)}/lb with coffee that costs ${money(b, 0)}/lb to make ${N} lb of a blend worth ${money(av, 0)}/lb. How many pounds of each should be used?`, a: `${x} lb at ${money(a, 0)}, ${y} lb at ${money(b, 0)}`,
+      work: [`Let ${I('x')} = pounds at ${money(a, 0)}; then ${N} − ${I('x')} pounds are at ${money(b, 0)}`, `Value equation: ${a}${I('x')} + ${b}(${N} − ${I('x')}) = ${av}(${N}) = ${av * N}`, `Simplify: ${M}${b - a}${I('x')} + ${b * N} = ${av * N}, so ${M}${b - a}${I('x')} = ${sn(av * N - b * N)}`, `Divide: ${I('x')} = ${x}, and ${N} − ${x} = ${y}`, `${x} lb at ${money(a, 0)}, ${y} lb at ${money(b, 0)}`] }; }],
 ],
 oops: [
   [[1], 'Movie night', () => { const p = pick([12, 15, 18]), k = pick([6, 8, 9]), A = ri(2, 4), Kk = ri(1, 5), c = pick([5, 10]);
-    return { q: `Movie tickets cost ${money(p, 0)} for adults and ${money(k, 0)} for kids. A family buys ${A} adult and ${Kk} kid tickets and uses a ${money(c, 0)} coupon. Write one expression for the total, then evaluate it.`, a: `${A} × ${p} + ${Kk} × ${k} − ${c} = ${money(A * p + Kk * k - c, 0)}` }; }],
+    return { q: `Movie tickets cost ${money(p, 0)} for adults and ${money(k, 0)} for kids. A family buys ${A} adult and ${Kk} kid tickets and uses a ${money(c, 0)} coupon. Write one expression for the total, then evaluate it.`, a: `${A} × ${p} + ${Kk} × ${k} − ${c} = ${money(A * p + Kk * k - c, 0)}`,
+      work: [`Adult tickets cost ${A} × ${p}, kid tickets ${Kk} × ${k}, and the coupon is subtracted: ${A} × ${p} + ${Kk} × ${k} − ${c}`, `Multiply first: ${A * p} + ${Kk * k} − ${c}`, `Add and subtract left to right: ${A * p + Kk * k} − ${c} = ${A * p + Kk * k - c}`, `The total is ${money(A * p + Kk * k - c, 0)}`] }; }],
   [[1], 'Pizza split', () => { const f = ri(3, 6), n = ri(2, 4), p = pick([12, 14, 15, 16]), t = (f - (n * p) % f) % f + f * ri(1, 2);
-    return { q: `${f} friends order ${n} pizzas at ${money(p, 0)} each and add a ${money(t, 0)} tip. They split the bill evenly. Write one expression for each person’s share, then evaluate it.`, a: `(${n} × ${p} + ${t}) ÷ ${f} = ${money((n * p + t) / f, 0)}` }; }],
+    return { q: `${f} friends order ${n} pizzas at ${money(p, 0)} each and add a ${money(t, 0)} tip. They split the bill evenly. Write one expression for each person’s share, then evaluate it.`, a: `(${n} × ${p} + ${t}) ÷ ${f} = ${money((n * p + t) / f, 0)}`,
+      work: [`The whole bill (pizzas plus tip) is shared by ${f}, so it goes in parentheses: (${n} × ${p} + ${t}) ÷ ${f}`, `Inside the parentheses, multiply then add: ${n * p} + ${t} = ${n * p + t}`, `Divide: ${n * p + t} ÷ ${f} = ${(n * p + t) / f}`, `Each person pays ${money((n * p + t) / f, 0)}`] }; }],
   [[1], 'Football score', () => { const td = ri(1, 5), xp = ri(0, td), fg = ri(0, 4), sf = ri(0, 1);
-    return { q: `A team scores ${td} touchdowns (6 points each), ${xp} extra points (1 point each), ${fg} field goals (3 points each), and ${sf} safet${sf === 1 ? 'y' : 'ies'} (2 points each). Write one expression for the score and evaluate it.`, a: `6 × ${td} + ${xp} + 3 × ${fg} + 2 × ${sf} = ${6 * td + xp + 3 * fg + 2 * sf}` }; }],
+    return { q: `A team scores ${td} touchdowns (6 points each), ${xp} extra points (1 point each), ${fg} field goals (3 points each), and ${sf} safet${sf === 1 ? 'y' : 'ies'} (2 points each). Write one expression for the score and evaluate it.`, a: `6 × ${td} + ${xp} + 3 × ${fg} + 2 × ${sf} = ${6 * td + xp + 3 * fg + 2 * sf}`,
+      work: [`Points = (points per score) × (number of scores), added up: 6 × ${td} + ${xp} + 3 × ${fg} + 2 × ${sf}`, `Multiply first: ${6 * td} + ${xp} + ${3 * fg} + ${2 * sf}`, `Add: ${6 * td + xp + 3 * fg + 2 * sf} points`] }; }],
   [[1, 2], 'Bake sale', () => { const dz = ri(2, 6), pd = pick([8, 9, 10, 12]), s = ri(4, 15), ps = pick([1, 2]), c = ri(10, 25);
-    return { q: `At a bake sale, cookies cost ${money(pd, 0)} per dozen or ${money(ps, 0)} each. The club sold ${dz} dozen and ${s} single cookies, then paid ${money(c, 0)} for supplies. Write one expression for the profit and evaluate it.`, a: `${dz} × ${pd} + ${s} × ${ps} − ${c} = ${money(dz * pd + s * ps - c, 0)}` }; }],
+    return { q: `At a bake sale, cookies cost ${money(pd, 0)} per dozen or ${money(ps, 0)} each. The club sold ${dz} dozen and ${s} single cookies, then paid ${money(c, 0)} for supplies. Write one expression for the profit and evaluate it.`, a: `${dz} × ${pd} + ${s} × ${ps} − ${c} = ${money(dz * pd + s * ps - c, 0)}`,
+      work: [`Profit = money from dozens + money from singles − supplies: ${dz} × ${pd} + ${s} × ${ps} − ${c}`, `Multiply first: ${dz * pd} + ${s * ps} − ${c}`, `Add and subtract left to right: ${dz * pd + s * ps} − ${c} = ${sn(dz * pd + s * ps - c)}`, `The profit is ${money(dz * pd + s * ps - c, 0)}`] }; }],
   [[1, 2], 'Average temperature', () => { let t; do { t = [ri(-8, 25), ri(-8, 25), ri(-8, 25)]; } while ((t[0] + t[1] + t[2]) % 3 !== 0);
-    return { q: `The low temperatures for three days were ${t.map(x => `${sn(x)}°F`).join(', ')}. Write one expression for the average low and evaluate it.`, a: `(${t.map(par).join(' + ')}) ÷ 3 = ${sn((t[0] + t[1] + t[2]) / 3)}°F` }; }],
+    const S = t[0] + t[1] + t[2];
+    return { q: `The low temperatures for three days were ${t.map(x => `${sn(x)}°F`).join(', ')}. Write one expression for the average low and evaluate it.`, a: `(${t.map(par).join(' + ')}) ÷ 3 = ${sn(S / 3)}°F`,
+      work: [`Average = sum ÷ number of days; the sum goes in parentheses: (${t.map(par).join(' + ')}) ÷ 3`, `Add inside the parentheses: ${sn(S)}`, `Divide: ${sn(S)} ÷ 3 = ${sn(S / 3)}`, `The average low is ${sn(S / 3)}°F`] }; }],
   [[2], 'Fence with a gate', () => { const L = ri(20, 50), W = ri(10, 30), g = pick([3, 4, 5]), p = pick([8, 10, 12, 15]), gc = pick([60, 75, 90]);
-    return { q: `A ${L} ft by ${W} ft yard is fenced on all sides except a ${g} ft opening, which gets a gate costing ${money(gc, 0)}. Fencing costs ${money(p, 0)} per foot. Write one expression for the total cost and evaluate it.`, a: `(2 × ${L} + 2 × ${W} − ${g}) × ${p} + ${gc} = ${money((2 * L + 2 * W - g) * p + gc, 0)}` }; }],
+    const ft = 2 * L + 2 * W - g;
+    return { q: `A ${L} ft by ${W} ft yard is fenced on all sides except a ${g} ft opening, which gets a gate costing ${money(gc, 0)}. Fencing costs ${money(p, 0)} per foot. Write one expression for the total cost and evaluate it.`, a: `(2 × ${L} + 2 × ${W} − ${g}) × ${p} + ${gc} = ${money((2 * L + 2 * W - g) * p + gc, 0)}`,
+      work: [`Feet of fence = perimeter minus the opening; multiply by the price, then add the gate: (2 × ${L} + 2 × ${W} − ${g}) × ${p} + ${gc}`, `Parentheses: ${2 * L} + ${2 * W} − ${g} = ${ft} ft`, `Multiply: ${ft} × ${p} = ${ft * p}`, `Add the gate: ${ft * p} + ${gc} = ${ft * p + gc}, so ${money(ft * p + gc, 0)}`] }; }],
   [[2, 3], 'Carpeting a room', () => { const l = ri(12, 20), w = ri(10, 15), l2 = ri(3, 6), w2 = ri(3, 5), pr = pick([3, 4, 5, 6]), f = pick([50, 75, 99]);
-    return { q: `A room is ${l} ft by ${w} ft. A ${l2} ft by ${w2} ft closet will not be carpeted. Carpet costs ${money(pr, 0)} per square foot plus a ${money(f, 0)} installation fee. Write one expression for the cost and evaluate it.`, a: `(${l} × ${w} − ${l2} × ${w2}) × ${pr} + ${f} = ${money((l * w - l2 * w2) * pr + f, 0)}` }; }],
+    const ar = l * w - l2 * w2;
+    return { q: `A room is ${l} ft by ${w} ft. A ${l2} ft by ${w2} ft closet will not be carpeted. Carpet costs ${money(pr, 0)} per square foot plus a ${money(f, 0)} installation fee. Write one expression for the cost and evaluate it.`, a: `(${l} × ${w} − ${l2} × ${w2}) × ${pr} + ${f} = ${money((l * w - l2 * w2) * pr + f, 0)}`,
+      work: [`Carpeted area = room − closet; multiply by the price per square foot, then add the fee: (${l} × ${w} − ${l2} × ${w2}) × ${pr} + ${f}`, `Parentheses: ${l * w} − ${l2 * w2} = ${ar} ft²`, `Multiply: ${ar} × ${pr} = ${ar * pr}`, `Add the fee: ${ar * pr} + ${f} = ${ar * pr + f}, so ${money(ar * pr + f, 0)}`] }; }],
   [[2, 3], 'Find the mistake', () => { const c = ri(2, 4), k = ri(2, 6), b = c * k, t = ri(2, 4), a = b + c * t, dd = ri(2, 3), wrong = (a - b) / c * dd;
-    return { q: `A student says ${a} − ${b} ÷ ${c} × ${dd} = ${wrong}. Find the correct value and explain the mistake.`, a: `${a - k * dd}; the student subtracted before dividing and multiplying`, w: [`${wrong}; the student is correct`, `${a - b / (c * dd)}; multiply before dividing`] }; }],
+    return { q: `A student says ${a} − ${b} ÷ ${c} × ${dd} = ${wrong}. Find the correct value and explain the mistake.`, a: `${a - k * dd}; the student subtracted before dividing and multiplying`, w: [`${wrong}; the student is correct`, `${a - b / (c * dd)}; multiply before dividing`],
+      work: [`Divide and multiply (left to right) before subtracting: ${b} ÷ ${c} = ${k}, then ${k} × ${dd} = ${k * dd}`, `Subtract: ${a} − ${k * dd} = ${sn(a - k * dd)}`, `The student found ${a} − ${b} = ${a - b} first, then ${a - b} ÷ ${c} × ${dd} = ${wrong}: they subtracted before dividing and multiplying`] }; }],
   [[2], 'Car wash fundraiser', () => { const cars = ri(20, 60), p = pick([5, 8, 10]), sup = ri(20, 60), teams = pick([2, 3, 4, 5]); const tot = cars * p - sup; const adj = tot % teams; const sup2 = sup + adj;
-    return { q: `A club washes ${cars} cars at ${money(p, 0)} each, spends ${money(sup2, 0)} on supplies, and splits the profit equally among ${teams} teams. Write one expression for each team’s share and evaluate it.`, a: `(${cars} × ${p} − ${sup2}) ÷ ${teams} = ${money((cars * p - sup2) / teams, 0)}` }; }],
+    const pr = cars * p - sup2;
+    return { q: `A club washes ${cars} cars at ${money(p, 0)} each, spends ${money(sup2, 0)} on supplies, and splits the profit equally among ${teams} teams. Write one expression for each team’s share and evaluate it.`, a: `(${cars} × ${p} − ${sup2}) ÷ ${teams} = ${money((cars * p - sup2) / teams, 0)}`,
+      work: [`Profit = earnings − supplies, in parentheses, then divide by the number of teams: (${cars} × ${p} − ${sup2}) ÷ ${teams}`, `Parentheses: ${cars * p} − ${sup2} = ${pr}`, `Divide: ${pr} ÷ ${teams} = ${pr / teams}`, `Each team gets ${money(pr / teams, 0)}`] }; }],
   [[3], 'Scaling a recipe', () => { const A = new Q(ri(1, 3), pick([2, 3, 4])), B = new Q(ri(1, 3), pick([3, 4, 8])), k = ri(2, 4);
-    return { q: `A recipe uses ${A.h()} cup of flour for the dough and ${B.h()} cup for dusting. You make ${k} batches. Write one expression for the total flour and evaluate it.`, a: `${k}(${A.h()} + ${B.h()}) = ${A.add(B).mul(k).h()} cups` }; }],
+    return { q: `A recipe uses ${A.h()} cup of flour for the dough and ${B.h()} cup for dusting. You make ${k} batches. Write one expression for the total flour and evaluate it.`, a: `${k}(${A.h()} + ${B.h()}) = ${A.add(B).mul(k).h()} cups`,
+      work: [`Flour for one batch is ${A.h()} + ${B.h()}; multiply by ${k} batches: ${k}(${A.h()} + ${B.h()})`, `Parentheses (common denominator): ${wkAqop(A, B, '+')}`, `Multiply: ${k} × ${A.add(B).h()} = ${A.add(B).mul(k).h()}`, `Total: ${A.add(B).mul(k).h()} cups`] }; }],
   [[3], 'Bacteria in a dish', () => { const s = ri(3, 9), h = ri(3, 6), r = ri(5, 20);
-    return { q: `A dish starts with ${s} bacteria, and the number doubles every hour. After ${h} hours, a scientist removes ${r} bacteria for testing. Write one expression for the number left and evaluate it.`, a: `${s} × 2<sup>${h}</sup> − ${r} = ${s * 2 ** h - r}` }; }],
+    return { q: `A dish starts with ${s} bacteria, and the number doubles every hour. After ${h} hours, a scientist removes ${r} bacteria for testing. Write one expression for the number left and evaluate it.`, a: `${s} × 2<sup>${h}</sup> − ${r} = ${s * 2 ** h - r}`,
+      work: [`Doubling ${h} times multiplies by 2<sup>${h}</sup>; then subtract ${r}: ${s} × 2<sup>${h}</sup> − ${r}`, `Exponent: 2<sup>${h}</sup> = ${2 ** h}`, `Multiply: ${s} × ${2 ** h} = ${s * 2 ** h}`, `Subtract: ${s * 2 ** h} − ${r} = ${s * 2 ** h - r} bacteria`] }; }],
 ],
 quadf: [
   [[1], 'Thrown ball', () => { const t = ri(1, 4), v = 32 * t, s = pick([0, 5, 6, 10]), mx = -16 * t * t + v * t + s;
-    return { q: `A ball’s height in feet after ${I('t')} seconds is ${I('h')}(${I('t')}) = ${poly([-16, v, s], 't')}. What is its maximum height, and when does it occur?`, a: `${mx} ft at ${I('t')} = ${t} s` }; }],
+    return { q: `A ball’s height in feet after ${I('t')} seconds is ${I('h')}(${I('t')}) = ${poly([-16, v, s], 't')}. What is its maximum height, and when does it occur?`, a: `${mx} ft at ${I('t')} = ${t} s`,
+      work: [`The maximum is at the vertex: ${I('t')} = ${F(`${M}${I('b')}`, `2${I('a')}`)} = ${F(M + v, '2(−16)')} = ${t}`, `Substitute: ${I('h')}(${t}) = ${wkAsubQ([-16, v, s], t)} = ${mx}`, `Maximum height ${mx} ft at ${I('t')} = ${t} s`] }; }],
   [[1], 'Most area for a pen', () => { const P = 4 * ri(10, 60);
-    return { q: `A farmer has ${P} m of fencing to make a rectangular pen. What dimensions give the greatest area? What is that area?`, a: `${P / 4} m by ${P / 4} m; ${(P / 4) ** 2} m²` }; }],
+    return { q: `A farmer has ${P} m of fencing to make a rectangular pen. What dimensions give the greatest area? What is that area?`, a: `${P / 4} m by ${P / 4} m; ${(P / 4) ** 2} m²`,
+      work: [`Let ${X} = length; then 2${X} + 2(width) = ${P}, so width = ${P / 2} − ${X}`, `Area: ${I('A')} = ${X}(${P / 2} − ${X}) = ${poly([-1, P / 2, 0])}`, `Vertex: ${X} = ${F(`${M}${P / 2}`, '2(−1)')} = ${P / 4}, so width = ${P / 2} − ${P / 4} = ${P / 4}`, `Area = ${P / 4} · ${P / 4} = ${(P / 4) ** 2}: ${P / 4} m by ${P / 4} m; ${(P / 4) ** 2} m²`] }; }],
   [[1], 'Two numbers, biggest product', () => { const S = 2 * ri(6, 40);
-    return { q: `Two numbers add to ${S}. What two numbers have the greatest possible product? What is the product?`, a: `${S / 2} and ${S / 2}; ${(S / 2) ** 2}` }; }],
+    return { q: `Two numbers add to ${S}. What two numbers have the greatest possible product? What is the product?`, a: `${S / 2} and ${S / 2}; ${(S / 2) ** 2}`,
+      work: [`Let the numbers be ${X} and ${S} − ${X}: product ${I('P')} = ${X}(${S} − ${X}) = ${poly([-1, S, 0])}`, `Vertex: ${X} = ${F(`${M}${S}`, '2(−1)')} = ${S / 2}; the other number is ${S} − ${S / 2} = ${S / 2}`, `Product: ${S / 2} · ${S / 2} = ${(S / 2) ** 2}`] }; }],
   [[1, 2], 'Water fountain arc', () => { const a = pick([0.5, 1, 2]), xs = 2 * ri(2, 6), b = a * xs;
-    return { q: `A fountain’s stream follows ${Y} = ${M}${a === 1 ? '' : a}${X}<sup>2</sup> + ${b}${X}, where ${X} is horizontal distance and ${Y} is height (feet). How far from the nozzle does the water land? How high does it get?`, a: `${xs} ft away; ${dc(a * (xs / 2) ** 2, 1).replace(/\.0$/, '')} ft high` }; }],
+    const hm = dc(a * (xs / 2) ** 2, 1).replace(/\.0$/, '');
+    return { q: `A fountain’s stream follows ${Y} = ${M}${a === 1 ? '' : a}${X}<sup>2</sup> + ${b}${X}, where ${X} is horizontal distance and ${Y} is height (feet). How far from the nozzle does the water land? How high does it get?`, a: `${xs} ft away; ${hm} ft high`,
+      work: [`The water lands when ${Y} = 0: ${X}(${M}${a === 1 ? '' : a}${X} + ${b}) = 0, so ${X} = 0 (the nozzle) or ${X} = ${F(b, a)} = ${xs}`, `The highest point is halfway between the zeros: ${X} = ${xs / 2}`, `${Y} = ${M}${a === 1 ? '' : a}(${xs / 2})<sup>2</sup> + ${b}(${xs / 2}) = ${dc(-a * (xs / 2) ** 2, 1).replace(/\.0$/, '')} + ${b * xs / 2} = ${hm}`, `It lands ${xs} ft away and reaches ${hm} ft high`] }; }],
   [[1, 2], 'Profit from cupcakes', () => { const a = pick([2, 5, 10]), x0 = ri(10, 40), b = 2 * a * x0, c = ri(100, 500);
-    return { q: `A bakery’s weekly profit is ${I('P')}(${X}) = ${M}${a}${X}<sup>2</sup> + ${b}${X} − ${c}, where ${X} is the price of a box of cupcakes in dollars. What price gives the most profit? What is the maximum profit?`, a: `${money(x0, 0)}; ${money(a * x0 * x0 - c, 0)}` }; }],
+    return { q: `A bakery’s weekly profit is ${I('P')}(${X}) = ${M}${a}${X}<sup>2</sup> + ${b}${X} − ${c}, where ${X} is the price of a box of cupcakes in dollars. What price gives the most profit? What is the maximum profit?`, a: `${money(x0, 0)}; ${money(a * x0 * x0 - c, 0)}`,
+      work: [`The maximum is at the vertex: ${X} = ${F(`${M}${I('b')}`, `2${I('a')}`)} = ${F(M + b, `2(${M}${a})`)} = ${x0}`, `${I('P')}(${x0}) = ${M}${a}(${x0})<sup>2</sup> + ${b}(${x0}) − ${c} = ${sn(-a * x0 * x0)} + ${b * x0} − ${c} = ${sn(a * x0 * x0 - c)}`, `Price ${money(x0, 0)}; maximum profit ${money(a * x0 * x0 - c, 0)}`] }; }],
   [[2], 'Go-cart pricing', () => { const k = pick([10, 20, 25]), p = ri(20, 45), xs = ri(2, Math.floor(p / 3)), N = k * p - 2 * k * xs;
-    return { q: `A go-cart track has about ${N} racers per week at ${money(p, 0)} each. The owner estimates ${k} more racers for every ${money(1, 0)} price cut. What price maximizes weekly revenue? What is the maximum revenue?`, a: `${money(p - xs, 0)}; ${money((p - xs) * (N + k * xs), 0)}` }; }],
+    return { q: `A go-cart track has about ${N} racers per week at ${money(p, 0)} each. The owner estimates ${k} more racers for every ${money(1, 0)} price cut. What price maximizes weekly revenue? What is the maximum revenue?`, a: `${money(p - xs, 0)}; ${money((p - xs) * (N + k * xs), 0)}`,
+      work: [`Let ${X} = number of ${money(1, 0)} price cuts: price = ${p} − ${X}, racers = ${N} + ${k}${X}`, `Revenue: ${I('R')} = (${p} − ${X})(${N} + ${k}${X})`, `The zeros are ${X} = ${p} and ${X} = ${M}${fr(N, k)}; the vertex is halfway: ${X} = ${F(`${p} + (${M}${fr(N, k)})`, 2)} = ${xs}`, `Price = ${p} − ${xs} = ${p - xs}; revenue = ${p - xs} × ${N + k * xs} = ${(p - xs) * (N + k * xs)}`, `${money(p - xs, 0)}; ${money((p - xs) * (N + k * xs), 0)}`] }; }],
   [[2], 'Raising a taxi fare', () => { const s = pick([1, 2, 5]), L = s * pick([5, 10, 20]), p = s * ri(4, 10), xs = ri(2, 8), N = 2 * L * xs + L * p / s;
-    return { q: `An airport taxi costs ${money(p, 0)} and about ${N} people ride each day. For every ${money(s, 0)} fare increase, ${L} fewer people ride. What fare maximizes daily revenue?`, a: `${money(p + s * xs, 0)} (revenue ${money((p + s * xs) * (N - L * xs), 0)})` }; }],
+    return { q: `An airport taxi costs ${money(p, 0)} and about ${N} people ride each day. For every ${money(s, 0)} fare increase, ${L} fewer people ride. What fare maximizes daily revenue?`, a: `${money(p + s * xs, 0)} (revenue ${money((p + s * xs) * (N - L * xs), 0)})`,
+      work: [`Let ${X} = number of ${money(s, 0)} increases: fare = ${polyRev([s, p])}, riders = ${polyRev([-L, N])}`, `Revenue: ${I('R')} = (${polyRev([s, p])})(${polyRev([-L, N])})`, `The zeros are ${X} = ${M}${p / s} and ${X} = ${N / L}; the vertex is halfway: ${X} = ${F(`${M}${p / s} + ${N / L}`, 2)} = ${xs}`, `Fare = ${p} + ${s === 1 ? '' : s}(${xs}) = ${p + s * xs}; revenue = ${p + s * xs} × ${N - L * xs} = ${(p + s * xs) * (N - L * xs)}`, `${money(p + s * xs, 0)} (revenue ${money((p + s * xs) * (N - L * xs), 0)})`] }; }],
   [[2], 'Garden against a house', () => { const Fn = 4 * ri(6, 30);
-    return { q: `A rectangular garden is fenced on three sides; the fourth side is a house wall. What dimensions give the largest area using ${Fn} m of fencing? What is that area?`, a: `${Fn / 4} m by ${Fn / 2} m; ${Fn * Fn / 8} m²` }; }],
+    return { q: `A rectangular garden is fenced on three sides; the fourth side is a house wall. What dimensions give the largest area using ${Fn} m of fencing? What is that area?`, a: `${Fn / 4} m by ${Fn / 2} m; ${Fn * Fn / 8} m²`,
+      work: [`Let ${X} = each side touching the house; the side opposite the house is ${Fn} − 2${X}`, `Area: ${I('A')} = ${X}(${Fn} − 2${X}) = ${poly([-2, Fn, 0])}`, `Vertex: ${X} = ${F(`${M}${Fn}`, '2(−2)')} = ${Fn / 4}; other side ${Fn} − 2(${Fn / 4}) = ${Fn / 2}`, `Area = ${Fn / 4} · ${Fn / 2} = ${Fn * Fn / 8}: ${Fn / 4} m by ${Fn / 2} m; ${Fn * Fn / 8} m²`] }; }],
   [[2, 3], 'Platform diver', () => { const v = ri(2, 6), s = pick([3, 5, 7.5, 10]), t = v / 9.8, mx = s + v * v / 19.6;
-    return { q: `A diver jumps from a ${s} m platform. Her height after ${I('t')} seconds is ${I('h')}(${I('t')}) = ${M}4.9${I('t')}<sup>2</sup> + ${v}${I('t')} + ${s}. What is her maximum height, and when does she reach it? Round to the nearest hundredth.`, a: `${dc(mx, 2)} m at ${dc(t, 2)} s` }; }],
+    return { q: `A diver jumps from a ${s} m platform. Her height after ${I('t')} seconds is ${I('h')}(${I('t')}) = ${M}4.9${I('t')}<sup>2</sup> + ${v}${I('t')} + ${s}. What is her maximum height, and when does she reach it? Round to the nearest hundredth.`, a: `${dc(mx, 2)} m at ${dc(t, 2)} s`,
+      work: [`Vertex: ${I('t')} = ${F(`${M}${I('b')}`, `2${I('a')}`)} = ${F(M + v, '2(−4.9)')} = ${F(v, 9.8)} ≈ ${dc(t, 4)}`, `${I('h')}(${dc(t, 4)}) = ${M}4.9(${dc(t, 4)})<sup>2</sup> + ${v}(${dc(t, 4)}) + ${s} ≈ ${dc(mx, 4)}`, `Maximum height ${dc(mx, 2)} m at ${dc(t, 2)} s`] }; }],
   [[2, 3], 'Suspension bridge cable', () => { const h0 = ri(5, 20), L = 10 * ri(4, 12), H = h0 + ri(30, 80), a = (H - h0) / (L * L), x = 10 * ri(1, L / 10 - 1);
-    return { q: `A bridge cable hangs in a parabola. Its lowest point is ${h0} ft above the road, midway between two towers that are ${2 * L} ft apart and ${H} ft tall. Write an equation for the cable (put the low point on the ${Y}-axis), then find its height ${x} ft from the center.`, a: `${Y} = ${fr(H - h0, L * L)}${X}<sup>2</sup> + ${h0}; ${dc(a * x * x + h0, 1)} ft` }; }],
+    return { q: `A bridge cable hangs in a parabola. Its lowest point is ${h0} ft above the road, midway between two towers that are ${2 * L} ft apart and ${H} ft tall. Write an equation for the cable (put the low point on the ${Y}-axis), then find its height ${x} ft from the center.`, a: `${Y} = ${fr(H - h0, L * L)}${X}<sup>2</sup> + ${h0}; ${dc(a * x * x + h0, 1)} ft`,
+      work: [`The vertex is (0, ${h0}), so ${Y} = ${I('a')}${X}<sup>2</sup> + ${h0}. Each tower top is ${L} ft from the center: (${L}, ${H})`, `Substitute: ${H} = ${I('a')}(${L})<sup>2</sup> + ${h0}, so ${L * L}${I('a')} = ${H - h0} and ${I('a')} = ${fr(H - h0, L * L)}`, `Equation: ${Y} = ${fr(H - h0, L * L)}${X}<sup>2</sup> + ${h0}`, `At ${X} = ${x}: ${Y} = ${fr(H - h0, L * L)}(${x})<sup>2</sup> + ${h0} ≈ ${dc(a * x * x, 2)} + ${h0} ≈ ${dc(a * x * x + h0, 1)} ft`] }; }],
   [[3], 'Water balloon', () => { const v = pick([48, 64, 80, 96]), s = pick([4, 5, 6, 8]), H = ri(20, Math.floor(v * v / 64 + s) - 8), D = v * v - 64 * (H - s), t1 = (v - Math.sqrt(D)) / 32, t2 = (v + Math.sqrt(D)) / 32;
-    return { q: `A water balloon is launched so its height after ${I('t')} seconds is ${I('h')}(${I('t')}) = ${poly([-16, v, s], 't')} feet. For how long is it more than ${H} feet high? Round to the nearest tenth.`, a: `about ${dc(t2 - t1)} s` }; }],
+    return { q: `A water balloon is launched so its height after ${I('t')} seconds is ${I('h')}(${I('t')}) = ${poly([-16, v, s], 't')} feet. For how long is it more than ${H} feet high? Round to the nearest tenth.`, a: `about ${dc(t2 - t1)} s`,
+      work: [`Find when the height equals ${H}: ${poly([-16, v, s], 't')} = ${H}, so ${poly([-16, v, s - H], 't')} = 0`, `Discriminant: ${v}<sup>2</sup> − 4(−16)(${sn(s - H)}) = ${D}`, `Quadratic formula: ${I('t')} = ${F(`${M}${v} ± ${rad(D)}`, '2(−16)')}, so ${I('t')} ≈ ${dc(t1, 2)} or ${I('t')} ≈ ${dc(t2, 2)}`, `It is above ${H} ft between these times: ${dc(t2, 2)} − ${dc(t1, 2)} ≈ ${dc(t2 - t1)} s`] }; }],
   [[3], 'Firework timing', () => { const v = ri(90, 180), s = ri(2, 8), tm = v / 32, mx = s + v * v / 64, tg = (v + Math.sqrt(v * v + 64 * s)) / 32;
-    return { q: `A firework is launched from a ${s} ft platform at ${v} ft/s, so ${I('h')}(${I('t')}) = ${poly([-16, v, s], 't')}. It is timed to explode at its highest point. When and how high does it explode? If it were a dud, when would it hit the ground?`, a: `${dc(tm, 2)} s at ${dc(mx, 1)} ft; hits ground at ${dc(tg, 2)} s` }; }],
+    return { q: `A firework is launched from a ${s} ft platform at ${v} ft/s, so ${I('h')}(${I('t')}) = ${poly([-16, v, s], 't')}. It is timed to explode at its highest point. When and how high does it explode? If it were a dud, when would it hit the ground?`, a: `${dc(tm, 2)} s at ${dc(mx, 1)} ft; hits ground at ${dc(tg, 2)} s`,
+      work: [`Vertex: ${I('t')} = ${F(M + v, '2(−16)')} = ${F(v, 32)} ≈ ${dc(tm, 4)} s`, `Height: ${I('h')}(${dc(tm, 4)}) = ${s} + ${F(`${v}<sup>2</sup>`, 64)} ≈ ${dc(mx, 2)} ft`, `Ground: ${poly([-16, v, s], 't')} = 0; discriminant ${v}<sup>2</sup> − 4(−16)(${s}) = ${v * v + 64 * s}`, `${I('t')} = ${F(`${M}${v} − ${rad(v * v + 64 * s)}`, '2(−16)')} ≈ ${dc(tg, 2)} s (the other root is negative)`, `Explodes at ${dc(tm, 2)} s at ${dc(mx, 1)} ft; a dud hits the ground at ${dc(tg, 2)} s`] }; }],
   [[3], 'Path through three points', () => { const a = rnz(-3, -1), b = ri(4, 12), c = ri(0, 20); const xs = [0, 1, 2].map(i => i + ri(0, 1) * 0 + i);
-    return { q: `A drone camera tracks a ball and records the points (${xs.map(x => `${x}, ${a * x * x + b * x + c}`).join('), (')}) where ${X} is seconds and ${Y} is height in feet. Write the quadratic model ${Y} = ${I('ax')}<sup>2</sup> + ${I('bx')} + ${I('c')} and find the maximum height.`, a: `${Y} = ${poly([a, b, c])}; ${dc(c - b * b / (4 * a), 2)} ft` }; }],
+    const E = xs.map(x => [x * x, x, 1, a * x * x + b * x + c]), el = wkAelim3(E, [I('a'), I('b'), I('c')]), hx = new Q(-b, 2 * a);
+    return { q: `A drone camera tracks a ball and records the points (${xs.map(x => `${x}, ${a * x * x + b * x + c}`).join('), (')}) where ${X} is seconds and ${Y} is height in feet. Write the quadratic model ${Y} = ${I('ax')}<sup>2</sup> + ${I('bx')} + ${I('c')} and find the maximum height.`, a: `${Y} = ${poly([a, b, c])}; ${dc(c - b * b / (4 * a), 2)} ft`,
+      work: [`Substitute each point: ${E.map((e, i) => `(${i + 1}) ${wkAeq(e, [I('a'), I('b'), I('c')])}`).join('; ')}`, ...el.steps, `Model: ${Y} = ${poly([a, b, c])}`, `Vertex: ${X} = ${F(M + sn(b), `2(${sn(a)})`)} = ${hx.h()}; ${Y} = ${wkAsubQ([a, b, c], hx)} = ${hx.mul(hx).mul(a).add(hx.mul(b)).add(c).h()} ≈ ${dc(c - b * b / (4 * a), 2)} ft`] }; }],
 ],
 solveq: [
   [[1], 'Playground dimensions', () => { const W = ri(20, 60), L = W + ri(5, 40);
@@ -1978,34 +2176,48 @@ seq: [
     return { q: `A stadium section has ${a1} seats in the first row and ${dd} more in each row behind it, for ${S} seats in all. How many rows are there?`, a: `${n} rows` }; }],
 ],
 trig: [
-  [[3], 'Flagpole on a building', () => { const d = ri(60, 200), a = ri(25, 45), b = a + ri(4, 12);
-    return { q: `From ${d} ft away, the angle of elevation to the base of a flagpole on top of a building is ${a}°, and to the top of the flagpole it is ${b}°. How tall is the flagpole?`, a: `${dc(d * (Math.tan(toR(b)) - Math.tan(toR(a))))} ft` }; }],
-  [[3], 'Approaching plane', () => { const h = ri(3, 9) * 1000, a = ri(10, 25), b = a + ri(10, 30);
-    return { q: `A plane flying at ${h.toLocaleString()} ft sees a landmark at an angle of depression of ${a}°. A minute later the angle is ${b}°. How far did the plane fly horizontally?`, a: `${dc(h / Math.tan(toR(a)) - h / Math.tan(toR(b)))} ft` }; }],
+  [[3], 'Flagpole on a building', () => { const d = ri(60, 200), a = ri(25, 45), b = a + ri(4, 12), ta = Math.tan(toR(a)), tb = Math.tan(toR(b));
+    return { q: `From ${d} ft away, the angle of elevation to the base of a flagpole on top of a building is ${a}°, and to the top of the flagpole it is ${b}°. How tall is the flagpole?`, a: `${dc(d * (Math.tan(toR(b)) - Math.tan(toR(a))))} ft`,
+      work: [`Height to the base of the pole (top of the building): tan ${a}° = ${F(I('h'), d)}, so ${I('h')} = ${d} tan ${a}° ≈ ${dc(d * ta, 2)} ft`, `Height to the top of the pole: ${d} tan ${b}° ≈ ${dc(d * tb, 2)} ft`, `Flagpole = difference: ${dc(d * tb, 2)} − ${dc(d * ta, 2)} ≈ ${dc(d * (tb - ta))} ft`] }; }],
+  [[3], 'Approaching plane', () => { const h = ri(3, 9) * 1000, a = ri(10, 25), b = a + ri(10, 30), xa = h / Math.tan(toR(a)), xb = h / Math.tan(toR(b));
+    return { q: `A plane flying at ${h.toLocaleString()} ft sees a landmark at an angle of depression of ${a}°. A minute later the angle is ${b}°. How far did the plane fly horizontally?`, a: `${dc(h / Math.tan(toR(a)) - h / Math.tan(toR(b)))} ft`,
+      work: [`The angle of depression equals the angle of elevation from the landmark. First position: tan ${a}° = ${F(h, I('x'))}, so ${I('x')} = ${F(h, `tan ${a}°`)} ≈ ${dc(xa, 2)} ft`, `Second position: ${F(h, `tan ${b}°`)} ≈ ${dc(xb, 2)} ft`, `Distance flown = difference: ${dc(xa, 2)} − ${dc(xb, 2)} ≈ ${dc(xa - xb)} ft`] }; }],
   [[1], 'Tree shadow', () => { const s = ri(10, 80), ang = ri(20, 65);
-    return { q: `A tree casts a ${s} ft shadow when the sun’s angle of elevation is ${ang}°. How tall is the tree?`, a: `${dc(s * Math.tan(toR(ang)))} ft` }; }],
+    return { q: `A tree casts a ${s} ft shadow when the sun’s angle of elevation is ${ang}°. How tall is the tree?`, a: `${dc(s * Math.tan(toR(ang)))} ft`,
+      work: [`Let ${I('h')} = height of the tree. The height is opposite the ${ang}° angle and the shadow is adjacent: tan ${ang}° = ${F(I('h'), s)}`, `${I('h')} = ${s} tan ${ang}° ≈ ${s} × ${dc(Math.tan(toR(ang)), 4)} ≈ ${dc(s * Math.tan(toR(ang)))} ft`] }; }],
   [[1], 'Ladder on a wall', () => { const L = ri(12, 30), ang = ri(60, 80);
-    return { q: `A ${L} ft ladder leans against a wall at a ${ang}° angle with the ground. How high up the wall does it reach?`, a: `${dc(L * Math.sin(toR(ang)))} ft` }; }],
+    return { q: `A ${L} ft ladder leans against a wall at a ${ang}° angle with the ground. How high up the wall does it reach?`, a: `${dc(L * Math.sin(toR(ang)))} ft`,
+      work: [`Let ${I('h')} = height on the wall (opposite the ${ang}° angle); the ladder is the hypotenuse: sin ${ang}° = ${F(I('h'), L)}`, `${I('h')} = ${L} sin ${ang}° ≈ ${L} × ${dc(Math.sin(toR(ang)), 4)} ≈ ${dc(L * Math.sin(toR(ang)))} ft`] }; }],
   [[1], 'Flying a kite', () => { const L = ri(50, 300), ang = ri(25, 70);
-    return { q: `A kite string is ${L} ft long and makes a ${ang}° angle with the ground. How high is the kite (ignore the person’s height)?`, a: `${dc(L * Math.sin(toR(ang)))} ft` }; }],
+    return { q: `A kite string is ${L} ft long and makes a ${ang}° angle with the ground. How high is the kite (ignore the person’s height)?`, a: `${dc(L * Math.sin(toR(ang)))} ft`,
+      work: [`Let ${I('h')} = height of the kite (opposite the ${ang}° angle); the string is the hypotenuse: sin ${ang}° = ${F(I('h'), L)}`, `${I('h')} = ${L} sin ${ang}° ≈ ${L} × ${dc(Math.sin(toR(ang)), 4)} ≈ ${dc(L * Math.sin(toR(ang)))} ft`] }; }],
   [[1], 'Escalator', () => { const L = ri(30, 120), ang = ri(25, 35);
-    return { q: `An escalator is ${L} ft long and rises at a ${ang}° angle. How much height does it climb?`, a: `${dc(L * Math.sin(toR(ang)))} ft` }; }],
+    return { q: `An escalator is ${L} ft long and rises at a ${ang}° angle. How much height does it climb?`, a: `${dc(L * Math.sin(toR(ang)))} ft`,
+      work: [`Let ${I('h')} = height climbed (opposite the ${ang}° angle); the escalator is the hypotenuse: sin ${ang}° = ${F(I('h'), L)}`, `${I('h')} = ${L} sin ${ang}° ≈ ${L} × ${dc(Math.sin(toR(ang)), 4)} ≈ ${dc(L * Math.sin(toR(ang)))} ft`] }; }],
   [[2], 'Lighthouse and boat', () => { const h = ri(50, 400), ang = ri(8, 40);
-    return { q: `From the top of a ${h} ft lighthouse, the angle of depression to a boat is ${ang}°. How far is the boat from the base?`, a: `${dc(h / Math.tan(toR(ang)))} ft` }; }],
+    return { q: `From the top of a ${h} ft lighthouse, the angle of depression to a boat is ${ang}°. How far is the boat from the base?`, a: `${dc(h / Math.tan(toR(ang)))} ft`,
+      work: [`The angle of elevation from the boat is also ${ang}° (alternate interior angles). Let ${I('x')} = distance: tan ${ang}° = ${F(h, I('x'))}`, `${I('x')} = ${F(h, `tan ${ang}°`)} ≈ ${F(h, dc(Math.tan(toR(ang)), 4))} ≈ ${dc(h / Math.tan(toR(ang)))} ft`] }; }],
   [[2], 'Wheelchair ramp', () => { const rise = ri(2, 6), len = ri(rise * 3, 40);
-    return { q: `A wheelchair ramp rises ${rise} ft along a ramp ${len} ft long. What angle does it make with the ground?`, a: `${dc(toD(Math.asin(rise / len)))}°` }; }],
+    return { q: `A wheelchair ramp rises ${rise} ft along a ramp ${len} ft long. What angle does it make with the ground?`, a: `${dc(toD(Math.asin(rise / len)))}°`,
+      work: [`The rise is opposite the angle θ and the ramp is the hypotenuse: sin θ = ${F(rise, len)}`, `θ = sin<sup>${M}1</sup>(${rise}/${len}) ≈ ${dc(toD(Math.asin(rise / len)))}°`] }; }],
   [[2], 'Airplane climb', () => { const ang = ri(5, 20), d = ri(2, 10) * 1000;
-    return { q: `A plane takes off and climbs at a constant ${ang}° angle. When it has flown ${d.toLocaleString()} ft along its path, what is its altitude?`, a: `${dc(d * Math.sin(toR(ang)))} ft` }; }],
+    return { q: `A plane takes off and climbs at a constant ${ang}° angle. When it has flown ${d.toLocaleString()} ft along its path, what is its altitude?`, a: `${dc(d * Math.sin(toR(ang)))} ft`,
+      work: [`The flight path is the hypotenuse and the altitude ${I('h')} is opposite the ${ang}° angle: sin ${ang}° = ${F(I('h'), d)}`, `${I('h')} = ${d} sin ${ang}° ≈ ${d} × ${dc(Math.sin(toR(ang)), 4)} ≈ ${dc(d * Math.sin(toR(ang)))} ft`] }; }],
   [[2], 'River width', () => { const d = ri(40, 200), ang = ri(30, 70);
-    return { q: `To measure a river, a surveyor stands ${d} m along the bank from the spot directly across from a tree. The angle between the bank and her line of sight to the tree is ${ang}°. How wide is the river?`, a: `${dc(d * Math.tan(toR(ang)))} m` }; }],
+    return { q: `To measure a river, a surveyor stands ${d} m along the bank from the spot directly across from a tree. The angle between the bank and her line of sight to the tree is ${ang}°. How wide is the river?`, a: `${dc(d * Math.tan(toR(ang)))} m`,
+      work: [`The river width ${I('w')} is opposite the ${ang}° angle and the ${d} m along the bank is adjacent: tan ${ang}° = ${F(I('w'), d)}`, `${I('w')} = ${d} tan ${ang}° ≈ ${d} × ${dc(Math.tan(toR(ang)), 4)} ≈ ${dc(d * Math.tan(toR(ang)))} m`] }; }],
   [[2], 'Steep road', () => { const run = ri(200, 1000), rise = ri(15, 120);
-    return { q: `A road rises ${rise} ft over a horizontal distance of ${run} ft. What is its angle of incline? What is its grade (rise ÷ run as a percent)?`, a: `${dc(toD(Math.atan(rise / run)))}°; ${dc(rise / run * 100)}%` }; }],
-  [[3], 'Building from two spots', () => { const a1 = ri(20, 35), a2 = a1 + ri(8, 25), dd = ri(50, 300);
-    return { q: `The angle of elevation to the top of a building is ${a1}°. After walking ${dd} ft closer, it is ${a2}°. How tall is the building?`, a: `${dc(dd / (1 / Math.tan(toR(a1)) - 1 / Math.tan(toR(a2))))} ft` }; }],
-  [[3], 'Two boats from a cliff', () => { const h = ri(80, 300), a1 = ri(30, 50), a2 = ri(10, a1 - 8);
-    return { q: `From a ${h} ft cliff, the angles of depression to two boats in a line are ${a1}° and ${a2}°. How far apart are the boats?`, a: `${dc(h / Math.tan(toR(a2)) - h / Math.tan(toR(a1)))} ft` }; }],
-  [[3], 'Hot air balloon', () => { const d = ri(300, 1500), a = ri(25, 60), b = ri(25, 60);
-    return { q: `Two people ${d} ft apart on flat ground see a hot air balloon between them at angles of elevation ${a}° and ${b}°. How high is the balloon?`, a: `${dc(d / (1 / Math.tan(toR(a)) + 1 / Math.tan(toR(b))))} ft` }; }],
+    return { q: `A road rises ${rise} ft over a horizontal distance of ${run} ft. What is its angle of incline? What is its grade (rise ÷ run as a percent)?`, a: `${dc(toD(Math.atan(rise / run)))}°; ${dc(rise / run * 100)}%`,
+      work: [`The rise is opposite the angle θ and the run is adjacent: tan θ = ${F(rise, run)}`, `θ = tan<sup>${M}1</sup>(${rise}/${run}) ≈ ${dc(toD(Math.atan(rise / run)))}°`, `Grade = ${F(rise, run)} × 100% ≈ ${dc(rise / run, 4)} × 100% ≈ ${dc(rise / run * 100)}%`] }; }],
+  [[3], 'Building from two spots', () => { const a1 = ri(20, 35), a2 = a1 + ri(8, 25), dd = ri(50, 300), c1 = 1 / Math.tan(toR(a1)), c2 = 1 / Math.tan(toR(a2));
+    return { q: `The angle of elevation to the top of a building is ${a1}°. After walking ${dd} ft closer, it is ${a2}°. How tall is the building?`, a: `${dc(dd / (1 / Math.tan(toR(a1)) - 1 / Math.tan(toR(a2))))} ft`,
+      work: [`Let ${I('h')} = height and ${I('x')} = distance from the closer spot: ${I('x')} = ${F(I('h'), `tan ${a2}°`)} and ${I('x')} + ${dd} = ${F(I('h'), `tan ${a1}°`)}`, `Subtract: ${F(I('h'), `tan ${a1}°`)} − ${F(I('h'), `tan ${a2}°`)} = ${dd}, so ${I('h')}(${dc(c1, 4)} − ${dc(c2, 4)}) = ${dd}`, `${I('h')} = ${F(dd, dc(c1 - c2, 4))} ≈ ${dc(dd / (c1 - c2))} ft`] }; }],
+  [[3], 'Two boats from a cliff', () => { const h = ri(80, 300), a1 = ri(30, 50), a2 = ri(10, a1 - 8), x1 = h / Math.tan(toR(a1)), x2 = h / Math.tan(toR(a2));
+    return { q: `From a ${h} ft cliff, the angles of depression to two boats in a line are ${a1}° and ${a2}°. How far apart are the boats?`, a: `${dc(h / Math.tan(toR(a2)) - h / Math.tan(toR(a1)))} ft`,
+      work: [`Nearer boat (${a1}°): tan ${a1}° = ${F(h, I('x'))}, so ${I('x')} = ${F(h, `tan ${a1}°`)} ≈ ${dc(x1, 2)} ft`, `Farther boat (${a2}°): ${F(h, `tan ${a2}°`)} ≈ ${dc(x2, 2)} ft`, `Distance apart: ${dc(x2, 2)} − ${dc(x1, 2)} ≈ ${dc(x2 - x1)} ft`] }; }],
+  [[3], 'Hot air balloon', () => { const d = ri(300, 1500), a = ri(25, 60), b = ri(25, 60), ca = 1 / Math.tan(toR(a)), cb = 1 / Math.tan(toR(b));
+    return { q: `Two people ${d} ft apart on flat ground see a hot air balloon between them at angles of elevation ${a}° and ${b}°. How high is the balloon?`, a: `${dc(d / (1 / Math.tan(toR(a)) + 1 / Math.tan(toR(b))))} ft`,
+      work: [`Let ${I('h')} = height. The horizontal distances from the two people are ${F(I('h'), `tan ${a}°`)} and ${F(I('h'), `tan ${b}°`)}, and they add to ${d}`, `${I('h')}(${dc(ca, 4)} + ${dc(cb, 4)}) = ${d}`, `${I('h')} = ${F(d, dc(ca + cb, 4))} ≈ ${dc(d / (ca + cb))} ft`] }; }],
 ],
 };
 // fix the wave-depth answer properly
@@ -2143,15 +2355,22 @@ Object.assign(SUB('trig', 'arc'), {
     else { deg = 5 * ri(4, 68); th = new Q(deg, 180); }
     const angTxt = units === 'rad' ? piQ(th) : `${deg}°`, angLab = units === 'rad' ? (th.d === 1 ? `${th.n === 1 ? '' : th.n}π` : [`${th.n === 1 ? '' : th.n}π`, th.d]) : `${deg}°`;
     const val = (qq, sq) => exact ? `${piQ(qq)} ${u}${sq}` : `${dc(qq.v * Math.PI, 2)} ${u}${sq}`;
+    const conv = units === 'deg' ? [`Convert the angle to radians: θ = ${deg}° · ${F('π', 180)} = ${piQ(th)}`] : [`The angle is already in radians: θ = ${piQ(th)}`];
     if (d === 1 || d === 2) {
       const ans = d === 1 ? val(th.mul(r), '') : val(th.mul(r * r).div(2), '²');
       const wrong = d === 1 ? [val(th.mul(r * r).div(2), ''), val(th.mul(2 * r), ''), val(new Q(th.d * r, th.n), '')] : [val(th.mul(r), '²'), val(th.mul(r * r), '²'), val(th.mul(r).div(2), '²')];
-      return dia ? { q: '', fig: arcSvg(deg, `${r} ${u}`, angLab, d === 2), a: ans, w: wrong }
-        : { q: `${d === 1 ? 'Arc' : 'Sector'} with radius ${r} ${u} and central angle ${angTxt}`, a: ans, w: wrong };
+      const res = d === 1 ? th.mul(r) : th.mul(r * r).div(2);
+      const work = [...conv, d === 1 ? `Arc length: ${V('s')} = ${V('r')}θ = ${r} · ${piQ(th)} = ${piQ(res)} ${u}` : `Sector area: ${V('A')} = ${F(1, 2)}${V('r')}<sup>2</sup>θ = ${F(1, 2)} · ${r}<sup>2</sup> · ${piQ(th)} = ${piQ(res)} ${u}²`];
+      if (!exact) work.push(`Use π ≈ 3.14159: ${piQ(res)} ≈ ${ans}`);
+      return dia ? { q: '', fig: arcSvg(deg, `${r} ${u}`, angLab, d === 2), a: ans, w: wrong, work }
+        : { q: `${d === 1 ? 'Arc' : 'Sector'} with radius ${r} ${u} and central angle ${angTxt}`, a: ans, w: wrong, work };
     }
     const s = th.mul(r), sTxt = exact ? `${piQ(s)} ${u}` : `${dc(s.v * Math.PI, 2)} ${u}`;
-    if (R() < 0.5) return { q: `Find the radius: arc length ${sTxt}, central angle ${angTxt}`, fig: dia ? arcSvg(deg, `${V('r')}`, angLab, false) : '', a: `${V('r')} = ${r} ${u}` };
-    return { q: `Find the central angle: arc length ${sTxt}, radius ${r} ${u}`, fig: dia ? arcSvg(deg, `${r} ${u}`, 'θ', false) : '', a: units === 'rad' ? `${piQ(th)} radians (${dc(deg, 1).replace(/\.0$/, '')}°)` : `${deg}°` };
+    if (R() < 0.5) return { q: `Find the radius: arc length ${sTxt}, central angle ${angTxt}`, fig: dia ? arcSvg(deg, `${V('r')}`, angLab, false) : '', a: `${V('r')} = ${r} ${u}`,
+      work: [...conv, `${V('s')} = ${V('r')}θ, so ${V('r')} = ${F(V('s'), 'θ')} = ${exact ? piQ(s) : dc(s.v * Math.PI, 2)} ÷ ${piQ(th)}${exact ? ` = ${r}` : ` ≈ ${dc(s.v * Math.PI, 2)} ÷ ${dc(th.v * Math.PI, 4)} ≈ ${r}`}`, `${V('r')} = ${r} ${u}`] };
+    return { q: `Find the central angle: arc length ${sTxt}, radius ${r} ${u}`, fig: dia ? arcSvg(deg, `${r} ${u}`, 'θ', false) : '', a: units === 'rad' ? `${piQ(th)} radians (${dc(deg, 1).replace(/\.0$/, '')}°)` : `${deg}°`,
+      work: [`${V('s')} = ${V('r')}θ, so θ = ${F(V('s'), V('r'))} = ${exact ? piQ(s) : dc(s.v * Math.PI, 2)} ÷ ${r} ${exact ? '=' : '≈'} ${exact ? piQ(th) : dc(th.v * Math.PI, 4)} radians${exact ? '' : ` = ${piQ(th)}`}`,
+        `Convert to degrees: ${piQ(th)} · ${F(180, 'π')} = ${dc(deg, 1).replace(/\.0$/, '')}°`, units === 'rad' ? `θ = ${piQ(th)} radians (${dc(deg, 1).replace(/\.0$/, '')}°)` : `θ = ${deg}°`] };
   },
 });
 
@@ -2162,50 +2381,63 @@ Object.assign(SUB('trig', 'side'), { dir: o => (o.provide === 'text' ? `Each tri
     const ang = ri(18, 72), L = ri(5, 40), r = toR(ang), p = roundP(o), txt = o.provide === 'text';
     const T1 = [['hyp', 'vert', L * Math.sin(r)], ['hyp', 'base', L * Math.cos(r)], ['base', 'vert', L * Math.tan(r)]];
     const T2 = [['vert', 'hyp', L / Math.sin(r)], ['base', 'hyp', L / Math.cos(r)], ['vert', 'base', L / Math.tan(r)]];
+    // ratio linking known side g and unknown side u (relative to angle A): [fn, which is on top]
+    const RN = { vert: 'opposite', base: 'adjacent', hyp: 'hypotenuse' }, FN = { 'vert,hyp': 'sin', 'base,hyp': 'cos', 'vert,base': 'tan' };
+    const solveS = (g, u, v, nm) => { const top = g === 'hyp' || (g === 'base' && u === 'vert') ? u : g, bot = top === u ? g : u, fn = FN[`${top},${bot}`], tw = nm, gw = String(L);
+      const sd = k => RN[k] + (k === 'hyp' ? '' : ' side'), st = [`${nm} is the ${sd(u)} and ${L} is the ${sd(g)}, so use ${fn} = ${F(RN[top], RN[bot])}`];
+      if (top === u) st.push(`${fn} ${ang}° = ${F(tw, gw)}, so ${nm} = ${L} ${fn} ${ang}° ≈ ${dc(v, p)}`); else st.push(`${fn} ${ang}° = ${F(gw, tw)}, so ${nm} = ${F(L, `${fn} ${ang}°`)} ≈ ${dc(v, p)}`);
+      return st; };
     if (d < 3) { const [g, u, v] = pick(d === 1 ? T1 : T2);
-      return txt ? { q: `∠A = ${ang}°, ${NM[g]} = ${L}. Find ${NM[u]}.`, a: `${NM[u]} ≈ ${dc(v, p)}` } : { q: '', fig: triSvg({ [g]: String(L), [u]: 'x', angA: `${ang}°`, ang }), a: `${X} ≈ ${dc(v, p)}` }; }
+      return txt ? { q: `∠A = ${ang}°, ${NM[g]} = ${L}. Find ${NM[u]}.`, a: `${NM[u]} ≈ ${dc(v, p)}`, work: solveS(g, u, v, NM[u]) } : { q: '', fig: triSvg({ [g]: String(L), [u]: 'x', angA: `${ang}°`, ang }), a: `${X} ≈ ${dc(v, p)}`, work: solveS(g, u, v, X) }; }
     const [g, u, v] = pick(T1), other = ['base', 'vert', 'hyp'].find(s => s !== g && s !== u);
     const vy = g === 'hyp' ? (u === 'vert' ? L * Math.cos(r) : L * Math.sin(r)) : L / Math.cos(r);
-    return txt ? { q: `∠A = ${ang}°, ${NM[g]} = ${L}. Find ${NM[u]} and ${NM[other]}.`, a: `${NM[u]} ≈ ${dc(v, p)}, ${NM[other]} ≈ ${dc(vy, p)}` }
-      : { q: '', fig: triSvg({ [g]: String(L), [u]: 'x', [other]: 'y', angA: `${ang}°`, ang }), a: `${X} ≈ ${dc(v, p)}, ${Y} ≈ ${dc(vy, p)}` };
+    const w3 = (n1, n2) => [...solveS(g, u, v, n1), ...solveS(g, other, vy, n2)];
+    return txt ? { q: `∠A = ${ang}°, ${NM[g]} = ${L}. Find ${NM[u]} and ${NM[other]}.`, a: `${NM[u]} ≈ ${dc(v, p)}, ${NM[other]} ≈ ${dc(vy, p)}`, work: w3(NM[u], NM[other]) }
+      : { q: '', fig: triSvg({ [g]: String(L), [u]: 'x', [other]: 'y', angA: `${ang}°`, ang }), a: `${X} ≈ ${dc(v, p)}, ${Y} ≈ ${dc(vy, p)}`, work: w3(X, Y) };
   } });
 Object.assign(SUB('trig', 'angle'), { dir: o => `Find the measure of each indicated angle. Round to the nearest ${o.round === 'hundredth' ? 'hundredth' : 'tenth'} of a degree.`,
   gen(d, o = {}) {
     const a = ri(3, 20), b = ri(3, 20), h = Math.max(a, b) + ri(2, 10), t = d === 1 ? 'tan' : pick(['sin', 'cos', 'tan']), p = roundP(o), txt = o.provide === 'text';
     const cfg = t === 'tan' ? [{ vert: a, base: b }, toD(Math.atan(a / b))] : t === 'sin' ? [{ vert: a, hyp: h }, toD(Math.asin(a / h))] : [{ base: a, hyp: h }, toD(Math.acos(a / h))];
     const given = Object.entries(cfg[0]).map(([k, v]) => `${NM[k]} = ${v}`).join(', ');
-    if (d === 3) return txt ? { q: `∠C = 90°, ${given}. Find ∠A and ∠B.`, a: `∠A ≈ ${dc(cfg[1], p)}°, ∠B ≈ ${dc(90 - cfg[1], p)}°` } : { q: '', fig: triSvg({ ...cfg[0], angA: 'A', angB: 'B', ang: cfg[1] }), a: `A ≈ ${dc(cfg[1], p)}°, B ≈ ${dc(90 - cfg[1], p)}°` };
-    return txt ? { q: `∠C = 90°, ${given}. Find ∠A.`, a: `∠A ≈ ${dc(cfg[1], p)}°` } : { q: '', fig: triSvg({ ...cfg[0], angA: 'A', ang: cfg[1] }), a: `A ≈ ${dc(cfg[1], p)}°` };
+    const tw = t === 'tan' ? ['opposite', 'adjacent', a, b] : t === 'sin' ? ['opposite', 'hypotenuse', a, h] : ['adjacent', 'hypotenuse', a, h];
+    const wA = [`The ${tw[0]} side is ${tw[2]} and the ${tw[1]}${t === 'tan' ? ' side' : ''} is ${tw[3]}, so use ${t} A = ${F(tw[0], tw[1])} = ${F(tw[2], tw[3])}`, `Use the inverse: A = ${t}<sup>${M}1</sup>(${tw[2]}/${tw[3]}) ≈ ${dc(cfg[1], p)}°`];
+    if (d === 3) { const work = [...wA, `The acute angles add to 90°: B = 90° − A ≈ ${dc(90 - cfg[1], p)}°`]; return txt ? { q: `∠C = 90°, ${given}. Find ∠A and ∠B.`, a: `∠A ≈ ${dc(cfg[1], p)}°, ∠B ≈ ${dc(90 - cfg[1], p)}°`, work } : { q: '', fig: triSvg({ ...cfg[0], angA: 'A', angB: 'B', ang: cfg[1] }), a: `A ≈ ${dc(cfg[1], p)}°, B ≈ ${dc(90 - cfg[1], p)}°`, work }; }
+    return txt ? { q: `∠C = 90°, ${given}. Find ∠A.`, a: `∠A ≈ ${dc(cfg[1], p)}°`, work: wA } : { q: '', fig: triSvg({ ...cfg[0], angA: 'A', ang: cfg[1] }), a: `A ≈ ${dc(cfg[1], p)}°`, work: wA };
   } });
 { const s = SUB('trig', 'ratios'), og = s.gen; Object.assign(s, { dir: 'Find sin A, cos A, and tan A. Write each answer as a simplified fraction.',
   gen(d, o = {}) {
     if (o.provide !== 'text' || d === 3) return og.call(this, d);
     if (d === 1) { const [a, b, c] = pick(TRIPLES), k = ri(1, 3), sw = R() < 0.5, opp = (sw ? b : a) * k, adj = (sw ? a : b) * k, hyp = c * k;
-      return { q: `∠C = 90°, ${V('a')} = ${opp}, ${V('b')} = ${adj}, ${V('c')} = ${hyp}`, a: `sin A = ${fr(opp, hyp)}, cos A = ${fr(adj, hyp)}, tan A = ${fr(opp, adj)}` }; }
+      return { q: `∠C = 90°, ${V('a')} = ${opp}, ${V('b')} = ${adj}, ${V('c')} = ${hyp}`, a: `sin A = ${fr(opp, hyp)}, cos A = ${fr(adj, hyp)}, tan A = ${fr(opp, adj)}`, work: wkAsct1(opp, adj, hyp) }; }
     const opp = ri(2, 9), adj = ri(2, 9), [oo, i] = sroot(opp * opp + adj * adj); if (i === 1) return this.gen(d, o);
-    return { q: `∠C = 90°, ${V('a')} = ${opp}, ${V('b')} = ${adj}`, a: `sin A = ${fracRad(opp, oo, i)}, cos A = ${fracRad(adj, oo, i)}, tan A = ${fr(opp, adj)}` };
+    return { q: `∠C = 90°, ${V('a')} = ${opp}, ${V('b')} = ${adj}`, a: `sin A = ${fracRad(opp, oo, i)}, cos A = ${fracRad(adj, oo, i)}, tan A = ${fr(opp, adj)}`, work: wkAsct2(opp, adj, oo, i) };
   } }); }
 Object.assign(SUB('trig', 'area'), { gen(d, o = {}) {
   const p = roundP(o), a = ri(d === 3 ? 9 : 4, 25), b = ri(d === 3 ? 9 : 4, 25), C = d === 1 ? ri(20, 85) : ri(95, 150);
-  if (d < 3) return { q: `${V('a')} = ${a}, ${V('b')} = ${b}, ∠C = ${C}°`, a: `${dc(0.5 * a * b * Math.sin(toR(C)), p)} square units` };
+  if (d < 3) return { q: `${V('a')} = ${a}, ${V('b')} = ${b}, ∠C = ${C}°`, a: `${dc(0.5 * a * b * Math.sin(toR(C)), p)} square units`,
+    work: [`Area = ${F(1, 2)}${V('ab')} sin C = ${F(1, 2)}(${a})(${b}) sin ${C}°`, `= ${dc(0.5 * a * b, 1).replace(/\.0$/, '')} × ${dc(Math.sin(toR(C)), 4)} ≈ ${dc(0.5 * a * b * Math.sin(toR(C)), p)} square units`] };
   const Ar = ri(20, Math.floor(0.5 * a * b) - 1), ang = toD(Math.asin(2 * Ar / (a * b)));
-  return { q: `Sides ${a} and ${b}, area ${Ar}. Find the included angle C.`, a: `∠C ≈ ${dc(ang, p)}° or ${dc(180 - ang, p)}°` };
+  return { q: `Sides ${a} and ${b}, area ${Ar}. Find the included angle C.`, a: `∠C ≈ ${dc(ang, p)}° or ${dc(180 - ang, p)}°`,
+    work: [`${Ar} = ${F(1, 2)}(${a})(${b}) sin C, so sin C = ${F(2 * Ar, a * b)} ≈ ${dc(2 * Ar / (a * b), 4)}`, `C = sin<sup>${M}1</sup>(${dc(2 * Ar / (a * b), 4)}) ≈ ${dc(ang, p)}°`, `Sine is also positive for an obtuse angle: 180° − ${dc(ang, p)}° = ${dc(180 - ang, p)}°, so ∠C ≈ ${dc(ang, p)}° or ${dc(180 - ang, p)}°`] };
 } });
 Object.assign(SUB('trig', 'radians'), { gen(d, o = {}) {
   const dir = o.dir === 'd2r' ? 'd2r' : o.dir === 'r2d' ? 'r2d' : pick(['d2r', 'r2d']);
   let deg = pick([30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360]);
   if (d === 3) deg = pick([deg - 360, deg + 360, -deg, deg + 720]);
-  if (dir === 'd2r') { if (d === 2 && R() < 0.4) { const g = ri(11, 350); return { q: `${g}° to radians (nearest hundredth)`, a: `${dc(toR(g), 2)} rad` }; }
-    return { q: `${sn(deg)}° to radians`, a: piQ(new Q(deg, 180)), w: [piQ(new Q(180, deg)), piQ(new Q(deg, 360)), piQ(new Q(-deg, 180))] }; }
-  if (d >= 2 && R() < 0.5) { const r = ri(5, 60) / 10; return { q: `${r} radians to degrees (nearest tenth)`, a: `${dc(toD(r))}°` }; }
-  return { q: `${piQ(new Q(deg, 180))} radians to degrees`, a: `${sn(deg)}°`, w: [`${sn(deg * 2)}°`, `${sn(-deg)}°`, `${dc(deg / 180, 2)}°`] };
+  if (dir === 'd2r') { if (d === 2 && R() < 0.4) { const g = ri(11, 350); return { q: `${g}° to radians (nearest hundredth)`, a: `${dc(toR(g), 2)} rad`, work: [`Multiply by ${F('π', 180)}: ${g} · ${F('π', 180)} = ${piQ(new Q(g, 180))}`, `Use π ≈ 3.14159: ≈ ${dc(toR(g), 2)} rad`] }; }
+    return { q: `${sn(deg)}° to radians`, a: piQ(new Q(deg, 180)), w: [piQ(new Q(180, deg)), piQ(new Q(deg, 360)), piQ(new Q(-deg, 180))], work: [`Multiply by ${F('π', 180)}: ${sn(deg)} · ${F('π', 180)} = ${F(`${sn(deg)}π`, 180)}`, `Simplify the fraction: ${piQ(new Q(deg, 180))}`] }; }
+  if (d >= 2 && R() < 0.5) { const r = ri(5, 60) / 10; return { q: `${r} radians to degrees (nearest tenth)`, a: `${dc(toD(r))}°`, work: [`Multiply by ${F(180, 'π')}: ${r} · ${F(180, 'π')} = ${F(dc(180 * r, 1).replace(/\.0$/, ''), 'π')}`, `Use π ≈ 3.14159: ≈ ${dc(toD(r))}°`] }; }
+  const th = new Q(deg, 180);
+  return { q: `${piQ(th)} radians to degrees`, a: `${sn(deg)}°`, w: [`${sn(deg * 2)}°`, `${sn(-deg)}°`, `${dc(deg / 180, 2)}°`], work: [`Multiply by ${F(180, 'π')}: ${piQ(th)} · ${F('180°', 'π')}`, `The π's cancel: ${th.h()} · 180° = ${sn(deg)}°`] };
 } });
 
 // ---- linear ----
 { const s = SUB('lin', 'slope'), og = s.gen; s.gen = function (d, o = {}) {
   if (o.provide !== 'graph' || d === 3) return og.call(this, d);
   let x1, y1, dx, dy; do { x1 = ri(-8, 6); y1 = ri(-8, 8); dx = ri(1, 6); dy = d === 1 ? rnz(-3, 3) * dx : rnz(-7, 7); } while (Math.abs(y1 + dy) > 8 || x1 + dx > 8 || (d === 2 && dy % dx === 0));
-  return { q: 'Find the slope of the line.', fig: linePtsSvg(x1, y1, x1 + dx, y1 + dy), a: `${V('m')} = ${fr(dy, dx)}`, w: [`${V('m')} = ${fr(dx, dy)}`, `${V('m')} = ${fr(-dy, dx)}`, `${V('m')} = ${fr(-dx, dy)}`] };
+  return { q: 'Find the slope of the line.', fig: linePtsSvg(x1, y1, x1 + dx, y1 + dy), a: `${V('m')} = ${fr(dy, dx)}`, w: [`${V('m')} = ${fr(dx, dy)}`, `${V('m')} = ${fr(-dy, dx)}`, `${V('m')} = ${fr(-dx, dy)}`],
+    work: [`Read two points on the line: ${pt(x1, y1)} and ${pt(x1 + dx, y1 + dy)}`, `From the first point to the second: rise ${sn(dy)}, run ${dx}`, `${V('m')} = ${F('rise', 'run')} = ${F(sn(dy), dx)}${gcd(dy, dx) === 1 && dx > 0 ? '' : ` = ${fr(dy, dx)}`}`] };
 }; }
 SUB('lin', 'systems').dir = o => o.method === 'sub' ? 'Solve each system by substitution.' : o.method === 'elim' ? 'Solve each system by elimination.' : 'Solve each system.';
 { const s = SUB('lin', 'ineq'), og = s.gen; s.gen = function (d, o = {}) {
@@ -2217,9 +2449,10 @@ SUB('lin', 'systems').dir = o => o.method === 'sub' ? 'Solve each system by subs
 { const s = SUB('oops', 'frac'), og = s.gen; Object.assign(s, { dir: o => o.nums === 'dec' ? 'Evaluate each expression.' : 'Evaluate. Write fractions in simplest form.', gen(d, o = {}) {
   const nums = o.nums || 'mixed'; if (nums === 'frac' || (nums === 'mixed' && R() < 0.6)) { let r; do { r = og.call(this, d); } while (/\.\d/.test(r.q)); return r; }
   const t = () => ri(11, 99) / 10, fx = x => dc(x, 3).replace(/\.?0+$/, '');
-  if (d === 1) { const a = t(), b = t(), c = ri(2, 6); return { q: `${a} + ${b} × ${c}`, a: fx(a + b * c) }; }
-  if (d === 2) { const a = t(), b = t(), c = pick([2, 4, 5, 0.5]), e = t(); return { q: `(${a} + ${b}) ÷ ${c} − ${e}`, a: fx((a + b) / c - e) }; }
-  const a = ri(11, 35) / 10, b = t(), c = ri(2, 9), e = t(); return { q: `${M}${a}<sup>2</sup> + ${b} × (${c} − ${e})`, a: fx(-a * a + b * (c - e)) };
+  if (d === 1) { const a = t(), b = t(), c = ri(2, 6); return { q: `${a} + ${b} × ${c}`, a: fx(a + b * c), work: [`Multiply: ${b} × ${c} = ${fx(b * c)}`, `Add: ${a} + ${fx(b * c)} = ${fx(a + b * c)}`] }; }
+  if (d === 2) { const a = t(), b = t(), c = pick([2, 4, 5, 0.5]), e = t(); return { q: `(${a} + ${b}) ÷ ${c} − ${e}`, a: fx((a + b) / c - e), work: [`Parentheses: ${a} + ${b} = ${fx(a + b)}`, `Divide: ${fx(a + b)} ÷ ${c} = ${fx((a + b) / c)}`, `Subtract: ${fx((a + b) / c)} − ${e} = ${fx((a + b) / c - e)}`] }; }
+  const a = ri(11, 35) / 10, b = t(), c = ri(2, 9), e = t(); return { q: `${M}${a}<sup>2</sup> + ${b} × (${c} − ${e})`, a: fx(-a * a + b * (c - e)),
+    work: [`Parentheses: ${c} − ${e} = ${fx(c - e)}`, `Exponent (only ${a} is squared): ${M}${a}<sup>2</sup> = ${fx(-a * a)}`, `Multiply: ${b} × ${par(Math.round((c - e) * 1000) / 1000)} = ${fx(b * (c - e))}`, `Add: ${fx(-a * a)} + ${par(Math.round(b * (c - e) * 1000) / 1000)} = ${fx(-a * a + b * (c - e))}`] };
 } }); }
 
 // ---- quadratics ----
@@ -2228,7 +2461,8 @@ SUB('lin', 'systems').dir = o => o.method === 'sub' ? 'Solve each system by subs
   if (form === 'int' || (form === 'mixed' && d > 1 && R() < 0.4)) {
     const a = d === 1 ? 1 : d === 2 ? pick([2, 3, -1, -2]) : pick([new Q(1, 2), new Q(-1, 2), q(3), q(-2)]); const p = rnz(-7, 6); let r; do { r = ri(-7, 7); } while (r === p || (d < 3 && (p + r) % 2 !== 0) || (d === 3 && (p + r) % 2 === 0));
     const h = new Q(p + r, 2), k = q(a).mul(h.sub(p)).mul(h.sub(r)), shown = `${coefPre(a)}${r === 0 ? facStr(r) + facStr(p) : facStr(p) + facStr(r)}`;
-    return { q: `${Y} = ${shown}`, a: `Vertex ${pt(h, k)}; ${X} = ${h.h()}`, w: [`Vertex ${pt(h.neg(), k)}; ${X} = ${h.neg().h()}`, `Vertex ${pt(h, k.neg())}; ${X} = ${h.h()}`] };
+    return { q: `${Y} = ${shown}`, a: `Vertex ${pt(h, k)}; ${X} = ${h.h()}`, w: [`Vertex ${pt(h.neg(), k)}; ${X} = ${h.neg().h()}`, `Vertex ${pt(h, k.neg())}; ${X} = ${h.h()}`],
+      work: [...wkAvtx({ a, h, k, ip: [p, r] }), `Vertex ${pt(h, k)}; axis of symmetry ${X} = ${h.h()}`] };
   }
   let r; do { r = og.call(this, d); } while (/\(/.test(r.q)); return r;
 }; }
@@ -2412,47 +2646,61 @@ function regItem(kind, d, o, mode) {
     if (F0.c.some(c => !Number.isFinite(c))) continue;
     const parts = [], ans = [], L = i => 'abcdefg'[i];
     parts.push(`Use ${Rg.calc} to find the ${Rg.name} regression equation. Round values to the nearest ${rW}.`); ans.push(Rg.eq(F0.c, rp));
-    if (regK === 'lin' && d >= 2 && K === 'lin') { parts.push('State the correlation coefficient, <i>r</i>, to the nearest hundredth, and describe the correlation.'); const r = F0.r, st = Math.abs(r) >= 0.9 ? 'strong' : Math.abs(r) >= 0.6 ? 'moderate' : 'weak'; ans.push(`${V('r')} ≈ ${cr(r, 2)}; ${st} ${r > 0 ? 'positive' : 'negative'}`); }
-    if ((K === 'exp' || K === 'seqexp') && d >= 2) { const b = F0.c[1], pct = Math.abs(b - 1) * 100; parts.push(`According to your model, by what percent does the ${C.what || 'value'} ${b > 1 ? 'grow' : 'decrease'} each ${C.rate || 'term'}?`); ans.push(`About ${cr(pct, 1)}% ${b > 1 ? 'growth' : 'decay'} per ${C.rate || 'term'}`); }
+    const wk = [`Enter the ${C.xl.replace(/&/g, '&amp;')} values in L1 and the ${C.yl.replace(/&/g, '&amp;')} values in L2 (STAT → EDIT)`, `(a) STAT → CALC → ${Rg.calc}, then round: ${ans[0]}`], wl = () => `(${L(ans.length - 1)})`;
+    if (regK === 'lin' && d >= 2 && K === 'lin') { parts.push('State the correlation coefficient, <i>r</i>, to the nearest hundredth, and describe the correlation.'); const r = F0.r, st = Math.abs(r) >= 0.9 ? 'strong' : Math.abs(r) >= 0.6 ? 'moderate' : 'weak'; ans.push(`${V('r')} ≈ ${cr(r, 2)}; ${st} ${r > 0 ? 'positive' : 'negative'}`);
+      wk.push(`${wl()} The regression screen also shows ${V('r')} ≈ ${cr(r, 2)} (turn on DiagnosticOn if it is missing); |${V('r')}| ${Math.abs(r) >= 0.9 ? '≥ 0.9' : Math.abs(r) >= 0.6 ? 'is between 0.6 and 0.9' : '< 0.6'} and ${V('r')} ${r > 0 ? '> 0' : '< 0'}: ${st} ${r > 0 ? 'positive' : 'negative'}`); }
+    if ((K === 'exp' || K === 'seqexp') && d >= 2) { const b = F0.c[1], pct = Math.abs(b - 1) * 100; parts.push(`According to your model, by what percent does the ${C.what || 'value'} ${b > 1 ? 'grow' : 'decrease'} each ${C.rate || 'term'}?`); ans.push(`About ${cr(pct, 1)}% ${b > 1 ? 'growth' : 'decay'} per ${C.rate || 'term'}`);
+      wk.push(`${wl()} The base is ${V('b')} ≈ ${cr(b, 4)}, so the rate is |${V('b')} − 1| ≈ ${cr(Math.abs(b - 1), 4)} = ${cr(pct, 1)}% ${b > 1 ? 'growth' : 'decay'} per ${C.rate || 'term'}`); }
     if (K === 'quad' && (mode === 'solve' || d >= 2)) {
       const c = F0.c, h = -c[1] / (2 * c[0]), k = evalP(c, h);
-      if (mode !== 'solve' && C.vert) { parts.push(C.vert + ' Round to the nearest tenth.'); ans.push(`Maximum ${V('y')} ≈ ${cr(k, 1)} at ${V('x')} ≈ ${cr(h, 1)}`); }
+      if (mode !== 'solve' && C.vert) { parts.push(C.vert + ' Round to the nearest tenth.'); ans.push(`Maximum ${V('y')} ≈ ${cr(k, 1)} at ${V('x')} ≈ ${cr(h, 1)}`); wk.push(`${wl()} Vertex of the model: ${V('x')} = ${F(`${M}${V('b')}`, `2${V('a')}`)} ≈ ${cr(h, 3)}; substitute to get ${V('y')} ≈ ${cr(k, 3)} (or 2nd CALC → maximum): ${ans[ans.length - 1]}`); }
       if (mode === 'solve' || d === 3) {
         const [tv, tq] = C.targ(), useZero = mode !== 'solve' && C.zero;
         const rs = rootsOf(x => evalP(c, x) - (useZero ? 0 : tv), -10, 80, 0.01).filter(x => x >= (C.xdp ? 0 : 1) && x <= 80);
         if (!rs.length) continue;
         parts.push((useZero ? C.zero : tq(tv)) + ' Round to the nearest tenth.'); ans.push(rs.map(x => cr(x, 1)).join(' and '));
+        wk.push(`${wl()} ${useZero ? 'Graph the model and use 2nd CALC → zero' : `Graph Y1 = the model and Y2 = ${cr(tv, 2)}; use 2nd CALC → intersect`}: ${V('x')} ≈ ${rs.map(x => cr(x, 3)).join(' and ')}, so ${ans[ans.length - 1]}`);
       }
     }
     const [px, pq] = C.pred ? C.pred() : [K === 'cubic' ? pick([5.5, 11]) : 0, x => `Use your model to predict the value when ${V('x')} = ${cr(x, 1)}.`];
     const pv = F0.f(px); if (!Number.isFinite(pv)) continue;
     parts.push(pq(px) + ` Round to the nearest ${C.ydp === 2 ? 'hundredth' : 'tenth'}.`); ans.push(cr(pv, C.ydp === 2 ? 2 : 1));
+    wk.push(`${wl()} Substitute ${V('x')} = ${cr(px, 2)} into the model (use the unrounded equation, e.g. VARS → Y1(${cr(px, 2)})): ${V('y')} ≈ ${cr(pv, 3)} ≈ ${ans[ans.length - 1]}`);
     if ((K === 'lin' || K === 'exp') && d === 3 && C.targ) {
       const [tv, tq] = C.targ(), rs = rootsOf(x => F0.f(x) - tv, -5, 80, 0.01).filter(x => x > 0);
-      if (rs.length) { parts.push(tq(tv) + ' Round to the nearest tenth.'); ans.push(cr(rs[0], 1)); }
+      if (rs.length) { parts.push(tq(tv) + ' Round to the nearest tenth.'); ans.push(cr(rs[0], 1)); wk.push(`${wl()} Graph Y1 = the model and Y2 = ${cr(tv, 2)}; 2nd CALC → intersect: ${V('x')} ≈ ${cr(rs[0], 3)} ≈ ${ans[ans.length - 1]}`); }
     }
-    return { q: `${C.s}<br>${parts.map((p, i) => `${L(i)}. ${p}`).join('<br>')}`, fig: dataSvg(C.xl, C.yl, xs, ys, C.xdp || 0, C.ydp), a: ans.map((x, i) => `${L(i)}. ${x}`).join('<br>') };
+    return { q: `${C.s}<br>${parts.map((p, i) => `${L(i)}. ${p}`).join('<br>')}`, fig: dataSvg(C.xl, C.yl, xs, ys, C.xdp || 0, C.ydp), a: ans.map((x, i) => `${L(i)}. ${x}`).join('<br>'), work: wk };
   }
-  return { q: 'Could not build this data set. Try New questions.', a: '—' };
+  return { q: 'Could not build this data set. Try New questions.', a: '—', work: ['No data set could be built; generate new questions.'] };
 }
 
 // ---------- graphing calculator problems, one per unit ----------
 const CALC_GEN = {
   lin(d, o) {
     const p = cRound(o), t = d === 1 ? 'one' : d === 2 ? pick(['one', 'sys']) : pick(['sys', 'std']);
-    if (t === 'one') { const m = cDec(-4, 4), b = cDec(-9, 9); return { q: `${Y} = ${dpoly([m, b])}<br>Graph the line. State the ${V('x')}-intercept and the ${V('y')}-intercept.`, a: `${V('x')}-intercept: ${cpt(-b / m, 0, p)}<br>${V('y')}-intercept: ${cpt(0, b, p)}` }; }
+    if (t === 'one') { const m = cDec(-4, 4), b = cDec(-9, 9); return { q: `${Y} = ${dpoly([m, b])}<br>Graph the line. State the ${V('x')}-intercept and the ${V('y')}-intercept.`, a: `${V('x')}-intercept: ${cpt(-b / m, 0, p)}<br>${V('y')}-intercept: ${cpt(0, b, p)}`,
+      work: [`Enter Y1 = ${dpoly([m, b])} and graph (ZOOM 6)`, `${V('x')}-intercept (2nd CALC → zero): solving 0 = ${dpoly([m, b])} gives ${X} = ${F(cr(-b, 3), cr(m, 3))} ≈ ${cr(-b / m, p)}, so ${cpt(-b / m, 0, p)}`, `${V('y')}-intercept (where ${X} = 0): ${Y} = ${cr(b, 3)}, so ${cpt(0, b, p)}`] }; }
     if (t === 'sys') { let m1, m2; do { m1 = cDec(-3, 3); m2 = cDec(-3, 3); } while (Math.abs(m1 - m2) < 0.4); const b1 = cDec(-8, 8), b2 = cDec(-8, 8), x = (b2 - b1) / (m1 - m2);
-      return { q: `Use the intersect feature to solve the system.<br>${sysD(`${Y} = ${dpoly([m1, b1])}`, `${Y} = ${dpoly([m2, b2])}`)}`, a: cpt(x, m1 * x + b1, p) }; }
+      return { q: `Use the intersect feature to solve the system.<br>${sysD(`${Y} = ${dpoly([m1, b1])}`, `${Y} = ${dpoly([m2, b2])}`)}`, a: cpt(x, m1 * x + b1, p),
+        work: [`Enter Y1 = ${dpoly([m1, b1])} and Y2 = ${dpoly([m2, b2])}; graph both`, `2nd CALC → intersect (press ENTER for each curve, then guess near the crossing)`, `Check: ${dpoly([m1, b1])} = ${dpoly([m2, b2])} gives ${X} = ${F(cr(b2 - b1, 3), cr(m1 - m2, 3))} ≈ ${cr(x, 4)} and ${Y} ≈ ${cr(m1 * x + b1, 4)}`, `Solution: ${cpt(x, m1 * x + b1, p)}`] }; }
     let a1, b1, a2, b2; do { a1 = cDec(-5, 5); b1 = cDec(-5, 5); a2 = cDec(-5, 5); b2 = cDec(-5, 5); } while (Math.abs(a1 * b2 - a2 * b1) < 2);
     const c1 = cDec(-12, 12), c2 = cDec(-12, 12), det = a1 * b2 - a2 * b1, x = (c1 * b2 - c2 * b1) / det, y = (a1 * c2 - a2 * c1) / det;
-    return { q: `Solve each equation for ${V('y')}, then use the intersect feature to solve the system.<br>${sysD(`${dpoly([a1, 0]).replace(/^(.*)$/, '$1')} ${b1 < 0 ? M : '+'} ${cr(Math.abs(b1), 3)}${V('y')} = ${cr(c1, 3)}`, `${dpoly([a2, 0])} ${b2 < 0 ? M : '+'} ${cr(Math.abs(b2), 3)}${V('y')} = ${cr(c2, 3)}`)}`, a: cpt(x, y, p) };
+    return { q: `Solve each equation for ${V('y')}, then use the intersect feature to solve the system.<br>${sysD(`${dpoly([a1, 0]).replace(/^(.*)$/, '$1')} ${b1 < 0 ? M : '+'} ${cr(Math.abs(b1), 3)}${V('y')} = ${cr(c1, 3)}`, `${dpoly([a2, 0])} ${b2 < 0 ? M : '+'} ${cr(Math.abs(b2), 3)}${V('y')} = ${cr(c2, 3)}`)}`, a: cpt(x, y, p),
+      work: [`Solve each for ${Y}: Y1 = ${F(`${cr(c1, 3)} ${a1 < 0 ? '+' : M} ${cCo(Math.abs(a1))}${X}`, cr(b1, 3))} and Y2 = ${F(`${cr(c2, 3)} ${a2 < 0 ? '+' : M} ${cCo(Math.abs(a2))}${X}`, cr(b2, 3))}`,
+        `Enter both (with parentheses around each numerator) and graph; use 2nd CALC → intersect`, `The graphs meet at ${X} ≈ ${cr(x, 4)}, ${Y} ≈ ${cr(y, 4)}`, `Solution: ${cpt(x, y, p)}`] };
   },
   oops(d, o) {
     const p = cRound(o), t = ri(1, d + 1);
-    if (t === 1) { const a = cDec(2, 9), b = ri(5, 60), c = cDec(1, 6), e = cDec(1, 6), v = (a * a - Math.sqrt(b)) / (c + e); return { q: F(`${cr(a, 1)}<sup>2</sup> ${M} ${rad(b)}`, `${cr(c, 1)} + ${cr(e, 1)}`), a: cr(v, p) }; }
-    if (t === 2) { const a = cDec(1, 5), b = cDec(2, 9), c = cDec(2, 9), e = cDec(1, 4), v = a * (b - c) ** 2 / e; return { q: `${cr(a, 1)}(${cr(b, 1)} ${M} ${cr(c, 1)})<sup>2</sup> ÷ ${cr(e, 1)}`, a: cr(v, p) }; }
-    if (t === 3) { const a = ri(10, 200), b = cDec(1, 4), c = cDec(2, 8), v = Math.cbrt(a) + b ** 3 / c; return { q: `${rad(a, 3)} + ${F(`${cr(b, 1)}<sup>3</sup>`, cr(c, 1))}`, a: cr(v, p) }; }
-    const a = cDec(1, 9), b = cDec(1, 9), c = ri(2, 5), e = cDec(1, 3), v = (a + b) ** (1 / c) * e ** 2; return { q: `(${cr(a, 1)} + ${cr(b, 1)})<sup>1/${c}</sup> · ${cr(e, 1)}<sup>2</sup>`, a: cr(v, p) };
+    const c4 = x => cr(x, 4);
+    if (t === 1) { const a = cDec(2, 9), b = ri(5, 60), c = cDec(1, 6), e = cDec(1, 6), v = (a * a - Math.sqrt(b)) / (c + e); return { q: F(`${cr(a, 1)}<sup>2</sup> ${M} ${rad(b)}`, `${cr(c, 1)} + ${cr(e, 1)}`), a: cr(v, p),
+      work: [`Numerator: ${cr(a, 1)}<sup>2</sup> ${M} ${rad(b)} ≈ ${c4(a * a)} ${M} ${c4(Math.sqrt(b))} = ${c4(a * a - Math.sqrt(b))}`, `Denominator: ${cr(c, 1)} + ${cr(e, 1)} = ${cr(c + e, 1)}`, `Divide (type the numerator and denominator in parentheses): ${c4(a * a - Math.sqrt(b))} ÷ ${cr(c + e, 1)} ≈ ${cr(v, p)}`] }; }
+    if (t === 2) { const a = cDec(1, 5), b = cDec(2, 9), c = cDec(2, 9), e = cDec(1, 4), v = a * (b - c) ** 2 / e; return { q: `${cr(a, 1)}(${cr(b, 1)} ${M} ${cr(c, 1)})<sup>2</sup> ÷ ${cr(e, 1)}`, a: cr(v, p),
+      work: [`Parentheses: ${cr(b, 1)} ${M} ${cr(c, 1)} = ${cr(b - c, 1)}`, `Exponent: (${cr(b - c, 1)})<sup>2</sup> = ${cr((b - c) ** 2, 2)}`, `Multiply: ${cr(a, 1)} × ${cr((b - c) ** 2, 2)} = ${c4(a * (b - c) ** 2)}`, `Divide: ${c4(a * (b - c) ** 2)} ÷ ${cr(e, 1)} ≈ ${cr(v, p)}`] }; }
+    if (t === 3) { const a = ri(10, 200), b = cDec(1, 4), c = cDec(2, 8), v = Math.cbrt(a) + b ** 3 / c; return { q: `${rad(a, 3)} + ${F(`${cr(b, 1)}<sup>3</sup>`, cr(c, 1))}`, a: cr(v, p),
+      work: [`Cube root (MATH → ∛): ${rad(a, 3)} ≈ ${c4(Math.cbrt(a))}`, `${cr(b, 1)}<sup>3</sup> = ${cr(b ** 3, 3)}, and ${cr(b ** 3, 3)} ÷ ${cr(c, 1)} ≈ ${c4(b ** 3 / c)}`, `Add: ${c4(Math.cbrt(a))} + ${c4(b ** 3 / c)} ≈ ${cr(v, p)}`] }; }
+    const a = cDec(1, 9), b = cDec(1, 9), c = ri(2, 5), e = cDec(1, 3), v = (a + b) ** (1 / c) * e ** 2; return { q: `(${cr(a, 1)} + ${cr(b, 1)})<sup>1/${c}</sup> · ${cr(e, 1)}<sup>2</sup>`, a: cr(v, p),
+      work: [`Parentheses: ${cr(a, 1)} + ${cr(b, 1)} = ${cr(a + b, 1)}`, `Rational exponent (type ^(1/${c})): ${cr(a + b, 1)}<sup>1/${c}</sup> ≈ ${c4((a + b) ** (1 / c))}`, `${cr(e, 1)}<sup>2</sup> = ${cr(e * e, 2)}`, `Multiply: ${c4((a + b) ** (1 / c))} × ${cr(e * e, 2)} ≈ ${cr(v, p)}`] };
   },
   quadf(d, o) {
     const p = cRound(o), form = d === 1 ? pick(['std', 'vtx']) : pick(['std', 'vtx', 'int']); let A, B, Cc, shown;
@@ -2460,7 +2708,10 @@ const CALC_GEN = {
     else if (form === 'vtx') { A = d === 1 ? pick([-2, -1, -0.5, 0.5, 1, 2, 3.5]) : cDec(-3, 3, 2); const h = d === 1 ? rnz(-6, 6) : cDec(-6, 6), k = d === 1 ? rnz(-15, 15) : cDec(-20, 20); B = -2 * A * h; Cc = A * h * h + k; shown = `${cCo(A)}(${shiftD(h)})<sup>2</sup>${addD(k)}`; }
     else { A = cDec(-2, 2); const r1 = cDec(-9, 9), r2 = cDec(-9, 9); B = -A * (r1 + r2); Cc = A * r1 * r2; shown = `${cCo(A)}(${shiftD(r1)})(${shiftD(r2)})`; }
     const h = -B / (2 * A), k = evalP([A, B, Cc], h), D = B * B - 4 * A * Cc, rs = D < -1e-9 ? [] : Math.abs(D) < 1e-9 ? [h] : [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)].sort((a, b) => a - b);
-    return { q: `${Y} = ${shown}`, a: `Vertex: ${cpt(h, k, p)}<br>${V('x')}-intercepts: ${ptsList(rs, p)}<br>${V('y')}-intercept: ${cpt(0, Cc, p)}` };
+    return { q: `${Y} = ${shown}`, a: `Vertex: ${cpt(h, k, p)}<br>${V('x')}-intercepts: ${ptsList(rs, p)}<br>${V('y')}-intercept: ${cpt(0, Cc, p)}`,
+      work: [`Enter Y1 = ${shown} and graph; adjust the window so the vertex and intercepts show`, ...(form !== 'std' ? [`(Standard form: ${Y} = ${dpoly([A, B, Cc].map(z => +z.toFixed(6)))})`] : []),
+        `Vertex (2nd CALC → ${A > 0 ? 'minimum' : 'maximum'}): ${X} = ${F(`${M}${V('b')}`, `2${V('a')}`)} ≈ ${cr(h, 4)}, ${Y} ≈ ${cr(k, 4)}, so ${cpt(h, k, p)}`,
+        `${V('x')}-intercepts (2nd CALC → zero): ${rs.length ? ptsList(rs, p) : `None — the discriminant is ${cr(D, 3)} < 0, so the graph does not cross the ${X}-axis`}`, `${V('y')}-intercept (${X} = 0): ${cpt(0, Cc, p)}`] };
   },
   solveq(d, o) {
     const p = cRound(o), t = d === 1 ? 'zero' : d === 2 ? pick(['zero', 'int']) : pick(['int', 'proj']);
@@ -2524,13 +2775,17 @@ const CALC_GEN = {
   },
   trig(d, o) {
     const t = ri(1, d + 1);
-    if (t === 1) { const f = pick(['sin', 'cos', 'tan']), A = cDec(5, 85); return { q: `${f} ${cr(A, 1)}°<br>Round to four decimal places.`, a: cr(Math[f](A * Math.PI / 180), 4) }; }
+    if (t === 1) { const f = pick(['sin', 'cos', 'tan']), A = cDec(5, 85); return { q: `${f} ${cr(A, 1)}°<br>Round to four decimal places.`, a: cr(Math[f](A * Math.PI / 180), 4),
+      work: [`Check that the calculator is in degree mode (MODE → DEGREE)`, `Press ${f.toUpperCase()}, type ${cr(A, 1)}, close the parenthesis: ${f} ${cr(A, 1)}° = ${cr(Math[f](A * Math.PI / 180), 6)}`, `Round to four decimal places: ${cr(Math[f](A * Math.PI / 180), 4)}`] }; }
     if (t === 2) { const f = pick(['sin', 'cos', 'tan']), v = f === 'tan' ? cDec(0.2, 4, 4) : cDec(0.1, 0.95, 4), A = (f === 'sin' ? Math.asin(v) : f === 'cos' ? Math.acos(v) : Math.atan(v)) * 180 / Math.PI;
-      return { q: `Find acute angle ${V('A')} if ${f} ${V('A')} = ${cr(v, 4)}. Round to the nearest tenth of a degree.`, a: `${V('A')} ≈ ${cr(A, 1)}°` }; }
-    if (t === 3) { const a = cDec(3, 20), b = cDec(3, 20), c = Math.hypot(a, b), A = Math.atan(a / b) * 180 / Math.PI;
-      return { q: `A right triangle has legs of length ${cr(a, 1)} and ${cr(b, 1)}. Find the length of the hypotenuse and the measure of the smallest angle. Round to the nearest tenth.`, a: `Hypotenuse ≈ ${cr(c, 1)}; smallest angle ≈ ${cr(Math.min(A, 90 - A), 1)}°` }; }
-    const dist = cDec(30, 250), ang = cDec(15, 70), eye = cDec(4.5, 6.2);
-    return { q: `From ${cr(dist, 1)} feet away, the angle of elevation to the top of a tree is ${cr(ang, 1)}°. The observer’s eyes are ${cr(eye, 1)} feet above the ground. How tall is the tree? Round to the nearest tenth.`, a: `≈ ${cr(dist * Math.tan(ang * Math.PI / 180) + eye, 1)} ft` };
+      return { q: `Find acute angle ${V('A')} if ${f} ${V('A')} = ${cr(v, 4)}. Round to the nearest tenth of a degree.`, a: `${V('A')} ≈ ${cr(A, 1)}°`,
+        work: [`Use the inverse function in degree mode: ${V('A')} = ${f}<sup>${M}1</sup>(${cr(v, 4)})`, `${f}<sup>${M}1</sup>(${cr(v, 4)}) = ${cr(A, 4)}°, so ${V('A')} ≈ ${cr(A, 1)}°`] }; }
+    if (t === 3) { const a = cDec(3, 20), b = cDec(3, 20), c = Math.hypot(a, b), A = Math.atan(a / b) * 180 / Math.PI, sh = Math.min(a, b), lg = Math.max(a, b);
+      return { q: `A right triangle has legs of length ${cr(a, 1)} and ${cr(b, 1)}. Find the length of the hypotenuse and the measure of the smallest angle. Round to the nearest tenth.`, a: `Hypotenuse ≈ ${cr(c, 1)}; smallest angle ≈ ${cr(Math.min(A, 90 - A), 1)}°`,
+        work: [`Pythagorean theorem: hypotenuse = ${rad(`${cr(a, 1)}<sup>2</sup> + ${cr(b, 1)}<sup>2</sup>`)} = ${rad(cr(a * a + b * b, 2))} ≈ ${cr(c, 1)}`, `The smallest angle is opposite the shorter leg: tan θ = ${F(cr(sh, 1), cr(lg, 1))}`, `θ = tan<sup>${M}1</sup>(${cr(sh, 1)}/${cr(lg, 1)}) ≈ ${cr(Math.min(A, 90 - A), 1)}°`] }; }
+    const dist = cDec(30, 250), ang = cDec(15, 70), eye = cDec(4.5, 6.2), hh = dist * Math.tan(ang * Math.PI / 180);
+    return { q: `From ${cr(dist, 1)} feet away, the angle of elevation to the top of a tree is ${cr(ang, 1)}°. The observer’s eyes are ${cr(eye, 1)} feet above the ground. How tall is the tree? Round to the nearest tenth.`, a: `≈ ${cr(dist * Math.tan(ang * Math.PI / 180) + eye, 1)} ft`,
+      work: [`Let ${V('h')} = height of the tree above eye level: tan ${cr(ang, 1)}° = ${F(V('h'), cr(dist, 1))}`, `${V('h')} = ${cr(dist, 1)} tan ${cr(ang, 1)}° ≈ ${cr(hh, 2)} ft`, `Add the eye height: ${cr(hh, 2)} + ${cr(eye, 1)} ≈ ${cr(hh + eye, 1)} ft`] };
   },
 };
 const CALC_DIR = {
