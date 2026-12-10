@@ -1265,67 +1265,115 @@ function simpRadExpr(c, vars, k) { // c integer > 0, vars {x:e,y:e}
   if (!inn) return out || '1';
   return (out === '' ? '' : out) + rad(inn, k);
 }
+// ---- worked-solution helpers (units rad, exp) ----
+const wkCn = x => String(+(+x).toFixed(4)).replace('-', M);
+const wkCsub = k => { k = q(k); return k.n > 0 ? `Subtract ${k.h()} from` : `Add ${k.neg().h()} to`; };
+const wkClin = (A, B, C, v = X) => { A = q(A); B = q(B); C = q(C); const s = [];
+  if (B.n) s.push(`${wkCsub(B)} both sides: ${tsum([[A, v]])} = ${C.sub(B).h()}`);
+  if (!A.eq(1)) s.push(`Divide both sides by ${A.h()}: ${v} = ${C.sub(B).div(A).h()}`);
+  return s; };
+const wkCord = n => n === 2 ? 'square' : n === 3 ? 'cube' : `${n}th`;
+const wkCpow = (b, m) => { b = q(b); const v = b.pow(m); return m < 0 ? `(${b.h()})<sup>${sn(m)}</sup> = ${F(1, `(${b.h()})<sup>${-m}</sup>`)} = ${v.h()}` : `(${b.h()})<sup>${m}</sup> = ${v.h()}`; };
 const RADS = { id: 'rad', name: 'Radicals & rational exponents', subs: [
   { id: 'eval', n: 'Evaluate nth roots & rational exponents', dir: 'Evaluate without a calculator.', gen(d) {
-    if (d === 1) { const k = pick([2, 2, 3, 4]), b = ri(2, k === 2 ? 12 : k === 3 ? 5 : 3); return R() < 0.5 ? { q: rad(b ** k, k), a: String(b) } : { q: `${b ** k}<sup>1/${k}</sup>`, a: String(b) }; }
+    if (d === 1) { const k = pick([2, 2, 3, 4]), b = ri(2, k === 2 ? 12 : k === 3 ? 5 : 3), w2 = `Find the number whose ${wkCord(k)} is ${b ** k}: ${b}<sup>${k}</sup> = ${b ** k}, so ${rad(b ** k, k)} = ${b}`;
+      return R() < 0.5 ? { q: rad(b ** k, k), a: String(b), work: [`Write ${b ** k} as a perfect ${wkCord(k)}${k > 3 ? ' power' : ''}: ${b ** k} = ${b}<sup>${k}</sup>`, w2] } : { q: `${b ** k}<sup>1/${k}</sup>`, a: String(b), work: [`An exponent of 1/${k} means the ${wkCord(k)} root: ${b ** k}<sup>1/${k}</sup> = ${rad(b ** k, k)}`, w2] }; }
     if (d === 2) { const n = pick([2, 3, 3, 4, 5]), m = pick([2, 3, -1, -2, -3].filter(x => gcd(x, n) === 1)), c = ri(2, n === 2 ? 7 : n === 3 ? 4 : 2), neg = n % 2 === 1 && R() < 0.3;
-      const base = (neg ? -1 : 1) * c ** n, val = q(neg ? -c : c).pow(m); return { q: `${par(base)}<sup>${sn(m)}/${n}</sup>`, a: val.h(), w: [val.neg().h(), q(val.d === 1 ? val.n : val.d).h(), new Q(1, base * Math.abs(m)).h()] }; }
+      const base = (neg ? -1 : 1) * c ** n, val = q(neg ? -c : c).pow(m); return { q: `${par(base)}<sup>${sn(m)}/${n}</sup>`, a: val.h(), w: [val.neg().h(), q(val.d === 1 ? val.n : val.d).h(), new Q(1, base * Math.abs(m)).h()],
+        work: [`The denominator ${n} is the root and the numerator ${sn(m)} is the power: ${par(base)}<sup>${sn(m)}/${n}</sup> = (${rad(sn(base), n)})<sup>${sn(m)}</sup>`, `Take the ${wkCord(n)} root first: ${rad(sn(base), n)} = ${sn(neg ? -c : c)}`, `Raise to the ${sn(m)} power: ${wkCpow(neg ? -c : c, m)}`] }; }
     const n = pick([2, 3, 4]), m = pick([-3, -2, 2, 3].filter(x => gcd(x, n) === 1)), a = ri(1, 3), b = ri(a + 1, 5);
-    if (n % 2 === 0 && R() < 0.25) return { q: `(${M}${b ** n})<sup>${sn(m)}/${n}</sup>`, a: 'not a real number', w: [q(-b).pow(m).h(), q(b).pow(m).h(), q(b).pow(-m).h()] };
-    const base = new Q(a ** n, b ** n), val = new Q(a, b).pow(m); return { q: `(${base.h()})<sup>${sn(m)}/${n}</sup>`, a: val.h(), w: [new Q(a, b).pow(-m).h(), val.neg().h(), new Q(a * Math.abs(m), b).h()] };
+    if (n % 2 === 0 && R() < 0.25) return { q: `(${M}${b ** n})<sup>${sn(m)}/${n}</sup>`, a: 'not a real number', w: [q(-b).pow(m).h(), q(b).pow(m).h(), q(b).pow(-m).h()],
+      work: [`The denominator ${n} means an even (${wkCord(n)}) root: (${M}${b ** n})<sup>${sn(m)}/${n}</sup> = (${rad(M + (b ** n), n)})<sup>${sn(m)}</sup>`, `No real number raised to an even power is negative, so ${rad(M + (b ** n), n)} is not a real number`] };
+    const base = new Q(a ** n, b ** n), val = new Q(a, b).pow(m); return { q: `(${base.h()})<sup>${sn(m)}/${n}</sup>`, a: val.h(), w: [new Q(a, b).pow(-m).h(), val.neg().h(), new Q(a * Math.abs(m), b).h()],
+      work: [`Take the ${wkCord(n)} root of the top and bottom: ${rad(base.h(), n)} = ${new Q(a, b).h()}`, ...(m < 0 ? [`A negative exponent flips the fraction: (${new Q(a, b).h()})<sup>${sn(m)}</sup> = (${new Q(b, a).h()})<sup>${-m}</sup>`] : []), `Raise to the ${Math.abs(m)} power: ${val.h()}`] };
   } },
   { id: 'simp', n: 'Simplify radicals', dir: 'Simplify. Assume all variables are positive.', gen(d) {
-    if (d === 1) { const o = ri(2, 8), i = pick([2, 3, 5, 6, 7, 10]); return { q: rad(o * o * i), a: radT(o, i), w: [radT(i, o * o), radT(o * 2, i), radT(o, i * 2)] }; }
+    if (d === 1) { const o = ri(2, 8), i = pick([2, 3, 5, 6, 7, 10]); return { q: rad(o * o * i), a: radT(o, i), w: [radT(i, o * o), radT(o * 2, i), radT(o, i * 2)],
+      work: [`Find the largest perfect-square factor: ${o * o * i} = ${o * o} · ${i}`, `Product rule: ${rad(o * o * i)} = ${rad(o * o)} · ${rad(i)}`, `Simplify ${rad(o * o)} = ${o}: ${radT(o, i)}`] }; }
     const k = d === 2 ? 2 : pick([3, 4]), c = (ri(2, 5) ** k) * pick([2, 3, 5, 6]), vars = { x: ri(1, 9), y: ri(0, 8) };
-    const inner = `${c}${vpow('x', vars.x)}${vpow('y', vars.y)}`; return { q: rad(inner, k), a: simpRadExpr(c, vars, k) };
+    const inner = `${c}${vpow('x', vars.x)}${vpow('y', vars.y)}`, [o, i] = sroot(c, k);
+    const split = Object.entries(vars).filter(([, e]) => e).map(([v, e]) => e % k === 0 ? `${vpow(v, e)} = (${vpow(v, e / k)})<sup>${k}</sup>` : e < k ? `${vpow(v, e)} stays inside` : `${vpow(v, e)} = ${vpow(v, k * Math.floor(e / k))} · ${vpow(v, e % k)}`).join(', ');
+    return { q: rad(inner, k), a: simpRadExpr(c, vars, k), work: [`Largest perfect-${wkCord(k)} factor of ${c}: ${c} = ${o ** k}${i === 1 ? '' : ` · ${i}`} (${o ** k} = ${o}<sup>${k}</sup>)`,
+      `Split each exponent into a multiple of ${k} plus a remainder: ${split}`, `Take the ${wkCord(k)} root of each perfect power (exponent ÷ ${k}); the rest stays inside: ${simpRadExpr(c, vars, k)}`] };
   } },
   { id: 'ops', n: 'Operations with radicals & conjugates', dir: 'Simplify completely.', gen(d) {
     if (d === 1) { const m = pick([2, 3, 5, 6, 7]), k = pick([2, 2, 3]), p = ri(2, 4), qq = ri(2, 4), a = ri(1, 6), b = ri(1, 6), op = pick(['+', M]);
-      const coef = op === '+' ? a * p + b * qq : a * p - b * qq; return { q: `${a === 1 ? '' : a}${rad(m * p ** k, k)} ${op} ${b === 1 ? '' : b}${rad(m * qq ** k, k)}`, a: coef === 0 ? '0' : (coef < 0 ? M : '') + radT(Math.abs(coef), m, k) }; }
+      const coef = op === '+' ? a * p + b * qq : a * p - b * qq, ans = coef === 0 ? '0' : (coef < 0 ? M : '') + radT(Math.abs(coef), m, k);
+      return { q: `${a === 1 ? '' : a}${rad(m * p ** k, k)} ${op} ${b === 1 ? '' : b}${rad(m * qq ** k, k)}`, a: ans,
+        work: [`Simplify each radical: ${rad(m * p ** k, k)} = ${radT(p, m, k)} and ${rad(m * qq ** k, k)} = ${radT(qq, m, k)}`, `Substitute: ${radT(a * p, m, k)} ${op} ${radT(b * qq, m, k)}`, `Combine like radicals (${a * p} ${op} ${b * qq} = ${sn(coef)}): ${ans}`] }; }
     if (d === 2) {
       if (R() < 0.5) { const m = pick([2, 3, 5, 6, 7]), a = rnz(-6, 6), b = rnz(-4, 4), c = rnz(-6, 6), e = rnz(-4, 4);
-        return { q: `(${tsum([[a, ''], [b, rad(m)]])})(${tsum([[c, ''], [e, rad(m)]])})`, a: tsum([[a * c + b * e * m, ''], [a * e + b * c, rad(m)]]) }; }
-      const m = pick([2, 3, 5, 6, 7, 10]), k = ri(1, 12), g = gcd(k, m); return { q: F(k, rad(m)), a: (m / g === 1 ? radT(k / g, m) : F(radT(k / g, m), m / g)) };
+        return { q: `(${tsum([[a, ''], [b, rad(m)]])})(${tsum([[c, ''], [e, rad(m)]])})`, a: tsum([[a * c + b * e * m, ''], [a * e + b * c, rad(m)]]),
+          work: [`Multiply (FOIL): ${tsum([[a * c, ''], [a * e, rad(m)], [b * c, rad(m)], [b * e, `${rad(m)} · ${rad(m)}`]])}`, `Use ${rad(m)} · ${rad(m)} = ${m}: ${tsum([[a * c, ''], [a * e, rad(m)], [b * c, rad(m)], [b * e * m, '']])}`, `Combine like terms: ${tsum([[a * c + b * e * m, ''], [a * e + b * c, rad(m)]])}`] }; }
+      const m = pick([2, 3, 5, 6, 7, 10]), k = ri(1, 12), g = gcd(k, m), ans = (m / g === 1 ? radT(k / g, m) : F(radT(k / g, m), m / g));
+      return { q: F(k, rad(m)), a: ans, work: [`The denominator ${rad(m)} is irrational, so multiply the top and bottom by ${rad(m)}: ${F(`${k}${rad(m)}`, `${rad(m)} · ${rad(m)}`)}`, `Simplify the denominator: ${F(radT(k, m), m)}`, ...(g > 1 ? [`Reduce by the common factor ${g}: ${ans}`] : [])] };
     }
     const m = pick([2, 3, 5, 6, 7]), a = ri(1, 3), b = rnz(-5, 5), c = ri(1, 9), den = a * a * m - b * b; if (den === 0) return this.gen(d);
     let p1 = c * a, p2 = -c * b, dd = den; if (dd < 0) { p1 = -p1; p2 = -p2; dd = -dd; } const g = gcd(gcd(p1, p2), dd); p1 /= g; p2 /= g; dd /= g;
-    const top = tsum([[p1, rad(m)], [p2, '']]);
-    return { q: F(c, tsum([[a, rad(m)], [b, '']])), a: dd === 1 ? top : F(top, dd) };
+    const top = tsum([[p1, rad(m)], [p2, '']]), cj = tsum([[a, rad(m)], [-b, '']]);
+    return { q: F(c, tsum([[a, rad(m)], [b, '']])), a: dd === 1 ? top : F(top, dd),
+      work: [`Multiply the top and bottom by the conjugate ${cj}`, `Numerator: ${c}(${cj}) = ${tsum([[c * a, rad(m)], [-c * b, '']])}`, `Denominator: (${tsum([[a, rad(m)]])})<sup>2</sup> ${M} (${sn(b)})<sup>2</sup> = ${a * a * m} ${M} ${b * b} = ${sn(den)}`,
+        `Write as one fraction: ${F(tsum([[c * a, rad(m)], [-c * b, '']]), sn(den))}`, `Simplify (reduce and make the denominator positive): ${dd === 1 ? top : F(top, dd)}`] };
   } },
   { id: 'convert', n: 'Radical ↔ exponent form', dir: 'Rewrite as indicated.', gen(d) {
     if (d === 1) { const n = pick([2, 3, 4, 5]), m = ri(1, 5); if (gcd(m, n) !== 1 || m === n) return this.gen(d);
-      return R() < 0.5 ? { q: `Write in radical form: ${X}<sup>${m}/${n}</sup>`, a: rad(vpow('x', m), n) } : { q: `Write in exponent form: ${rad(vpow('x', m), n)}`, a: `${X}<sup>${m}/${n}</sup>` }; }
-    if (d === 2) { const n = pick([3, 4, 5]), a = ri(1, 4), b = ri(1, 3), c = ri(2, 7); return { q: `Write in exponent form: ${c}${rad(vpow('x', a) + vpow('y', b), n)}`, a: `${c}${[[X, new Q(a, n)], [Y, new Q(b, n)]].map(([v, e]) => e.eq(1) ? v : `${v}<sup>${e.s()}</sup>`).join('')}` }; }
-    if (R() < 0.5) { const e1 = new Q(ri(1, 4), pick([2, 3, 4])), e2 = new Q(ri(1, 4), pick([2, 3, 5])); const s = e1.add(e2); return { q: `Simplify: ${X}<sup>${e1.s()}</sup> · ${X}<sup>${e2.s()}</sup>`, a: s.int ? `${X}<sup>${s.n}</sup>` : `${X}<sup>${s.s()}</sup>` }; }
-    const n = 3, c = ri(2, 4), p = 3 * ri(1, 3), m = pick([2, 4]); return { q: `Simplify: (${c ** n}${X}<sup>${p}</sup>)<sup>${m}/${n}</sup>`, a: `${c ** m}${X}<sup>${p * m / n}</sup>` };
+      const rule = `Rule: the denominator of the exponent is the index and the numerator is the power, ${X}<sup>${V('m')}/${V('n')}</sup> = ${rad(`${X}<sup>${V('m')}</sup>`, V('n'))}`;
+      return R() < 0.5 ? { q: `Write in radical form: ${X}<sup>${m}/${n}</sup>`, a: rad(vpow('x', m), n), work: [rule, `Index ${n}, power ${m}: ${X}<sup>${m}/${n}</sup> = ${rad(vpow('x', m), n)}`] } : { q: `Write in exponent form: ${rad(vpow('x', m), n)}`, a: `${X}<sup>${m}/${n}</sup>`, work: [rule, `Power ${m} over index ${n}: ${rad(vpow('x', m), n)} = ${X}<sup>${m}/${n}</sup>`] }; }
+    if (d === 2) { const n = pick([3, 4, 5]), a = ri(1, 4), b = ri(1, 3), c = ri(2, 7), ans = `${c}${[[X, new Q(a, n)], [Y, new Q(b, n)]].map(([v, e]) => e.eq(1) ? v : `${v}<sup>${e.s()}</sup>`).join('')}`;
+      return { q: `Write in exponent form: ${c}${rad(vpow('x', a) + vpow('y', b), n)}`, a: ans, work: [`Only the variables are under the radical, so ${c} stays in front`, `Put each variable's power over the index ${n}: ${c}${X}<sup>${a}/${n}</sup>${Y}<sup>${b}/${n}</sup>`, gcd(a, n) > 1 || gcd(b, n) > 1 ? `Reduce the exponents: ${ans}` : `The exponents are already in lowest terms: ${ans}`] }; }
+    if (R() < 0.5) { const e1 = new Q(ri(1, 4), pick([2, 3, 4])), e2 = new Q(ri(1, 4), pick([2, 3, 5])); const s = e1.add(e2), L = lcm(e1.d, e2.d), ans = s.int ? `${X}<sup>${s.n}</sup>` : `${X}<sup>${s.s()}</sup>`;
+      return { q: `Simplify: ${X}<sup>${e1.s()}</sup> · ${X}<sup>${e2.s()}</sup>`, a: ans, work: [`Same base, so add the exponents: ${X}<sup>${e1.s()} + ${e2.s()}</sup>`, `Common denominator ${L}: ${e1.n * L / e1.d}/${L} + ${e2.n * L / e2.d}/${L} = ${e1.n * L / e1.d + e2.n * L / e2.d}/${L}${s.d === L ? '' : ` = ${s.s()}`}`, `Answer: ${ans}`] }; }
+    const n = 3, c = ri(2, 4), p = 3 * ri(1, 3), m = pick([2, 4]); return { q: `Simplify: (${c ** n}${X}<sup>${p}</sup>)<sup>${m}/${n}</sup>`, a: `${c ** m}${X}<sup>${p * m / n}</sup>`,
+      work: [`Raise each factor to the ${m}/3 power: (${c ** n})<sup>${m}/3</sup> · (${X}<sup>${p}</sup>)<sup>${m}/3</sup>`, `(${c ** n})<sup>${m}/3</sup> = (${rad(c ** n, 3)})<sup>${m}</sup> = ${c}<sup>${m}</sup> = ${c ** m}`, `(${X}<sup>${p}</sup>)<sup>${m}/3</sup> = ${X}<sup>${p} · ${m}/3</sup> = ${X}<sup>${p * m / n}</sup>`, `Answer: ${c ** m}${X}<sup>${p * m / n}</sup>`] };
   } },
   { id: 'solve', n: 'Solve radical equations', dir: 'Solve each equation over the real numbers. Check for extraneous solutions.', gen(d) {
     if (d === 1) { const a = ri(1, 5), t = ri(1, 7), x = ri(-5, 12), b = t * t - a * x, c = ri(-6, 6);
-      if (R() < 0.3) { const tt = rnz(-3, 3), bb = tt ** 3 - a * x; return { q: `${rad(poly([a, bb]), 3)}${addConst(c)} = ${sn(tt + c)}`, a: `${X} = ${sn(x)}` }; }
-      return { q: `${rad(poly([a, b]))}${addConst(c)} = ${sn(t + c)}`, a: `${X} = ${sn(x)}` }; }
+      if (R() < 0.3) { const tt = rnz(-3, 3), bb = tt ** 3 - a * x; return { q: `${rad(poly([a, bb]), 3)}${addConst(c)} = ${sn(tt + c)}`, a: `${X} = ${sn(x)}`,
+        work: [`${c ? `${wkCsub(c)} both sides` : 'The radical is already isolated'}: ${rad(poly([a, bb]), 3)} = ${sn(tt)}`, `Cube both sides: ${poly([a, bb])} = ${sn(tt ** 3)}`, ...wkClin(a, bb, tt ** 3), `Check: ${rad(sn(tt ** 3), 3)}${addConst(c)} = ${sn(tt + c)} ✓, so ${X} = ${sn(x)}`] }; }
+      return { q: `${rad(poly([a, b]))}${addConst(c)} = ${sn(t + c)}`, a: `${X} = ${sn(x)}`,
+        work: [`${c ? `${wkCsub(c)} both sides` : 'The radical is already isolated'}: ${rad(poly([a, b]))} = ${t}`, `Square both sides: ${poly([a, b])} = ${t * t}`, ...wkClin(a, b, t * t), `Check: ${rad(t * t)}${addConst(c)} = ${sn(t + c)} ✓, so ${X} = ${sn(x)}`] }; }
     if (d === 2) { let c, r1, r2, a, b; do { c = ri(-4, 5); r1 = ri(-4, 9); r2 = ri(-6, 9); a = r1 + r2 + 2 * c; b = c * c - r1 * r2; } while (a === 0 || r1 === r2 || (r1 + c < 0 && r2 + c < 0));
-      const ok = [r1, r2].filter(r => r + c >= 0).sort((u, v) => u - v), bad = [r1, r2].filter(r => r + c < 0);
-      return { q: `${rad(poly([a, b]))} = ${poly([1, c])}`, a: `${X} = ${ok.map(sn).join(', ')}${bad.length ? ` (${X} = ${sn(bad[0])} is extraneous)` : ''}` }; }
+      const ok = [r1, r2].filter(r => r + c >= 0).sort((u, v) => u - v), bad = [r1, r2].filter(r => r + c < 0), ans = `${X} = ${ok.map(sn).join(', ')}${bad.length ? ` (${X} = ${sn(bad[0])} is extraneous)` : ''}`;
+      const chk = r => `${X} = ${sn(r)}: ${rad((r + c) ** 2)} = ${Math.abs(r + c)} ${r + c >= 0 ? `and ${poly([1, c])} = ${sn(r + c)} ✓` : `but ${poly([1, c])} = ${sn(r + c)} ✗`}`;
+      return { q: `${rad(poly([a, b]))} = ${poly([1, c])}`, a: ans,
+        work: [`Square both sides: ${poly([a, b])} = ${poly([1, 2 * c, c * c])}`, `Set equal to 0: ${poly([1, -(r1 + r2), r1 * r2])} = 0`, `Factor: ${facStr(r1)}${facStr(r2)} = 0, so ${X} = ${sn(r1)} or ${X} = ${sn(r2)}`, `Check ${chk(r1)}`, `Check ${chk(r2)}`, `Solution: ${ans}`] }; }
     const n = pick([2, 3]), m = pick(n === 2 ? [1, 3] : [2, 4]), t = ri(1, 3), b = ri(1, 3), x = ri(-3, 8), c = t ** n - b * x, a = ri(1, 3), e = rnz(-12, 12), f = a * t ** m + e;
     let sols = [q(x)]; if (n === 3 && m % 2 === 0) sols.push(new Q(-(t ** 3) - c, b)); sols.sort((u, v) => u.v - v.v);
-    return { q: `${a === 1 ? '' : a}(${poly([b, c])})<sup>${m}/${n}</sup>${addConst(e)} = ${sn(f)}`, a: `${X} = ${sols.map(s => s.h()).join(', ')}` };
+    const pw = `(${poly([b, c])})<sup>${m}/${n}</sup>`, two = n === 3 && m % 2 === 0;
+    return { q: `${a === 1 ? '' : a}(${poly([b, c])})<sup>${m}/${n}</sup>${addConst(e)} = ${sn(f)}`, a: `${X} = ${sols.map(s => s.h()).join(', ')}`,
+      work: [`${wkCsub(e)} both sides: ${a === 1 ? '' : a}${pw} = ${a * t ** m}`, ...(a === 1 ? [] : [`Divide both sides by ${a}: ${pw} = ${t ** m}`]),
+        m === 1 ? `A 1/${n} power is a ${wkCord(n)} root: ${rad(poly([b, c]), n)} = ${t}` : `Write as a radical: (${rad(poly([b, c]), n)})<sup>${m}</sup> = ${t ** m}, so ${rad(poly([b, c]), n)} = ${two ? '±' : ''}${t} (take the ${wkCord(m)} root${two ? '; an even power gives ±' : ''})`,
+        `${n === 2 ? 'Square' : 'Cube'} both sides: ${poly([b, c])} = ${two ? `${t ** 3} or ${poly([b, c])} = ${M}${t ** 3}` : t ** n}`,
+        `Solve for ${X}: ${X} = ${sols.map(s => s.h()).join(', ')}`] };
   } },
   { id: 'inverse', n: 'Inverse functions', dir: 'Find the inverse of each function.', gen(d) {
     const h = rnz(-6, 6), k = rnz(-6, 6), yI = `${Y} = `;
-    if (d === 1) { const a = rnz(-6, 6); if (a === 1) return this.gen(d); return { q: `${yI}${poly([a, k])}`, a: `${yI}${poly([new Q(1, a), new Q(-k, a)])}` }; }
-    if (d === 2) { if (R() < 0.5) return { q: `${yI}${sn(k)} + ${rad(shiftIn(h))}`, a: `${yI}(${shiftIn(k)})<sup>2</sup>${addConst(h)}, ${X} ≥ ${sn(k)}` };
-      return { q: `${yI}${sn(k)} + ${rad(shiftIn(h), 3)}`, a: `${yI}(${shiftIn(k)})<sup>3</sup>${addConst(h)}` }; }
+    const sw = `Swap ${X} and ${Y}`;
+    if (d === 1) { const a = rnz(-6, 6); if (a === 1) return this.gen(d); return { q: `${yI}${poly([a, k])}`, a: `${yI}${poly([new Q(1, a), new Q(-k, a)])}`,
+      work: [`${sw}: ${X} = ${poly([a, k], 'y')}`, `${wkCsub(k)} both sides: ${poly([1, -k])} = ${tsum([[a, Y]])}`, `Divide both sides by ${sn(a)}: ${Y} = ${poly([new Q(1, a), new Q(-k, a)])}`] }; }
+    if (d === 2) { if (R() < 0.5) return { q: `${yI}${sn(k)} + ${rad(shiftIn(h))}`, a: `${yI}(${shiftIn(k)})<sup>2</sup>${addConst(h)}, ${X} ≥ ${sn(k)}`,
+        work: [`${sw}: ${X} = ${sn(k)} + ${rad(shiftIn(h, 'y'))}`, `${wkCsub(k)} both sides: ${shiftIn(k)} = ${rad(shiftIn(h, 'y'))}`, `Square both sides: (${shiftIn(k)})<sup>2</sup> = ${shiftIn(h, 'y')}`, `${wkCsub(-h)} both sides: ${Y} = (${shiftIn(k)})<sup>2</sup>${addConst(h)}`, `The original range ${Y} ≥ ${sn(k)} becomes the inverse's domain: ${yI}(${shiftIn(k)})<sup>2</sup>${addConst(h)}, ${X} ≥ ${sn(k)}`] };
+      return { q: `${yI}${sn(k)} + ${rad(shiftIn(h), 3)}`, a: `${yI}(${shiftIn(k)})<sup>3</sup>${addConst(h)}`,
+        work: [`${sw}: ${X} = ${sn(k)} + ${rad(shiftIn(h, 'y'), 3)}`, `${wkCsub(k)} both sides: ${shiftIn(k)} = ${rad(shiftIn(h, 'y'), 3)}`, `Cube both sides: (${shiftIn(k)})<sup>3</sup> = ${shiftIn(h, 'y')}`, `${wkCsub(-h)} both sides: ${Y} = (${shiftIn(k)})<sup>3</sup>${addConst(h)}`] }; }
     const a = pick([1, 2, 3, -2]);
-    if (R() < 0.5) return { q: `${yI}${vform(a, h, k)}`, a: `${yI}${sn(h)} ± ${rad(a === 1 ? shiftIn(k) : F(shiftIn(k), a))}` };
-    return { q: `${yI}${sn(h)} ± ${rad(shiftIn(k))}`, a: `${yI}(${shiftIn(h)})<sup>2</sup>${addConst(k)}` };
+    if (R() < 0.5) return { q: `${yI}${vform(a, h, k)}`, a: `${yI}${sn(h)} ± ${rad(a === 1 ? shiftIn(k) : F(shiftIn(k), a))}`,
+      work: [`${sw}: ${X} = ${coefPre(a)}(${shiftIn(h, 'y')})<sup>2</sup>${addConst(k)}`, `${wkCsub(k)} both sides: ${shiftIn(k)} = ${coefPre(a)}(${shiftIn(h, 'y')})<sup>2</sup>`, ...(a === 1 ? [] : [`Divide both sides by ${sn(a)}: (${shiftIn(h, 'y')})<sup>2</sup> = ${F(shiftIn(k), a)}`]),
+        `Take the square root (±): ${shiftIn(h, 'y')} = ±${rad(a === 1 ? shiftIn(k) : F(shiftIn(k), a))}`, `${wkCsub(-h)} both sides: ${Y} = ${sn(h)} ± ${rad(a === 1 ? shiftIn(k) : F(shiftIn(k), a))}`] };
+    return { q: `${yI}${sn(h)} ± ${rad(shiftIn(k))}`, a: `${yI}(${shiftIn(h)})<sup>2</sup>${addConst(k)}`,
+      work: [`${sw}: ${X} = ${sn(h)} ± ${rad(shiftIn(k, 'y'))}`, `${wkCsub(h)} both sides: ${shiftIn(h)} = ±${rad(shiftIn(k, 'y'))}`, `Square both sides: (${shiftIn(h)})<sup>2</sup> = ${shiftIn(k, 'y')}`, `${wkCsub(-k)} both sides: ${Y} = (${shiftIn(h)})<sup>2</sup>${addConst(k)}`] };
   } },
   { id: 'domain', n: 'Domain & range / graphing', dir: 'Graph each function. State the domain and range.', grid: true, gen(d) {
     const h = rnz(-5, 5), k = rnz(-5, 5);
-    if (d === 1) { const a = pick([1, -1]); return { q: `${Y} = ${coefPre(a)}${rad(shiftIn(h))}${addConst(k)}`, a: `D: ${X} ≥ ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`, w: [`D: ${X} ≥ ${sn(k)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(h)}`, `D: ${X} ≥ ${sn(-h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`, `D: ${X} ≤ ${sn(h)}; R: ${Y} ${a > 0 ? '≤' : '≥'} ${sn(k)}`] }; }
+    const rng = a => `Range: the root is ${a > 0 ? 'added, so the graph rises from' : 'subtracted, so the graph falls from'} ${Y} = ${sn(k)}: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`;
+    if (d === 1) { const a = pick([1, -1]); return { q: `${Y} = ${coefPre(a)}${rad(shiftIn(h))}${addConst(k)}`, a: `D: ${X} ≥ ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`, w: [`D: ${X} ≥ ${sn(k)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(h)}`, `D: ${X} ≥ ${sn(-h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`, `D: ${X} ≤ ${sn(h)}; R: ${Y} ${a > 0 ? '≤' : '≥'} ${sn(k)}`],
+      work: [`Starting point (shift of ${rad(X)}): ${pt(h, k)}`, `Domain: the inside must be ≥ 0: ${shiftIn(h)} ≥ 0, so ${X} ≥ ${sn(h)}`, rng(a), `Table of points: ${pt(h, k)}, ${pt(h + 1, k + a)}, ${pt(h + 4, k + 2 * a)}, ${pt(h + 9, k + 3 * a)}`, `D: ${X} ≥ ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`] }; }
     if (d === 2) { const b = pick([2, 3, -1, -2]), a = pick([2, -1, 3, -2]); const inner = poly([b, -b * h]);
-      return { q: `${Y} = ${sn(k)} ${a > 0 ? '+' : M} ${Math.abs(a) === 1 ? '' : Math.abs(a)}${rad(inner)}`, a: `D: ${X} ${b > 0 ? '≥' : '≤'} ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}` }; }
-    if (R() < 0.5) return { q: `${Y} = ${sn(k)} ${pick(['+', M])} ${rad(shiftIn(h), 3)}`, a: 'D: all real numbers; R: all real numbers', w: [`D: ${X} ≥ ${sn(h)}; R: ${Y} ≥ ${sn(k)}`, `D: all real numbers; R: ${Y} ≥ ${sn(k)}`, `D: ${X} ≥ ${sn(h)}; R: all real numbers`] };
-    const a = pick([1, -1, 2]); return { q: `${Y} = ${coefPre(a)}${rad(poly([-1, h]))}${addConst(k)}`, a: `D: ${X} ≤ ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}` };
+      return { q: `${Y} = ${sn(k)} ${a > 0 ? '+' : M} ${Math.abs(a) === 1 ? '' : Math.abs(a)}${rad(inner)}`, a: `D: ${X} ${b > 0 ? '≥' : '≤'} ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`,
+        work: [`Domain: ${inner} ≥ 0, so ${tsum([[b, X]])} ≥ ${sn(b * h)} and ${X} ${b > 0 ? '≥' : '≤'} ${sn(h)}${b < 0 ? ' (dividing by a negative flips the sign)' : ''}`, `Starting point: ${pt(h, k)}`, rng(a), `Another point: ${X} = ${sn(h + b)} gives ${rad(b * b)} = ${Math.abs(b)}, so ${pt(h + b, k + a * Math.abs(b))}`, `D: ${X} ${b > 0 ? '≥' : '≤'} ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`] }; }
+    if (R() < 0.5) return { q: `${Y} = ${sn(k)} ${pick(['+', M])} ${rad(shiftIn(h), 3)}`, a: 'D: all real numbers; R: all real numbers', w: [`D: ${X} ≥ ${sn(h)}; R: ${Y} ≥ ${sn(k)}`, `D: all real numbers; R: ${Y} ≥ ${sn(k)}`, `D: ${X} ≥ ${sn(h)}; R: all real numbers`],
+      work: [`Center (point of symmetry): ${pt(h, k)}`, `A cube root accepts negative inputs, so every ${X} is allowed`, `A cube root outputs every real number, so every ${Y} is reached`, 'D: all real numbers; R: all real numbers'] };
+    const a = pick([1, -1, 2]); return { q: `${Y} = ${coefPre(a)}${rad(poly([-1, h]))}${addConst(k)}`, a: `D: ${X} ≤ ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`,
+      work: [`Domain: ${poly([-1, h])} ≥ 0, so ${X} ≤ ${sn(h)} (the graph goes left)`, `Starting point: ${pt(h, k)}`, rng(a), `Table of points: ${pt(h, k)}, ${pt(h - 1, k + a)}, ${pt(h - 4, k + 2 * a)}`, `D: ${X} ≤ ${sn(h)}; R: ${Y} ${a > 0 ? '≥' : '≤'} ${sn(k)}`] };
   } },
   { id: 'word', word: true, n: 'Word problems (real-world)', dir: 'Solve each problem. Round to the nearest tenth.', gen(d) {
     if (d === 1) { if (R() < 0.5) { const h = ri(20, 400); return { q: `The time ${V('t')} (seconds) for an object to fall ${V('h')} feet is ${V('t')} = ${rad(F(V('h'), 16))}. How long does it take an object to fall ${h} feet?`, a: `${dc(Math.sqrt(h / 16))} s` }; }
@@ -1353,49 +1401,71 @@ function posMono(c, ex) { c = q(c); let num = Math.abs(c.n) === 1 && Object.valu
 const EXPLOG = { id: 'exp', name: 'Exponents & logarithms', subs: [
   { id: 'rules', n: 'Properties of exponents', dir: 'Simplify. Write answers using only positive exponents.', gen(d) {
     const r = () => ({ x: ri(-4, 6), y: ri(-3, 5) }), add = (a, b, s = 1) => ({ x: a.x + s * b.x, y: a.y + s * b.y }), mulE = (a, n) => ({ x: a.x * n, y: a.y * n });
+    const negs = ex => Object.values(ex).some(v => v < 0);
     if (d === 1) { const c1 = ri(2, 6), c2 = ri(2, 6), e1 = { x: ri(1, 6), y: ri(0, 4) }, e2 = { x: ri(1, 6), y: ri(1, 4) };
-      return { q: `(${mono(c1, e1)})(${mono(c2, e2)})`, a: posMono(c1 * c2, add(e1, e2)) }; }
-    if (d === 2) { const c = ri(2, 4), e = r(), n = pick([-2, -1, 2, 3]); return { q: `(${mono(c, e)})<sup>${sn(n)}</sup>`, a: posMono(q(c).pow(n), mulE(e, n)) }; }
-    const c1 = ri(2, 4), e1 = r(), n = pick([2, 3]), c2 = ri(2, 9), e2 = r();
-    return { q: F(`(${mono(c1, e1)})<sup>${n}</sup>`, mono(c2, e2)), a: posMono(new Q(c1 ** n, c2), add(mulE(e1, n), e2, -1)) };
+      return { q: `(${mono(c1, e1)})(${mono(c2, e2)})`, a: posMono(c1 * c2, add(e1, e2)),
+        work: [`Multiply the coefficients: ${c1} · ${c2} = ${c1 * c2}`, `Add the exponents of like bases: ${X}<sup>${e1.x} + ${e2.x}</sup>${e1.y ? `${Y}<sup>${e1.y} + ${e2.y}</sup>` : ` · ${Y}<sup>${e2.y}</sup>`}`, `Answer: ${posMono(c1 * c2, add(e1, e2))}`] }; }
+    if (d === 2) { const c = ri(2, 4), e = r(), n = pick([-2, -1, 2, 3]);
+      return { q: `(${mono(c, e)})<sup>${sn(n)}</sup>`, a: posMono(q(c).pow(n), mulE(e, n)),
+        work: [`Raise each factor to the ${sn(n)} power (multiply exponents): ${c}<sup>${sn(n)}</sup>${['x', 'y'].filter(v => e[v]).map(v => `${V(v)}<sup>${sn(e[v])}·${par(n)}</sup>`).join('')}`, `Simplify: ${q(c).pow(n).h()}${['x', 'y'].filter(v => e[v]).map(v => `${V(v)}<sup>${sn(e[v] * n)}</sup>`).join('')}`,
+          `${negs(mulE(e, n)) ? 'Move negative exponents to the other side of the fraction' : 'All exponents are positive'}: ${posMono(q(c).pow(n), mulE(e, n))}`] }; }
+    const c1 = ri(2, 4), e1 = r(), n = pick([2, 3]), c2 = ri(2, 9), e2 = r(), top = mulE(e1, n), res = add(top, e2, -1);
+    return { q: F(`(${mono(c1, e1)})<sup>${n}</sup>`, mono(c2, e2)), a: posMono(new Q(c1 ** n, c2), res),
+      work: [`Numerator: raise each factor to the ${n} power: ${mono(c1 ** n, top)}`, `Divide: ${gcd(c1 ** n, c2) > 1 ? `reduce ${F(c1 ** n, c2)} = ${new Q(c1 ** n, c2).h()} and ` : ''}subtract exponents: ${['x', 'y'].filter(v => top[v] || e2[v]).map(v => `${V(v)}<sup>${sn(top[v])} ${M} ${par(e2[v])}</sup>`).join('')} = ${['x', 'y'].filter(v => res[v]).map(v => `${V(v)}<sup>${sn(res[v])}</sup>`).join('') || '1'}`,
+        `Write with positive exponents: ${posMono(new Q(c1 ** n, c2), res)}`] };
   } },
   { id: 'evaluate', n: 'Evaluate logarithms', dir: 'Evaluate each expression without a calculator.', gen(d) {
     if (d === 1) { const r = R();
-      if (r < 0.2) { const k = ri(1, 9); return { q: `ln ${V('e')}<sup>${k}</sup>`, a: String(k) }; }
-      if (r < 0.35) { const k = ri(-2, 5); return { q: `log ${powH(10, k)}`, a: sn(k) }; }
-      const b = pick([2, 3, 4, 5, 6]), k = ri(-2, b <= 3 ? 5 : 3); return { q: LG(b, powH(b, k)), a: sn(k), w: [sn(-k), sn(b ** Math.abs(k)), fr(1, k || 2)] }; }
+      if (r < 0.2) { const k = ri(1, 9); return { q: `ln ${V('e')}<sup>${k}</sup>`, a: String(k), work: [`ln means log base ${V('e')}: ln ${V('e')}<sup>${k}</sup> = log<sub>${V('e')}</sub> ${V('e')}<sup>${k}</sup>`, `log<sub>${V('b')}</sub> ${V('b')}<sup>${V('k')}</sup> = ${V('k')}, so the value is ${k}`] }; }
+      if (r < 0.35) { const k = ri(-2, 5); return { q: `log ${powH(10, k)}`, a: sn(k), work: [`Write as a power of 10: ${powH(10, k)} = 10<sup>${sn(k)}</sup>`, `log 10<sup>${sn(k)}</sup> = ${sn(k)}`] }; }
+      const b = pick([2, 3, 4, 5, 6]), k = ri(-2, b <= 3 ? 5 : 3); return { q: LG(b, powH(b, k)), a: sn(k), w: [sn(-k), sn(b ** Math.abs(k)), fr(1, k || 2)],
+        work: [`Write the argument as a power of ${b}: ${powH(b, k)} = ${b}<sup>${sn(k)}</sup>`, `${b} to the power ${sn(k)} gives ${powH(b, k)}, so ${LG(b, powH(b, k))} = ${sn(k)}`] }; }
     if (d === 2) { const r = R();
-      if (r < 0.15) { const b = pick([2, 3, 5]), x = ri(2, 9); return { q: `${b * b}<sup>${LG(b, x)}</sup>`, a: String(x * x), w: [String(x), String(2 * x), String(b * x)] }; }
-      if (r < 0.25) { const b = pick([2, 3, 5]); return { q: LOG(b, `${M}${b ** ri(1, 3)}`, true), a: 'Undefined', w: [M + '2', M + '1', '2'] }; }
-      if (r < 0.35) { const k = ri(2, 5), m = ri(2, 6); return { q: `${k} ln ${V('e')}<sup>${m}</sup>`, a: String(k * m) }; }
+      if (r < 0.15) { const b = pick([2, 3, 5]), x = ri(2, 9); return { q: `${b * b}<sup>${LG(b, x)}</sup>`, a: String(x * x), w: [String(x), String(2 * x), String(b * x)],
+        work: [`Rewrite the base: ${b * b} = ${b}<sup>2</sup>, so the expression is ${b}<sup>2${LG(b, x)}</sup>`, `Power rule: 2${LG(b, x)} = ${LG(b, `${x}<sup>2</sup>`)}`, `Inverse property ${V('b')}<sup>log<sub>${V('b')}</sub> ${X}</sup> = ${X}: ${x}<sup>2</sup> = ${x * x}`] }; }
+      if (r < 0.25) { const b = pick([2, 3, 5]), N = b ** ri(1, 3); return { q: LOG(b, `${M}${N}`, true), a: 'Undefined', w: [M + '2', M + '1', '2'],
+        work: [`The argument ${M}${N} is negative`, `Every power of ${b} is positive, so no exponent gives ${M}${N}: the logarithm is Undefined`] }; }
+      if (r < 0.35) { const k = ri(2, 5), m = ri(2, 6); return { q: `${k} ln ${V('e')}<sup>${m}</sup>`, a: String(k * m), work: [`ln ${V('e')}<sup>${m}</sup> = ${m}`, `Multiply: ${k} · ${m} = ${k * m}`] }; }
       const c = pick([2, 3, 5]), p = pick([2, 3, -1, -2].filter(v => c ** Math.abs(v) <= 125)); let qq; do { qq = rnz(-4, c === 2 ? 9 : 4); } while (qq === p || qq === -p); const shown = R() < 0.4 && qq > 1 ? `${c}<sup>${qq}</sup>` : powH(c, qq);
-      return { q: LG(powH(c, p), shown), a: new Q(qq, p).h(), w: [new Q(p, qq).h(), new Q(-qq, p).h(), String(qq * p)] }; }
+      return { q: LG(powH(c, p), shown), a: new Q(qq, p).h(), w: [new Q(p, qq).h(), new Q(-qq, p).h(), String(qq * p)],
+        work: [`Write the base and argument as powers of ${c}: ${powH(c, p)} = ${c}<sup>${sn(p)}</sup> and ${shown} = ${c}<sup>${sn(qq)}</sup>`, `Let the log be ${Y}: (${c}<sup>${sn(p)}</sup>)<sup>${Y}</sup> = ${c}<sup>${sn(qq)}</sup>, so ${tsum([[p, Y]])} = ${sn(qq)}`, `Solve: ${Y} = ${new Q(qq, p).h()}`] }; }
     const r = R();
-    if (r < 0.35) { const c = pick([2, 3, 5, 7]), p = new Q(1, 2), qq = new Q(2 * ri(1, 3) + 1, 2); return { q: LG(rad(c), powH(c, qq)), a: qq.div(p).h(), w: [qq.h(), qq.mul(p).h(), qq.div(p).neg().h()] }; }
-    if (r < 0.65) { const b = pick([2, 3, 5]), m = ri(1, 4), n = ri(1, 4); if (m === n) return this.gen(d); return { q: F(LG(b, b === 5 && m > 3 ? `${b}<sup>${m}</sup>` : String(b ** m)), LG(b, String(b ** n))), a: new Q(m, n).h(), w: [new Q(n, m).h(), String(b ** m - b ** n), new Q(b ** m, b ** n).h()] }; }
+    if (r < 0.35) { const c = pick([2, 3, 5, 7]), p = new Q(1, 2), qq = new Q(2 * ri(1, 3) + 1, 2); return { q: LG(rad(c), powH(c, qq)), a: qq.div(p).h(), w: [qq.h(), qq.mul(p).h(), qq.div(p).neg().h()],
+      work: [`Write as powers of ${c}: ${rad(c)} = ${c}<sup>1/2</sup> and ${powH(c, qq)} = ${c}<sup>${qq.s()}</sup>`, `Let the log be ${Y}: (${c}<sup>1/2</sup>)<sup>${Y}</sup> = ${c}<sup>${qq.s()}</sup>, so ${F(1, 2)}${Y} = ${qq.h()}`, `Multiply by 2: ${Y} = ${qq.div(p).h()}`] }; }
+    if (r < 0.65) { const b = pick([2, 3, 5]), m = ri(1, 4), n = ri(1, 4); if (m === n) return this.gen(d); return { q: F(LG(b, b === 5 && m > 3 ? `${b}<sup>${m}</sup>` : String(b ** m)), LG(b, String(b ** n))), a: new Q(m, n).h(), w: [new Q(n, m).h(), String(b ** m - b ** n), new Q(b ** m, b ** n).h()],
+      work: [`Numerator: ${b ** m} = ${b}<sup>${m}</sup>, so its log is ${m}`, `Denominator: ${b ** n} = ${b}<sup>${n}</sup>, so its log is ${n}`, `Divide: ${F(m, n)}${new Q(m, n).d === n ? '' : ` = ${new Q(m, n).h()}`}`] }; }
     const u = pick([2, 3, 6]), v = pick([2, 3, 5, 6].filter(x => x !== u)), a = ri(1, 2), b = ri(1, 3), c2 = ri(1, 2), e = ri(1, 2);
     if (u ** a > 1000 || v ** b > 1000 || v ** c2 > 1000 || u ** e > 1000) return this.gen(d);
-    return { q: `${LG(u ** a, String(v ** b))} · ${LG(v ** c2, String(u ** e))}`, a: new Q(b * e, a * c2).h() };
+    return { q: `${LG(u ** a, String(v ** b))} · ${LG(v ** c2, String(u ** e))}`, a: new Q(b * e, a * c2).h(),
+      work: [`Write the bases and arguments as powers: ${LG(u ** a, String(v ** b))} = ${LG(a === 1 ? u : `${u}<sup>${a}</sup>`, b === 1 ? v : `${v}<sup>${b}</sup>`)} = ${coefPre(new Q(b, a))} ${LG(u, v)}`, `Likewise ${LG(v ** c2, String(u ** e))} = ${LG(c2 === 1 ? v : `${v}<sup>${c2}</sup>`, e === 1 ? u : `${u}<sup>${e}</sup>`)} = ${coefPre(new Q(e, c2))} ${LG(v, u)}`,
+        `Change of base: ${LG(u, v)} · ${LG(v, u)} = ${F(`log ${v}`, `log ${u}`)} · ${F(`log ${u}`, `log ${v}`)} = 1`, `Multiply: ${new Q(b, a).h()} · ${new Q(e, c2).h()} = ${new Q(b * e, a * c2).h()}`] };
   } },
   { id: 'forms', n: 'Exponential ↔ logarithmic form', dir: 'Rewrite in the other form.', gen(d) {
     const b = pick([2, 3, 4, 5, 10]), k = d === 1 ? ri(1, 4) : rnz(-3, 3);
-    if (d === 3) { if (R() < 0.5) { const a = ri(2, 5), N = ri(3, 40); return { q: `${V('e')}<sup>${a}${X}</sup> = ${N}`, a: `ln ${N} = ${a}${X}` }; }
-      const nn = new Q(ri(1, 3), pick([2, 3])), bb = pick([4, 8, 9, 16, 25]); return { q: `${LG(bb, X)} = ${nn.h()}`, a: `${bb}<sup>${nn.s()}</sup> = ${X}` }; }
-    const N = q(b).pow(k);
-    return R() < 0.5 ? { q: `${b}<sup>${sn(k)}</sup> = ${N.h()}`, a: `${LG(b, N.h())} = ${sn(k)}` } : { q: `${LG(b, N.h())} = ${sn(k)}`, a: `${b}<sup>${sn(k)}</sup> = ${N.h()}` };
+    const rule = `${V('b')}<sup>${Y}</sup> = ${X} means ${LG(V('b'), X)} = ${Y} (the log is the exponent)`;
+    if (d === 3) { if (R() < 0.5) { const a = ri(2, 5), N = ri(3, 40); return { q: `${V('e')}<sup>${a}${X}</sup> = ${N}`, a: `ln ${N} = ${a}${X}`, work: [rule + `; log base ${V('e')} is ln`, `Base ${V('e')}, exponent ${a}${X}, result ${N}: ln ${N} = ${a}${X}`] }; }
+      const nn = new Q(ri(1, 3), pick([2, 3])), bb = pick([4, 8, 9, 16, 25]); return { q: `${LG(bb, X)} = ${nn.h()}`, a: `${bb}<sup>${nn.s()}</sup> = ${X}`, work: [rule, `Base ${bb}, exponent ${nn.h()}, result ${X}: ${bb}<sup>${nn.s()}</sup> = ${X}`] }; }
+    const N = q(b).pow(k), w2 = `Base ${b}, exponent ${sn(k)}, result ${N.h()}`;
+    return R() < 0.5 ? { q: `${b}<sup>${sn(k)}</sup> = ${N.h()}`, a: `${LG(b, N.h())} = ${sn(k)}`, work: [rule, `${w2}: ${LG(b, N.h())} = ${sn(k)}`] } : { q: `${LG(b, N.h())} = ${sn(k)}`, a: `${b}<sup>${sn(k)}</sup> = ${N.h()}`, work: [rule, `${w2}: ${b}<sup>${sn(k)}</sup> = ${N.h()}`] };
   } },
   { id: 'expand', n: 'Expand logarithms', dir: 'Expand each logarithm.', gen(d) {
     if (d >= 2 && R() < 0.45) { // substitution type
       let e2, e3, e5, k; do { e2 = ri(-1, 3); e3 = ri(-1, 2); e5 = ri(-1, 1); k = ri(0, 1); } while (!e2 && !e3 && !e5);
       const num = 2 ** Math.max(e2, 0) * 3 ** Math.max(e3, 0) * 5 ** Math.max(e5, 0), den = 2 ** Math.max(-e2, 0) * 3 ** Math.max(-e3, 0) * 5 ** Math.max(-e5, 0);
       const top = (num === 1 && k ? '' : num) + (k ? V('b') : ''), arg = den === 1 ? top : F(top || '1', den);
-      return { q: `If log<sub>${V('b')}</sub> 2 = ${X}, log<sub>${V('b')}</sub> 3 = ${Y}, log<sub>${V('b')}</sub> 5 = ${Z}, write log<sub>${V('b')}</sub> ${arg} in terms of ${X}, ${Y}, ${Z}.`, a: tsum([[e2, X], [e3, Y], [e5, Z], [k, '']]) };
+      const pf = (p, e) => e === 1 ? String(p) : `${p}<sup>${e}</sup>`, nf = [[2, e2], [3, e3], [5, e5]].filter(([, e]) => e > 0).map(([p, e]) => pf(p, e)).concat(k ? [V('b')] : []), df = [[2, e2], [3, e3], [5, e5]].filter(([, e]) => e < 0).map(([p, e]) => pf(p, -e));
+      const lb = s => ` log<sub>${V('b')}</sub> ${s}`;
+      return { q: `If log<sub>${V('b')}</sub> 2 = ${X}, log<sub>${V('b')}</sub> 3 = ${Y}, log<sub>${V('b')}</sub> 5 = ${Z}, write log<sub>${V('b')}</sub> ${arg} in terms of ${X}, ${Y}, ${Z}.`, a: tsum([[e2, X], [e3, Y], [e5, Z], [k, '']]),
+        work: [`Factor the argument into 2, 3, 5${k ? ` and ${V('b')}` : ''}: ${arg} = ${df.length ? F(nf.join(' · ') || '1', df.join(' · ')) : nf.join(' · ')}`, `Product, quotient and power rules: ${tsum([[e2, lb(2)], [e3, lb(3)], [e5, lb(5)], [k, lb(V('b'))]])}`, `Substitute (${lb(V('b'))} = 1): ${tsum([[e2, X], [e3, Y], [e5, Z], [k, '']])}`] };
     }
     const base = pick([10, 10, 'e', 2, 3]); const L = s => base === 10 ? `log ${s}` : base === 'e' ? `ln ${s}` : `log<sub>${base}</sub> ${s}`;
     const bn = base === 'e' ? 0 : base, isPow = n => bn && Math.abs(Math.log(n) / Math.log(bn) - Math.round(Math.log(n) / Math.log(bn))) < 1e-9; let c; do { c = ri(2, 9); } while (isPow(c)); const a = ri(2, 5), b = ri(2, 4);
-    if (d === 1) { return { q: L(`${X}${Y}<sup>${b}</sup>`), a: `${L(X)} + ${b} ${L(Y)}`, w: [`${b} ${L(X + Y)}`, `${L(X)} − ${b} ${L(Y)}`, `${L(X)} · ${b} ${L(Y)}`] }; }
-    if (d === 2) return { q: L(F(`${c}${X}<sup>${a}</sup>`, `${Y}<sup>${b}</sup>`)), a: `${L(c)} + ${a} ${L(X)} − ${b} ${L(Y)}`, w: [`${L(c)} + ${a} ${L(X)} + ${b} ${L(Y)}`, `${a} ${L(c + X)} − ${b} ${L(Y)}`, `${L(c)} · ${a} ${L(X)} − ${b} ${L(Y)}`] };
-    let e; do { e = ri(5, 9); } while (isPow(e) || e === c); const n = pick([2, 3]); return { q: L(F(`${c}${rad(X, n)}`, `${e}${Y}<sup>${b}</sup>`)), a: `${L(c)} + ${F(1, n)} ${L(X)} − ${L(e)} − ${b} ${L(Y)}`, w: [`${L(c)} + ${n} ${L(X)} − ${L(e)} − ${b} ${L(Y)}`, `${L(c)} + ${F(1, n)} ${L(X)} − ${L(e)} + ${b} ${L(Y)}`] };
+    if (d === 1) { return { q: L(`${X}${Y}<sup>${b}</sup>`), a: `${L(X)} + ${b} ${L(Y)}`, w: [`${b} ${L(X + Y)}`, `${L(X)} − ${b} ${L(Y)}`, `${L(X)} · ${b} ${L(Y)}`],
+      work: [`Product rule: ${L(X)} + ${L(`${Y}<sup>${b}</sup>`)}`, `Power rule: ${L(X)} + ${b} ${L(Y)}`] }; }
+    if (d === 2) return { q: L(F(`${c}${X}<sup>${a}</sup>`, `${Y}<sup>${b}</sup>`)), a: `${L(c)} + ${a} ${L(X)} − ${b} ${L(Y)}`, w: [`${L(c)} + ${a} ${L(X)} + ${b} ${L(Y)}`, `${a} ${L(c + X)} − ${b} ${L(Y)}`, `${L(c)} · ${a} ${L(X)} − ${b} ${L(Y)}`],
+      work: [`Quotient rule: ${L(`${c}${X}<sup>${a}</sup>`)} − ${L(`${Y}<sup>${b}</sup>`)}`, `Product rule: ${L(c)} + ${L(`${X}<sup>${a}</sup>`)} − ${L(`${Y}<sup>${b}</sup>`)}`, `Power rule: ${L(c)} + ${a} ${L(X)} − ${b} ${L(Y)}`] };
+    let e; do { e = ri(5, 9); } while (isPow(e) || e === c); const n = pick([2, 3]); return { q: L(F(`${c}${rad(X, n)}`, `${e}${Y}<sup>${b}</sup>`)), a: `${L(c)} + ${F(1, n)} ${L(X)} − ${L(e)} − ${b} ${L(Y)}`, w: [`${L(c)} + ${n} ${L(X)} − ${L(e)} − ${b} ${L(Y)}`, `${L(c)} + ${F(1, n)} ${L(X)} − ${L(e)} + ${b} ${L(Y)}`],
+      work: [`Quotient rule: ${L(`${c}${rad(X, n)}`)} − ${L(`${e}${Y}<sup>${b}</sup>`)}`, `Product rule: ${L(c)} + ${L(rad(X, n))} − (${L(e)} + ${L(`${Y}<sup>${b}</sup>`)})`, `Rewrite the root as a power: ${rad(X, n)} = ${X}<sup>1/${n}</sup>`, `Power rule and distribute the minus sign: ${L(c)} + ${F(1, n)} ${L(X)} − ${L(e)} − ${b} ${L(Y)}`] };
   } },
   { id: 'condense', n: 'Condense logarithms', dir: 'Write as a single logarithm.', gen(d) {
     const vars = d === 3 ? ['a', 'b', 'c', 'd'] : ['x', 'y', 'z'].slice(0, d === 1 ? 2 : 3);
@@ -1404,53 +1474,84 @@ const EXPLOG = { id: 'exp', name: 'Exponents & logarithms', subs: [
     const f = (v, c) => { c = c.abs(); if (c.eq(1)) return V(v); if (c.int) return `${V(v)}<sup>${c.n}</sup>`; return rad(V(v), c.d); };
     const shown = vars.map((v, i) => { const c = cs[i], a = c.abs(); const co = a.eq(1) ? '' : a.h() + ' '; return (i === 0 ? (c.n < 0 ? M : '') : c.n < 0 ? ` ${M} ` : ' + ') + co + `log ${V(v)}`; }).join('');
     const num = vars.filter((v, i) => cs[i].n > 0).map(v => f(v, cs[vars.indexOf(v)])).join(''), den = vars.filter((v, i) => cs[i].n < 0).map(v => f(v, cs[vars.indexOf(v)])).join('');
-    return { q: shown, a: `log ${den ? F(num || '1', den) : num}` };
+    const pw = vars.map((v, i) => (i === 0 ? (cs[i].n < 0 ? M : '') : cs[i].n < 0 ? ` ${M} ` : ' + ') + `log ${f(v, cs[i])}`).join('');
+    return { q: shown, a: `log ${den ? F(num || '1', den) : num}`, work: [`Power rule (${V('c')} log ${V('v')} = log ${V('v')}<sup>${V('c')}</sup>; a ½ power is a square root, ⅓ a cube root): ${pw}`, `Product rule for the added logs, quotient rule for the subtracted ones: log ${den ? F(num || '1', den) : num}`] };
   } },
   { id: 'samebase', n: 'Solve exponential equations (common base)', dir: 'Solve by rewriting with a common base.', gen(d) {
     const c = pick([2, 3, 5]), bh = p => p > 0 ? String(c ** p) : `(${F(1, c ** -p)})`;
-    if (d === 1) { const p = pick([1, 2]), a = ri(1, 3), b = ri(-4, 4), x = ri(-2, 4), k = p * (a * x + b); if (k < 1 || c ** k > 3000) return this.gen(d); return { q: `${bh(p)}<sup>${poly([a, b])}</sup> = ${c ** k}`, a: `${X} = ${sn(x)}` }; }
+    const cx = (p, cs) => p === 1 ? `${c}<sup>${poly(cs)}</sup>` : `${c}<sup>${p === -1 ? M : sn(p)}(${poly(cs)})</sup>`, note = p => p === 1 ? '' : `${bh(p)} = ${c}<sup>${sn(p)}</sup>`;
+    if (d === 1) { const p = pick([1, 2]), a = ri(1, 3), b = ri(-4, 4), x = ri(-2, 4), k = p * (a * x + b); if (k < 1 || c ** k > 3000) return this.gen(d); return { q: `${bh(p)}<sup>${poly([a, b])}</sup> = ${c ** k}`, a: `${X} = ${sn(x)}`,
+      work: [`Write both sides as powers of ${c} (${[note(p), `${c ** k} = ${c}<sup>${k}</sup>`].filter(Boolean).join(', ')}): ${cx(p, [a, b])} = ${c}<sup>${k}</sup>`, `Set the exponents equal: ${poly([p * a, p * b])} = ${k}`, ...wkClin(p * a, p * b, k)] }; }
     if (d === 2) { let p, qq, a1, b1, a2, b2; do { p = pick([1, 2, 3, -1, -2]); qq = pick([1, 2, 3, -1, -2, -3]); a1 = ri(1, 3); b1 = ri(-6, 6); a2 = ri(1, 3); b2 = ri(-6, 6); } while (p === qq || p * a1 - qq * a2 === 0 || c ** Math.abs(p) > 125 || c ** Math.abs(qq) > 125);
-      return { q: `${bh(p)}<sup>${poly([a1, b1])}</sup> = ${bh(qq)}<sup>${poly([a2, b2])}</sup>`, a: `${X} = ${new Q(qq * b2 - p * b1, p * a1 - qq * a2).h()}` }; }
+      return { q: `${bh(p)}<sup>${poly([a1, b1])}</sup> = ${bh(qq)}<sup>${poly([a2, b2])}</sup>`, a: `${X} = ${new Q(qq * b2 - p * b1, p * a1 - qq * a2).h()}`,
+        work: [`Write both sides as powers of ${c}${[note(p), note(qq)].filter(Boolean).length ? ` (${[note(p), note(qq)].filter(Boolean).join(', ')})` : ''}: ${cx(p, [a1, b1])} = ${cx(qq, [a2, b2])}`, `Set the exponents equal: ${poly([p * a1, p * b1])} = ${poly([qq * a2, qq * b2])}`,
+          `Collect ${X}-terms on the left and constants on the right: ${tsum([[p * a1 - qq * a2, X]])} = ${sn(qq * b2 - p * b1)}`, ...(p * a1 - qq * a2 === 1 ? [] : [`Divide both sides by ${sn(p * a1 - qq * a2)}: ${X} = ${new Q(qq * b2 - p * b1, p * a1 - qq * a2).h()}`])] }; }
     const p = pick([2, 3]), r1 = rnz(-5, 5); let r2; do { r2 = rnz(-5, 5); } while (r2 === r1 || (r1 * r2) % p !== 0); const m = -r1 * r2 / p, b = p - (r1 + r2);
     if (c ** p > 125) return this.gen(d);
-    return { q: `${c}<sup>${poly([1, b, 0])}</sup> = ${c ** p}<sup>${poly([1, m])}</sup>`, a: `${X} = ${[r1, r2].sort((u, v) => u - v).map(sn).join(', ')}` };
+    return { q: `${c}<sup>${poly([1, b, 0])}</sup> = ${c ** p}<sup>${poly([1, m])}</sup>`, a: `${X} = ${[r1, r2].sort((u, v) => u - v).map(sn).join(', ')}`,
+      work: [`Write ${c ** p} = ${c}<sup>${p}</sup>: ${c}<sup>${poly([1, b, 0])}</sup> = ${c}<sup>${p}(${poly([1, m])})</sup>`, `Set the exponents equal: ${poly([1, b, 0])} = ${poly([p, p * m])}`, `Set equal to 0: ${poly([1, b - p, -p * m])} = 0`, `Factor: ${facStr(r1)}${facStr(r2)} = 0`, `Solve: ${X} = ${[r1, r2].sort((u, v) => u - v).map(sn).join(', ')}`] };
   } },
   { id: 'logsolve', n: 'Solve exponential equations with logs', dir: 'Solve. Round to three decimal places.', gen(d) {
     if (d === 1) { const b = pick([2, 3, 5, 6, 7]); let N; do { N = ri(3, 90); } while (Number.isInteger(Math.log(N) / Math.log(b) + 1e-12) && Math.abs(Math.log(N) / Math.log(b) - Math.round(Math.log(N) / Math.log(b))) < 1e-9);
-      return { q: `${b}<sup>${X}</sup> = ${N}`, a: `${X} ≈ ${dc(Math.log(N) / Math.log(b), 3)}` }; }
+      return { q: `${b}<sup>${X}</sup> = ${N}`, a: `${X} ≈ ${dc(Math.log(N) / Math.log(b), 3)}`, work: [`Rewrite in log form: ${X} = ${LG(b, N)}`, `Change of base: ${X} = ${F(`log ${N}`, `log ${b}`)}`, `Calculate: ${X} ≈ ${dc(Math.log(N) / Math.log(b), 3)}`] }; }
     if (d === 2) { const e = R() < 0.4, b = e ? Math.E : pick([2, 3, 4, 5]), a = ri(2, 6), h = rnz(-3, 3), k = e ? ri(10, 90) / 10 : rnz(-9, 9), N = k + a * ri(2, 40) + ri(1, 9) / 10; const x = Math.log((N - k) / a) / Math.log(b) - h;
-      return { q: `${a}${e ? V('e') : `(${b})`}<sup>${e ? X : poly([1, h])}</sup>${addConst(k).replace(/(\d)$/, '$1')} = ${dc(N, 1).replace(/\.0$/, '')}`, a: `${X} ≈ ${dc(e ? Math.log((N - k) / a) : x, 3)}` }; }
+      const base = e ? V('e') : `(${b})`, ex = e ? X : poly([1, h]), Nk = wkCn(N - k), rhs = F(Nk, a);
+      return { q: `${a}${e ? V('e') : `(${b})`}<sup>${e ? X : poly([1, h])}</sup>${addConst(k).replace(/(\d)$/, '$1')} = ${dc(N, 1).replace(/\.0$/, '')}`, a: `${X} ≈ ${dc(e ? Math.log((N - k) / a) : x, 3)}`,
+        work: [`${wkCsub(k)} both sides: ${a}${base}<sup>${ex}</sup> = ${Nk}`, `Divide both sides by ${a}: ${base}<sup>${ex}</sup> = ${rhs}`,
+          ...(e ? [`Take ln of both sides: ${X} = ln ${rhs}`, `Calculate: ${X} ≈ ${dc(Math.log((N - k) / a), 3)}`]
+            : [`Rewrite in log form and use change of base: ${ex} = ${F(`log(${Nk}/${a})`, `log ${b}`)} ≈ ${wkCn(x + h)}`, `${wkCsub(h)} both sides: ${X} ≈ ${dc(x, 3)}`])] }; }
     let b1, b2; do { b1 = pick([2, 3, 4, 5, 6, 7]); b2 = pick([2, 3, 4, 5, 6, 7]); } while (b1 === b2 || Math.log(b1) / Math.log(b2) % 1 === 0); const h1 = rnz(-5, 5), h2 = rnz(-5, 5);
-    const x = (h2 * Math.log(b2) - h1 * Math.log(b1)) / (Math.log(b1) - Math.log(b2));
-    return { q: `${b1}<sup>${poly([1, h1])}</sup> = ${b2}<sup>${poly([1, h2])}</sup>`, a: `${X} ≈ ${dc(x, 3)}` };
+    const x = (h2 * Math.log(b2) - h1 * Math.log(b1)) / (Math.log(b1) - Math.log(b2)), lt = (h, b) => `${h > 0 ? '+' : M} ${Math.abs(h) === 1 ? '' : Math.abs(h) + ' '}log ${b}`, l1 = (h, b) => `${h < 0 ? M : ''}${Math.abs(h) === 1 ? '' : Math.abs(h) + ' '}log ${b}`;
+    return { q: `${b1}<sup>${poly([1, h1])}</sup> = ${b2}<sup>${poly([1, h2])}</sup>`, a: `${X} ≈ ${dc(x, 3)}`,
+      work: [`Take the log of both sides: (${poly([1, h1])}) log ${b1} = (${poly([1, h2])}) log ${b2}`, `Distribute: ${X} log ${b1} ${lt(h1, b1)} = ${X} log ${b2} ${lt(h2, b2)}`,
+        `Collect the ${X}-terms: ${X}(log ${b1} ${M} log ${b2}) = ${l1(h2, b2)} ${lt(-h1, b1)}`, `Divide: ${X} = ${F(`${l1(h2, b2)} ${lt(-h1, b1)}`, `log ${b1} ${M} log ${b2}`)}`, `Calculate: ${X} ≈ ${dc(x, 3)}`] };
   } },
   { id: 'logeq', n: 'Solve logarithmic equations', dir: 'Solve each equation. Check for extraneous solutions.', gen(d) {
-    if (d === 1) { const b = pick([2, 3, 4, 5]), k = ri(1, b === 2 ? 5 : 3), a = ri(1, 5), x = ri(-4, 15), c = b ** k - a * x; return { q: `${LG(b, poly([a, c]))} = ${k}`, a: `${X} = ${sn(x)}` }; }
+    if (d === 1) { const b = pick([2, 3, 4, 5]), k = ri(1, b === 2 ? 5 : 3), a = ri(1, 5), x = ri(-4, 15), c = b ** k - a * x; return { q: `${LG(b, poly([a, c]))} = ${k}`, a: `${X} = ${sn(x)}`,
+      work: [`Rewrite in exponential form: ${poly([a, c])} = ${b}<sup>${k}</sup> = ${b ** k}`, ...wkClin(a, c, b ** k), `Check: the argument is ${b ** k} > 0 ✓, so ${X} = ${sn(x)}`] }; }
     if (d === 2) {
       if (R() < 0.6) { const b = pick([2, 3, 6]), a = ri(1, 6); let r, N, k; for (let t = 0; t < 60; t++) { k = ri(2, b === 2 ? 7 : 3); N = b ** k; for (r = a + 1; r < N; r++) if (r * (r - a) === N) break; if (r * (r - a) === N) break; } if (r * (r - a) !== N) return this.gen(d);
-        return { q: `${LG(b, X)} + ${LG(b, `(${shiftIn(a)})`)} = ${k}`, a: `${X} = ${r} (${X} = ${sn(a - r)} is extraneous)` }; }
-      const m = ri(2, 6), x0 = ri(2, 9); return { q: `2 log ${X} + log ${m} = log ${m * x0} + log ${X}`, a: `${X} = ${x0} (${X} = 0 is extraneous)` };
+        return { q: `${LG(b, X)} + ${LG(b, `(${shiftIn(a)})`)} = ${k}`, a: `${X} = ${r} (${X} = ${sn(a - r)} is extraneous)`,
+          work: [`Product rule: ${LG(b, `${X}(${shiftIn(a)})`)} = ${k}`, `Exponential form: ${X}(${shiftIn(a)}) = ${b}<sup>${k}</sup> = ${N}`, `Set equal to 0: ${poly([1, -a, -N])} = 0`, `Factor: ${facStr(r)}${facStr(a - r)} = 0, so ${X} = ${r} or ${X} = ${sn(a - r)}`,
+            `Check: ${X} = ${sn(a - r)} gives ${LG(b, sn(a - r))}, the log of a negative number, so it is extraneous`, `Solution: ${X} = ${r} (${X} = ${sn(a - r)} is extraneous)`] }; }
+      const m = ri(2, 6), x0 = ri(2, 9); return { q: `2 log ${X} + log ${m} = log ${m * x0} + log ${X}`, a: `${X} = ${x0} (${X} = 0 is extraneous)`,
+        work: [`Power and product rules: log(${m}${X}<sup>2</sup>) = log(${m * x0}${X})`, `Set the arguments equal: ${m}${X}<sup>2</sup> = ${m * x0}${X}`, `Set equal to 0 and factor: ${m}${X}(${shiftIn(x0)}) = 0, so ${X} = 0 or ${X} = ${x0}`, `log 0 does not exist, so ${X} = 0 is extraneous`, `Solution: ${X} = ${x0} (${X} = 0 is extraneous)`] };
     }
-    if (R() < 0.5) { const p = pick([2, 3]), qq = pick([3, 2].filter(v => v !== p)), A = pick([3, 5, 6, 7]), B = ri(2, 6), m = ri(1, 3); return { q: `${LG(p, A)} + ${LG(qq, B)} = ${LG(qq, B * qq ** m)} − ${LG(p, X)}`, a: `${X} = ${new Q(p ** m, A).h()}` }; }
-    const a = ri(1, 6), r = ri(1, 8); return { q: `ln ${X} + ln(${shiftIn(-a)}) = ln ${r * (r + a)}`, a: `${X} = ${r} (${X} = ${sn(-r - a)} is extraneous)` };
+    if (R() < 0.5) { const p = pick([2, 3]), qq = pick([3, 2].filter(v => v !== p)), A = pick([3, 5, 6, 7]), B = ri(2, 6), m = ri(1, 3); return { q: `${LG(p, A)} + ${LG(qq, B)} = ${LG(qq, B * qq ** m)} − ${LG(p, X)}`, a: `${X} = ${new Q(p ** m, A).h()}`,
+      work: [`Group logs with the same base: ${LG(p, A)} + ${LG(p, X)} = ${LG(qq, B * qq ** m)} − ${LG(qq, B)}`, `Product rule on the left, quotient rule on the right: ${LG(p, `${A}${X}`)} = ${LG(qq, F(B * qq ** m, B))} = ${LG(qq, qq ** m)} = ${m}`, `Exponential form: ${A}${X} = ${p}<sup>${m}</sup> = ${p ** m}`, `Divide by ${A}: ${X} = ${new Q(p ** m, A).h()}`] }; }
+    const a = ri(1, 6), r = ri(1, 8); return { q: `ln ${X} + ln(${shiftIn(-a)}) = ln ${r * (r + a)}`, a: `${X} = ${r} (${X} = ${sn(-r - a)} is extraneous)`,
+      work: [`Product rule: ln(${X}(${shiftIn(-a)})) = ln ${r * (r + a)}`, `Set the arguments equal: ${poly([1, a, 0])} = ${r * (r + a)}`, `Set equal to 0: ${poly([1, a, -r * (r + a)])} = 0`, `Factor: ${facStr(r)}${facStr(-r - a)} = 0, so ${X} = ${r} or ${X} = ${sn(-r - a)}`,
+        `Check: ln(${sn(-r - a)}) is not a real number, so ${X} = ${sn(-r - a)} is extraneous`, `Solution: ${X} = ${r} (${X} = ${sn(-r - a)} is extraneous)`] };
   } },
   { id: 'inverse', n: 'Inverses of exponential & log functions', dir: 'Find the inverse of each function.', gen(d) {
     const b = pick([2, 3, 4, 5]), h = rnz(-5, 5), k = rnz(-5, 5), yI = `${Y} = `;
-    if (d === 1) return R() < 0.5 ? { q: `${yI}${b}<sup>${X}</sup>`, a: `${yI}${LG(b, X)}` } : { q: `${yI}${LG(b, X)}`, a: `${yI}${b}<sup>${X}</sup>` };
-    if (d === 2) return R() < 0.5 ? { q: `${yI}${sn(k)} + ${b}<sup>${shiftIn(h)}</sup>`, a: `${yI}${LG(b, shiftIn(k))}${addConst(h)}` } : { q: `${yI}${sn(k)} + ${LG(b, shiftIn(-h))}`, a: `${yI}${b}<sup>${shiftIn(k)}</sup>${addConst(h)}` };
-    const c = ri(2, 5); return { q: `${yI}${c}(${b})<sup>${shiftIn(h)}</sup>${addConst(k)}`, a: `${yI}${LG(b, F(shiftIn(k), c))}${addConst(h)}` };
+    const sw = `Swap ${X} and ${Y}`;
+    if (d === 1) return R() < 0.5 ? { q: `${yI}${b}<sup>${X}</sup>`, a: `${yI}${LG(b, X)}`, work: [`${sw}: ${X} = ${b}<sup>${Y}</sup>`, `Rewrite in log form: ${Y} = ${LG(b, X)}`] } : { q: `${yI}${LG(b, X)}`, a: `${yI}${b}<sup>${X}</sup>`, work: [`${sw}: ${X} = ${LG(b, Y)}`, `Rewrite in exponential form: ${Y} = ${b}<sup>${X}</sup>`] };
+    if (d === 2) return R() < 0.5 ? { q: `${yI}${sn(k)} + ${b}<sup>${shiftIn(h)}</sup>`, a: `${yI}${LG(b, shiftIn(k))}${addConst(h)}`,
+        work: [`${sw}: ${X} = ${sn(k)} + ${b}<sup>${shiftIn(h, 'y')}</sup>`, `${wkCsub(k)} both sides: ${shiftIn(k)} = ${b}<sup>${shiftIn(h, 'y')}</sup>`, `Rewrite in log form: ${shiftIn(h, 'y')} = ${LG(b, shiftIn(k))}`, `${wkCsub(-h)} both sides: ${Y} = ${LG(b, shiftIn(k))}${addConst(h)}`] }
+      : { q: `${yI}${sn(k)} + ${LG(b, shiftIn(-h))}`, a: `${yI}${b}<sup>${shiftIn(k)}</sup>${addConst(-h)}`,
+        work: [`${sw}: ${X} = ${sn(k)} + ${LG(b, shiftIn(-h, 'y'))}`, `${wkCsub(k)} both sides: ${shiftIn(k)} = ${LG(b, shiftIn(-h, 'y'))}`, `Rewrite in exponential form: ${shiftIn(-h, 'y')} = ${b}<sup>${shiftIn(k)}</sup>`, `${wkCsub(h)} both sides: ${Y} = ${b}<sup>${shiftIn(k)}</sup>${addConst(-h)}`] };
+    const c = ri(2, 5); return { q: `${yI}${c}(${b})<sup>${shiftIn(h)}</sup>${addConst(k)}`, a: `${yI}${LG(b, F(shiftIn(k), c))}${addConst(h)}`,
+      work: [`${sw}: ${X} = ${c}(${b})<sup>${shiftIn(h, 'y')}</sup>${addConst(k)}`, `${wkCsub(k)} both sides: ${shiftIn(k)} = ${c}(${b})<sup>${shiftIn(h, 'y')}</sup>`, `Divide by ${c}: ${F(shiftIn(k), c)} = ${b}<sup>${shiftIn(h, 'y')}</sup>`, `Rewrite in log form: ${shiftIn(h, 'y')} = ${LG(b, F(shiftIn(k), c))}`, `${wkCsub(-h)} both sides: ${Y} = ${LG(b, F(shiftIn(k), c))}${addConst(h)}`] };
   } },
   { id: 'graph', n: 'Graph exponential & log functions', dir: 'Graph each function. State the asymptote, domain, and range.', grid: true, gen(d) {
     const h = rnz(-4, 4), k = rnz(-5, 5), b = pick(d === 1 ? [2, 3] : [2, 3, new Q(1, 2), new Q(1, 3)]); const bh = b instanceof Q ? `(${b.h()})` : b;
     const a = d === 3 ? pick([-2, 2, -1]) : pick([1, -1]);
-    if (R() < 0.6) return { q: `${Y} = ${k === 0 ? '' : sn(k) + ' '}${a < 0 ? (k === 0 ? M : M + ' ') : k === 0 ? '' : '+ '}${Math.abs(a) === 1 ? '' : Math.abs(a)}${bh}<sup>${shiftIn(-h)}</sup>`, a: `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} ${a > 0 ? '>' : '<'} ${sn(k)}`, w: [`Asymptote ${Y} = ${sn(-h)}; D: all real numbers; R: ${Y} ${a > 0 ? '>' : '<'} ${sn(-h)}`, `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} ${a > 0 ? '<' : '>'} ${sn(k)}`, `Asymptote ${X} = ${sn(-h)}; D: ${X} > ${sn(-h)}; R: all real numbers`] };
-    const bb = b instanceof Q ? 2 : b; return { q: `${Y} = ${sn(k)} ${a > 0 ? '+' : M} ${Math.abs(a) === 1 ? '' : Math.abs(a)}${LG(bb, shiftIn(-h))}`, a: `Asymptote ${X} = ${sn(-h)}; D: ${X} > ${sn(-h)}; R: all real numbers`, w: [`Asymptote ${X} = ${sn(h)}; D: ${X} > ${sn(h)}; R: all real numbers`, `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} > ${sn(k)}`, `Asymptote ${X} = ${sn(-h)}; D: all real numbers; R: ${Y} > ${sn(k)}`] };
+    const B = q(b), ePt = j => pt(-h + j, B.pow(j).mul(a).add(k)), bb0 = b instanceof Q ? 2 : b;
+    if (R() < 0.6) return { q: `${Y} = ${k === 0 ? '' : sn(k) + ' '}${a < 0 ? (k === 0 ? M : M + ' ') : k === 0 ? '' : '+ '}${Math.abs(a) === 1 ? '' : Math.abs(a)}${bh}<sup>${shiftIn(-h)}</sup>`, a: `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} ${a > 0 ? '>' : '<'} ${sn(k)}`,
+      work: [`The vertical shift is ${sn(k)}, so the horizontal asymptote is ${Y} = ${sn(k)}`, `Key points (exponent = ${M}1, 0, 1): ${ePt(-1)}, ${ePt(0)}, ${ePt(1)}`, `Any ${X} can be an exponent: D: all real numbers`, `The graph stays ${a > 0 ? 'above' : 'below'} the asymptote: R: ${Y} ${a > 0 ? '>' : '<'} ${sn(k)}`, `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} ${a > 0 ? '>' : '<'} ${sn(k)}`], w: [`Asymptote ${Y} = ${sn(-h)}; D: all real numbers; R: ${Y} ${a > 0 ? '>' : '<'} ${sn(-h)}`, `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} ${a > 0 ? '<' : '>'} ${sn(k)}`, `Asymptote ${X} = ${sn(-h)}; D: ${X} > ${sn(-h)}; R: all real numbers`] };
+    const bb = bb0; return { q: `${Y} = ${sn(k)} ${a > 0 ? '+' : M} ${Math.abs(a) === 1 ? '' : Math.abs(a)}${LG(bb, shiftIn(-h))}`, a: `Asymptote ${X} = ${sn(-h)}; D: ${X} > ${sn(-h)}; R: all real numbers`,
+      work: [`Vertical asymptote where the argument is 0: ${shiftIn(-h)} = 0, so ${X} = ${sn(-h)}`, `The argument must be positive: D: ${X} > ${sn(-h)}`, `Key points (argument = ${F(1, bb)}, 1, ${bb}): ${pt(new Q(1, bb).sub(h), k - a)}, ${pt(1 - h, k)}, ${pt(bb - h, k + a)}`, 'A log takes on every output: R: all real numbers', `Asymptote ${X} = ${sn(-h)}; D: ${X} > ${sn(-h)}; R: all real numbers`], w: [`Asymptote ${X} = ${sn(h)}; D: ${X} > ${sn(h)}; R: all real numbers`, `Asymptote ${Y} = ${sn(k)}; D: all real numbers; R: ${Y} > ${sn(k)}`, `Asymptote ${X} = ${sn(-h)}; D: all real numbers; R: ${Y} > ${sn(k)}`] };
   } },
   { id: 'growth', n: 'Growth & decay', dir: 'Complete each problem.', gen(d) {
     if (d === 1) { const g = R() < 0.5, r = ri(2, 30), b = g ? 1 + r / 100 : 1 - r / 100, a = ri(2, 90) * 10;
-      return { q: `${Y} = ${a}(${b.toFixed(2)})<sup>${V('t')}</sup> — growth or decay? By what percent per period?`, a: `${g ? 'Growth' : 'Decay'}, ${r}%`, w: [`${g ? 'Decay' : 'Growth'}, ${r}%`, `${g ? 'Growth' : 'Decay'}, ${dc(b * 100, 0)}%`, `${g ? 'Growth' : 'Decay'}, ${100 - r}%`] }; }
-    if (d === 2) { const V0 = ri(15, 45) * 1000, r = ri(8, 20), t = ri(3, 10); return { q: `A car bought for ${money(V0, 0)} loses ${r}% of its value each year. Write a model and find its value after ${t} years.`, a: `${V('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${V('t')}</sup>; ${money(V0 * (1 - r / 100) ** t)}` }; }
-    const k = ri(2, 9) / 100, g = R() < 0.5; return { q: `${V('A')} = 500${V('e')}<sup>${g ? '' : M}${k}${V('t')}</sup>. Is this growth or decay? How long until the amount ${g ? 'doubles' : 'is cut in half'}? Round to the nearest hundredth.`, a: `${g ? 'Growth' : 'Decay'}; ${V('t')} ≈ ${dc(Math.log(2) / k, 2)}` };
+      return { q: `${Y} = ${a}(${b.toFixed(2)})<sup>${V('t')}</sup> — growth or decay? By what percent per period?`, a: `${g ? 'Growth' : 'Decay'}, ${r}%`, w: [`${g ? 'Decay' : 'Growth'}, ${r}%`, `${g ? 'Growth' : 'Decay'}, ${dc(b * 100, 0)}%`, `${g ? 'Growth' : 'Decay'}, ${100 - r}%`],
+        work: [`The base ${b.toFixed(2)} is ${g ? 'greater' : 'less'} than 1, so this is ${g ? 'growth' : 'decay'}`, `Rate: ${g ? `${b.toFixed(2)} ${M} 1` : `1 ${M} ${b.toFixed(2)}`} = ${(r / 100).toFixed(2)} = ${r}%`, `${g ? 'Growth' : 'Decay'}, ${r}%`] }; }
+    if (d === 2) { const V0 = ri(15, 45) * 1000, r = ri(8, 20), t = ri(3, 10); return { q: `A car bought for ${money(V0, 0)} loses ${r}% of its value each year. Write a model and find its value after ${t} years.`, a: `${V('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${V('t')}</sup>; ${money(V0 * (1 - r / 100) ** t)}`,
+      work: [`Decay factor: 1 ${M} ${(r / 100).toFixed(2)} = ${(1 - r / 100).toFixed(2)}`, `Model: ${V('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${V('t')}</sup>`, `Substitute ${V('t')} = ${t}: ${V('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${t}</sup> ≈ ${money(V0 * (1 - r / 100) ** t)}`] }; }
+    const k = ri(2, 9) / 100, g = R() < 0.5; return { q: `${V('A')} = 500${V('e')}<sup>${g ? '' : M}${k}${V('t')}</sup>. Is this growth or decay? How long until the amount ${g ? 'doubles' : 'is cut in half'}? Round to the nearest hundredth.`, a: `${g ? 'Growth' : 'Decay'}; ${V('t')} ≈ ${dc(Math.log(2) / k, 2)}`,
+      work: [`The exponent's coefficient is ${g ? 'positive' : 'negative'}, so this is ${g ? 'growth' : 'decay'}`, `Set ${V('A')} = ${g ? 1000 : 250}: ${g ? 1000 : 250} = 500${V('e')}<sup>${g ? '' : M}${k}${V('t')}</sup>`, `Divide by 500: ${V('e')}<sup>${g ? '' : M}${k}${V('t')}</sup> = ${g ? 2 : F(1, 2)}`,
+        `Take ln of both sides: ${g ? '' : M}${k}${V('t')} = ${g ? 'ln 2' : `ln ${F(1, 2)} = ${M}ln 2`}`, `Divide by ${k}: ${V('t')} = ${F('ln 2', k)} ≈ ${dc(Math.log(2) / k, 2)}`] };
   } },
   { id: 'interest', n: 'Compound & continuous interest', dir: 'Use A = P(1 + r/n)<sup>nt</sup> or A = Pe<sup>rt</sup>.', gen(d) {
     const P = ri(10, 200) * 50, r = ri(15, 80) / 10, t = ri(2, 20), nn = pick([[1, 'annually'], [4, 'quarterly'], [12, 'monthly'], [365, 'daily']]);
@@ -1870,56 +1971,83 @@ poly: [
 ],
 rad: [
   [[1], 'Falling object', () => { const h = ri(20, 400);
-    return { q: `The time ${I('t')} (seconds) for an object to fall ${I('h')} feet is ${I('t')} = ${rad(F(I('h'), 16))}. How long does it take to fall ${h} feet? Round to the nearest tenth.`, a: `${dc(Math.sqrt(h / 16))} s` }; }],
+    return { q: `The time ${I('t')} (seconds) for an object to fall ${I('h')} feet is ${I('t')} = ${rad(F(I('h'), 16))}. How long does it take to fall ${h} feet? Round to the nearest tenth.`, a: `${dc(Math.sqrt(h / 16))} s`,
+      work: [`Substitute ${I('h')} = ${h}: ${I('t')} = ${rad(F(h, 16))}`, `Divide: ${I('t')} = ${rad(wkCn(h / 16))}`, `Take the square root: ${I('t')} ≈ ${dc(Math.sqrt(h / 16))} s`] }; }],
   [[1], 'Seeing the horizon', () => { const h = ri(5, 300);
-    return { q: `From ${I('h')} feet up, you can see about ${I('d')} = ${rad(`1.5${I('h')}`)} miles to the horizon. How far can you see from ${h} feet up? Round to the nearest tenth.`, a: `${dc(Math.sqrt(1.5 * h))} mi` }; }],
+    return { q: `From ${I('h')} feet up, you can see about ${I('d')} = ${rad(`1.5${I('h')}`)} miles to the horizon. How far can you see from ${h} feet up? Round to the nearest tenth.`, a: `${dc(Math.sqrt(1.5 * h))} mi`,
+      work: [`Substitute ${I('h')} = ${h}: ${I('d')} = ${rad(`1.5(${h})`)}`, `Multiply: ${I('d')} = ${rad(wkCn(1.5 * h))}`, `Take the square root: ${I('d')} ≈ ${dc(Math.sqrt(1.5 * h))} mi`] }; }],
   [[1], 'Ladder from the wall', () => { const L = ri(12, 30), h = ri(Math.ceil(L * 0.6), L - 1);
-    return { q: `A ${L} ft ladder reaches ${h} ft up a wall. Using ${I('d')} = ${rad(`${I('L')}<sup>2</sup> − ${I('h')}<sup>2</sup>`)}, how far is the base of the ladder from the wall? Round to the nearest tenth.`, a: `${dc(Math.sqrt(L * L - h * h))} ft` }; }],
+    return { q: `A ${L} ft ladder reaches ${h} ft up a wall. Using ${I('d')} = ${rad(`${I('L')}<sup>2</sup> − ${I('h')}<sup>2</sup>`)}, how far is the base of the ladder from the wall? Round to the nearest tenth.`, a: `${dc(Math.sqrt(L * L - h * h))} ft`,
+      work: [`Substitute ${I('L')} = ${L} and ${I('h')} = ${h}: ${I('d')} = ${rad(`${L}<sup>2</sup> − ${h}<sup>2</sup>`)}`, `Square and subtract: ${I('d')} = ${rad(`${L * L} − ${h * h}`)} = ${rad(L * L - h * h)}`, `Take the square root: ${I('d')} ≈ ${dc(Math.sqrt(L * L - h * h))} ft`] }; }],
   [[1, 2], 'Ocean wave speed', () => { const dd = ri(4, 400), mm = ri(2, 15);
-    return R() < 0.5 ? { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How fast does a wave move in water ${dd} ft deep? Round to the nearest tenth.`, a: `${dc(3 * Math.sqrt(dd))} knots` }
-      : { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How deep is the water if a wave travels ${3 * mm} knots?`, a: `${mm * mm} ft` }; }],
+    return R() < 0.5 ? { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How fast does a wave move in water ${dd} ft deep? Round to the nearest tenth.`, a: `${dc(3 * Math.sqrt(dd))} knots`,
+        work: [`Substitute ${I('d')} = ${dd}: ${I('s')} = 3${rad(dd)}`, `${rad(dd)} ≈ ${wkCn(Math.sqrt(dd))}`, `Multiply by 3: ${I('s')} ≈ ${dc(3 * Math.sqrt(dd))} knots`] }
+      : { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How deep is the water if a wave travels ${3 * mm} knots?`, a: `${mm * mm} ft`,
+        work: [`Substitute ${I('s')} = ${3 * mm}: ${3 * mm} = 3${rad(I('d'))}`, `Divide by 3: ${rad(I('d'))} = ${mm}`, `Square both sides: ${I('d')} = ${mm}<sup>2</sup> = ${mm * mm} ft`] }; }],
   [[2], 'Cyclist air resistance', () => { const k = pick([0.004, 0.005, 0.006]), Rr = ri(2, 9);
-    return { q: `The air resistance ${I('R')} (pounds) on a cyclist is ${I('R')} = ${k}${I('s')}<sup>2</sup>, where ${I('s')} is speed in mph. How fast is a cyclist going who feels ${Rr} pounds of resistance? Round to the nearest tenth.`, a: `${dc(Math.sqrt(Rr / k))} mph` }; }],
+    return { q: `The air resistance ${I('R')} (pounds) on a cyclist is ${I('R')} = ${k}${I('s')}<sup>2</sup>, where ${I('s')} is speed in mph. How fast is a cyclist going who feels ${Rr} pounds of resistance? Round to the nearest tenth.`, a: `${dc(Math.sqrt(Rr / k))} mph`,
+      work: [`Substitute ${I('R')} = ${Rr}: ${Rr} = ${k}${I('s')}<sup>2</sup>`, `Divide by ${k}: ${I('s')}<sup>2</sup> = ${wkCn(Rr / k)}`, `Take the positive square root (speed is positive): ${I('s')} = ${rad(wkCn(Rr / k))} ≈ ${dc(Math.sqrt(Rr / k))} mph`] }; }],
   [[2], 'Skid marks', () => { const f = pick([0.4, 0.6, 0.7, 0.8]), dd = ri(40, 200);
-    return { q: `Police estimate a car’s speed from skid marks with ${I('s')} = ${rad(`30${I('fd')}`)}, where ${I('d')} is the skid length in feet and ${I('f')} = ${f} for this road. Estimate the speed for a ${dd} ft skid. Round to the nearest mph.`, a: `about ${Math.round(Math.sqrt(30 * f * dd))} mph` }; }],
+    return { q: `Police estimate a car’s speed from skid marks with ${I('s')} = ${rad(`30${I('fd')}`)}, where ${I('d')} is the skid length in feet and ${I('f')} = ${f} for this road. Estimate the speed for a ${dd} ft skid. Round to the nearest mph.`, a: `about ${Math.round(Math.sqrt(30 * f * dd))} mph`,
+      work: [`Substitute ${I('f')} = ${f} and ${I('d')} = ${dd}: ${I('s')} = ${rad(`30(${f})(${dd})`)}`, `Multiply: ${I('s')} = ${rad(wkCn(30 * f * dd))}`, `Take the square root: ${I('s')} ≈ ${dc(Math.sqrt(30 * f * dd))}, about ${Math.round(Math.sqrt(30 * f * dd))} mph`] }; }],
   [[2], 'Water from a tank', () => { const h = ri(2, 30);
-    return { q: `Water leaves a hole ${h} ft below the surface of a tank at speed ${I('v')} = ${rad(`64${I('h')}`)} ft/s. How fast does it come out? Round to the nearest tenth.`, a: `${dc(Math.sqrt(64 * h))} ft/s` }; }],
+    return { q: `Water leaves a hole ${h} ft below the surface of a tank at speed ${I('v')} = ${rad(`64${I('h')}`)} ft/s. How fast does it come out? Round to the nearest tenth.`, a: `${dc(Math.sqrt(64 * h))} ft/s`,
+      work: [`Substitute ${I('h')} = ${h}: ${I('v')} = ${rad(`64(${h})`)} = ${rad(64 * h)}`, `Simplify: ${I('v')} = 8${rad(h)}`, `Calculate: ${I('v')} ≈ ${dc(Math.sqrt(64 * h))} ft/s`] }; }],
   [[2, 3], 'Animal energy (Kleiber’s law)', () => { const w = pick([16, 81, 256, 625, 10, 50, 120]);
-    return { q: `An animal that weighs ${I('w')} kg uses about ${I('E')} = 70${I('w')}<sup>3/4</sup> kilocalories per day. How much energy does a ${w} kg animal use? Round to the nearest whole number.`, a: `${Math.round(70 * w ** 0.75)} kcal` }; }],
+    return { q: `An animal that weighs ${I('w')} kg uses about ${I('E')} = 70${I('w')}<sup>3/4</sup> kilocalories per day. How much energy does a ${w} kg animal use? Round to the nearest whole number.`, a: `${Math.round(70 * w ** 0.75)} kcal`,
+      work: [`Substitute ${I('w')} = ${w}: ${I('E')} = 70(${w})<sup>3/4</sup>`, `${w}<sup>3/4</sup> = (${rad(w, 4)})<sup>3</sup> ${Number.isInteger(Math.round(w ** 0.25)) && Math.round(w ** 0.25) ** 4 === w ? `= ${Math.round(w ** 0.25)}<sup>3</sup> = ${Math.round(w ** 0.75)}` : `≈ ${wkCn(w ** 0.75)}`}`, `Multiply by 70: ${I('E')} ≈ ${Math.round(70 * w ** 0.75)} kcal`] }; }],
   [[3], 'Pendulum length', () => { const T = ri(15, 40) / 10;
-    return { q: `A pendulum’s period is ${I('T')} = 2π${rad(F(I('L'), 32))}, with ${I('T')} in seconds and ${I('L')} in feet. How long must it be for a period of ${T} seconds? Round to the nearest hundredth.`, a: `${dc(32 * (T / (2 * Math.PI)) ** 2, 2)} ft` }; }],
+    return { q: `A pendulum’s period is ${I('T')} = 2π${rad(F(I('L'), 32))}, with ${I('T')} in seconds and ${I('L')} in feet. How long must it be for a period of ${T} seconds? Round to the nearest hundredth.`, a: `${dc(32 * (T / (2 * Math.PI)) ** 2, 2)} ft`,
+      work: [`Substitute ${I('T')} = ${T}: ${T} = 2π${rad(F(I('L'), 32))}`, `Divide by 2π: ${rad(F(I('L'), 32))} = ${F(T, '2π')} ≈ ${wkCn(T / (2 * Math.PI))}`, `Square both sides: ${F(I('L'), 32)} = (${F(T, '2π')})<sup>2</sup>`, `Multiply by 32: ${I('L')} = 32(${F(T, '2π')})<sup>2</sup> ≈ ${dc(32 * (T / (2 * Math.PI)) ** 2, 2)} ft`] }; }],
   [[3], 'Planet years (Kepler)', () => { const r = pick([1.5, 5.2, 9.5, 19.2, 30.1, 2.8]);
-    return { q: `A planet ${I('r')} AU from the sun takes ${I('T')} = ${I('r')}<sup>3/2</sup> Earth years to orbit. How long is a year on a planet ${r} AU away? Round to the nearest tenth. What distance gives a year of 8 Earth years?`, a: `${dc(r ** 1.5)} years; 4 AU` }; }],
+    return { q: `A planet ${I('r')} AU from the sun takes ${I('T')} = ${I('r')}<sup>3/2</sup> Earth years to orbit. How long is a year on a planet ${r} AU away? Round to the nearest tenth. What distance gives a year of 8 Earth years?`, a: `${dc(r ** 1.5)} years; 4 AU`,
+      work: [`Substitute ${I('r')} = ${r}: ${I('T')} = ${r}<sup>3/2</sup> = (${rad(r)})<sup>3</sup> ≈ ${dc(r ** 1.5)} years`, `For ${I('T')} = 8: ${I('r')}<sup>3/2</sup> = 8`, `Raise both sides to the 2/3 power: ${I('r')} = 8<sup>2/3</sup> = (${rad(8, 3)})<sup>2</sup> = 2<sup>2</sup> = 4 AU`, `Answer: ${dc(r ** 1.5)} years; 4 AU`] }; }],
   [[3], 'Skid length from speed', () => { const f = pick([0.5, 0.6, 0.7]), s = 5 * ri(6, 14);
-    return { q: `Using ${I('s')} = ${rad(`30${I('fd')}`)} with ${I('f')} = ${f}, how long a skid would a car going ${s} mph leave? Round to the nearest foot.`, a: `about ${Math.round(s * s / (30 * f))} ft` }; }],
+    return { q: `Using ${I('s')} = ${rad(`30${I('fd')}`)} with ${I('f')} = ${f}, how long a skid would a car going ${s} mph leave? Round to the nearest foot.`, a: `about ${Math.round(s * s / (30 * f))} ft`,
+      work: [`Substitute ${I('s')} = ${s} and ${I('f')} = ${f}: ${s} = ${rad(`30(${f})${I('d')}`)} = ${rad(`${wkCn(30 * f)}${I('d')}`)}`, `Square both sides: ${s * s} = ${wkCn(30 * f)}${I('d')}`, `Divide by ${wkCn(30 * f)}: ${I('d')} = ${F(s * s, wkCn(30 * f))} ≈ ${dc(s * s / (30 * f))}, about ${Math.round(s * s / (30 * f))} ft`] }; }],
 ],
 exp: [
   [[1], 'Cooling drink', () => { const iced = R() < 0.4, a = iced ? -ri(30, 38) : ri(60, 110), b = ri(85, 95) / 100, c = ri(66, 72), t = ri(5, 20);
-    return { q: `A drink’s temperature ${I('t')} minutes after it is served is ${I('H')}(${I('t')}) = ${a > 0 ? a : M + -a}(${b})<sup>${I('t')}</sup> + ${c}. Is it hot or iced? How can you tell? Find ${I('H')}(${t}).`, a: `${a > 0 ? 'Hot (starts above room temp)' : 'Iced (starts below room temp)'}; ${dc(a * b ** t + c)}°F` }; }],
+    return { q: `A drink’s temperature ${I('t')} minutes after it is served is ${I('H')}(${I('t')}) = ${a > 0 ? a : M + -a}(${b})<sup>${I('t')}</sup> + ${c}. Is it hot or iced? How can you tell? Find ${I('H')}(${t}).`, a: `${a > 0 ? 'Hot (starts above room temp)' : 'Iced (starts below room temp)'}; ${dc(a * b ** t + c)}°F`,
+      work: [`At ${I('t')} = 0: ${I('H')}(0) = ${sn(a)} + ${c} = ${a + c}°F; the room temperature (the asymptote) is ${c}°F`, `${a + c} is ${a > 0 ? 'above' : 'below'} ${c}, so it is ${a > 0 ? 'hot' : 'iced'}`, `${I('H')}(${t}) = ${sn(a)}(${b})<sup>${t}</sup> + ${c} ≈ ${sn(a)}(${wkCn(b ** t)}) + ${c} ≈ ${dc(a * b ** t + c)}°F`] }; }],
   [[1], 'pH of a liquid', () => { const k = ri(2, 11), m = pick([1, 2, 3, 5]);
-    return { q: `pH = ${M}log[H<sup>+</sup>]. Find the pH of a liquid with [H<sup>+</sup>] = ${m === 1 ? '' : m + ' × '}10<sup>${M}${k}</sup>. Round to the nearest tenth.`, a: `${dc(-Math.log10(m * 10 ** -k))}` }; }],
+    return { q: `pH = ${M}log[H<sup>+</sup>]. Find the pH of a liquid with [H<sup>+</sup>] = ${m === 1 ? '' : m + ' × '}10<sup>${M}${k}</sup>. Round to the nearest tenth.`, a: `${dc(-Math.log10(m * 10 ** -k))}`,
+      work: m === 1 ? [`Substitute: pH = ${M}log 10<sup>${M}${k}</sup>`, `log 10<sup>${M}${k}</sup> = ${M}${k}, so pH = ${dc(k)}`] : [`Substitute: pH = ${M}log(${m} × 10<sup>${M}${k}</sup>)`, `Product rule: pH = ${M}(log ${m} + log 10<sup>${M}${k}</sup>) = ${M}(log ${m} ${M} ${k}) = ${k} ${M} log ${m}`, `log ${m} ≈ ${wkCn(Math.log10(m))}, so pH ≈ ${dc(-Math.log10(m * 10 ** -k))}`] }; }],
   [[1], 'Viral video', () => { const s = ri(50, 500), dd = ri(2, 5), t = dd * ri(3, 8);
-    return { q: `A video had ${s} views on day 0, and its views double every ${dd} days. How many views will it have after ${t} days?`, a: `${(s * 2 ** (t / dd)).toLocaleString()} views` }; }],
+    return { q: `A video had ${s} views on day 0, and its views double every ${dd} days. How many views will it have after ${t} days?`, a: `${(s * 2 ** (t / dd)).toLocaleString()} views`,
+      work: [`Model: ${I('V')} = ${s}(2)<sup>${I('t')}/${dd}</sup>`, `Number of doublings: ${t} ÷ ${dd} = ${t / dd}`, `${I('V')} = ${s}(2)<sup>${t / dd}</sup> = ${s} · ${2 ** (t / dd)} = ${(s * 2 ** (t / dd)).toLocaleString()} views`] }; }],
   [[1, 2], 'Car value', () => { const V0 = ri(15, 45) * 1000, r = ri(8, 20), t = ri(3, 10);
-    return { q: `A car bought for ${money(V0, 0)} loses ${r}% of its value each year. Write a model and find its value after ${t} years.`, a: `${I('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${I('t')}</sup>; ${money(V0 * (1 - r / 100) ** t)}` }; }],
+    return { q: `A car bought for ${money(V0, 0)} loses ${r}% of its value each year. Write a model and find its value after ${t} years.`, a: `${I('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${I('t')}</sup>; ${money(V0 * (1 - r / 100) ** t)}`,
+      work: [`Let ${I('t')} = years and ${I('V')} = value. Decay factor: 1 ${M} ${(r / 100).toFixed(2)} = ${(1 - r / 100).toFixed(2)}`, `Model: ${I('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${I('t')}</sup>`, `Substitute ${I('t')} = ${t}: ${I('V')} = ${V0}(${(1 - r / 100).toFixed(2)})<sup>${t}</sup> ≈ ${money(V0 * (1 - r / 100) ** t)}`] }; }],
   [[2], 'Coffee reaches drinking temp', () => { const a = ri(60, 110), b = ri(85, 95) / 100, c = ri(66, 72), T = Math.round(c + a * ri(20, 70) / 100);
-    return { q: `Coffee cools according to ${I('H')}(${I('t')}) = ${a}(${b})<sup>${I('t')}</sup> + ${c} (°F, ${I('t')} in minutes). Exactly when does it reach ${T}°F? Solve with logs; round to the nearest hundredth.`, a: `${I('t')} ≈ ${dc(Math.log((T - c) / a) / Math.log(b), 2)} min` }; }],
+    return { q: `Coffee cools according to ${I('H')}(${I('t')}) = ${a}(${b})<sup>${I('t')}</sup> + ${c} (°F, ${I('t')} in minutes). Exactly when does it reach ${T}°F? Solve with logs; round to the nearest hundredth.`, a: `${I('t')} ≈ ${dc(Math.log((T - c) / a) / Math.log(b), 2)} min`,
+      work: [`Set ${I('H')} = ${T}: ${T} = ${a}(${b})<sup>${I('t')}</sup> + ${c}`, `Subtract ${c}: ${T - c} = ${a}(${b})<sup>${I('t')}</sup>`, `Divide by ${a}: (${b})<sup>${I('t')}</sup> = ${F(T - c, a)}`, `Take the log of both sides: ${I('t')} = ${F(`log(${T - c}/${a})`, `log ${b}`)}`, `Calculate: ${I('t')} ≈ ${dc(Math.log((T - c) / a) / Math.log(b), 2)} min`] }; }],
   [[2], 'Town population', () => { const P = ri(8, 30) * 1000, r = ri(15, 45) / 10, N = P * pick([1.5, 2, 2.5]);
-    return { q: `A town of ${P.toLocaleString()} people grows ${r}% per year. In how many years will it reach ${N.toLocaleString()}? Round to the nearest tenth.`, a: `${dc(Math.log(N / P) / Math.log(1 + r / 100))} years` }; }],
+    return { q: `A town of ${P.toLocaleString()} people grows ${r}% per year. In how many years will it reach ${N.toLocaleString()}? Round to the nearest tenth.`, a: `${dc(Math.log(N / P) / Math.log(1 + r / 100))} years`,
+      work: [`Model: ${I('P')} = ${P}(${wkCn(1 + r / 100)})<sup>${I('t')}</sup>, ${I('t')} in years`, `Set ${I('P')} = ${N}: ${N} = ${P}(${wkCn(1 + r / 100)})<sup>${I('t')}</sup>`, `Divide by ${P}: (${wkCn(1 + r / 100)})<sup>${I('t')}</sup> = ${N / P}`, `Take the log of both sides: ${I('t')} = ${F(`log ${N / P}`, `log ${wkCn(1 + r / 100)}`)} ≈ ${dc(Math.log(N / P) / Math.log(1 + r / 100))} years`] }; }],
   [[2], 'Medicine in the body', () => { const d = pick([200, 250, 400, 500]), r = ri(12, 30), t = ri(3, 8), lim = Math.round(d * ri(10, 40) / 100);
-    return { q: `A patient takes ${d} mg of medicine, and ${r}% of what remains leaves the body each hour. How much remains after ${t} hours? When will less than ${lim} mg remain?`, a: `${dc(d * (1 - r / 100) ** t)} mg; after about ${dc(Math.log(lim / d) / Math.log(1 - r / 100))} hours` }; }],
+    return { q: `A patient takes ${d} mg of medicine, and ${r}% of what remains leaves the body each hour. How much remains after ${t} hours? When will less than ${lim} mg remain?`, a: `${dc(d * (1 - r / 100) ** t)} mg; after about ${dc(Math.log(lim / d) / Math.log(1 - r / 100))} hours`,
+      work: [`Model: ${I('A')} = ${d}(${wkCn(1 - r / 100)})<sup>${I('t')}</sup>, ${I('t')} in hours`, `After ${t} hours: ${I('A')} = ${d}(${wkCn(1 - r / 100)})<sup>${t}</sup> ≈ ${dc(d * (1 - r / 100) ** t)} mg`, `Set ${I('A')} = ${lim}: (${wkCn(1 - r / 100)})<sup>${I('t')}</sup> = ${F(lim, d)}`,
+        `Take the log of both sides: ${I('t')} = ${F(`log(${lim}/${d})`, `log ${wkCn(1 - r / 100)}`)} ≈ ${dc(Math.log(lim / d) / Math.log(1 - r / 100))}, so after about ${dc(Math.log(lim / d) / Math.log(1 - r / 100))} hours`] }; }],
   [[2], 'Earthquake strength', () => { const m1 = ri(50, 80) / 10, m2 = m1 - ri(5, 25) / 10;
-    return { q: `Each 1-point increase on the Richter scale means 10 times the shaking. How many times stronger is a magnitude ${m1} quake than a magnitude ${dc(m2)} quake? Round to the nearest whole number.`, a: `about ${Math.round(10 ** (m1 - m2))} times` }; }],
+    return { q: `Each 1-point increase on the Richter scale means 10 times the shaking. How many times stronger is a magnitude ${m1} quake than a magnitude ${dc(m2)} quake? Round to the nearest whole number.`, a: `about ${Math.round(10 ** (m1 - m2))} times`,
+      work: [`Difference in magnitude: ${m1} ${M} ${dc(m2)} = ${dc(m1 - m2)}`, `Each point multiplies by 10: 10<sup>${dc(m1 - m2)}</sup> ≈ ${wkCn(10 ** (m1 - m2))}`, `About ${Math.round(10 ** (m1 - m2))} times stronger`] }; }],
   [[2, 3], 'Savings account', () => { const P = ri(10, 200) * 50, r = ri(15, 60) / 10, t = ri(3, 15);
-    return { q: `You deposit ${money(P, 0)} at ${r}% interest for ${t} years. How much more would you have with continuous compounding than with monthly compounding?`, a: `${money(P * Math.exp(r / 100 * t))} vs ${money(P * (1 + r / 1200) ** (12 * t))}; ${money(P * Math.exp(r / 100 * t) - P * (1 + r / 1200) ** (12 * t))} more` }; }],
+    return { q: `You deposit ${money(P, 0)} at ${r}% interest for ${t} years. How much more would you have with continuous compounding than with monthly compounding?`, a: `${money(P * Math.exp(r / 100 * t))} vs ${money(P * (1 + r / 1200) ** (12 * t))}; ${money(P * Math.exp(r / 100 * t) - P * (1 + r / 1200) ** (12 * t))} more`,
+      work: [`Continuous: ${I('A')} = ${I('Pe')}<sup>${I('rt')}</sup> = ${P}${I('e')}<sup>${wkCn(r / 100)}(${t})</sup> ≈ ${money(P * Math.exp(r / 100 * t))}`, `Monthly: ${I('A')} = ${P}(1 + ${F(wkCn(r / 100), 12)})<sup>12(${t})</sup> ≈ ${money(P * (1 + r / 1200) ** (12 * t))}`, `Difference: ${money(P * Math.exp(r / 100 * t) - P * (1 + r / 1200) ** (12 * t))} more with continuous compounding`] }; }],
   [[3], 'Half-life', () => { const hl = pick([[5730, 'Carbon-14', 'years'], [28.8, 'Strontium-90', 'years'], [8, 'Iodine-131', 'days']]), pct = ri(10, 80);
-    return { q: `${hl[1]} has a half-life of ${hl[0]} ${hl[2]}. How long until only ${pct}% of a sample remains? Round to the nearest tenth.`, a: `${(+dc(hl[0] * Math.log(pct / 100) / Math.log(0.5))).toLocaleString('en-US', { minimumFractionDigits: 1 })} ${hl[2]}` }; }],
+    return { q: `${hl[1]} has a half-life of ${hl[0]} ${hl[2]}. How long until only ${pct}% of a sample remains? Round to the nearest tenth.`, a: `${(+dc(hl[0] * Math.log(pct / 100) / Math.log(0.5))).toLocaleString('en-US', { minimumFractionDigits: 1 })} ${hl[2]}`,
+      work: [`Fraction remaining after ${I('t')} ${hl[2]}: (${F(1, 2)})<sup>${I('t')}/${hl[0]}</sup>`, `Set it equal to ${pct}%: (0.5)<sup>${I('t')}/${hl[0]}</sup> = ${wkCn(pct / 100)}`, `Take the log of both sides: ${F(I('t'), hl[0])} = ${F(`log ${wkCn(pct / 100)}`, 'log 0.5')} ≈ ${wkCn(Math.log(pct / 100) / Math.log(0.5))}`,
+        `Multiply by ${hl[0]}: ${I('t')} ≈ ${(+dc(hl[0] * Math.log(pct / 100) / Math.log(0.5))).toLocaleString('en-US', { minimumFractionDigits: 1 })} ${hl[2]}`] }; }],
   [[3], 'Bacteria growth rate', () => { const P0 = ri(2, 9) * 100, t1 = ri(2, 6), P1 = Math.round(P0 * (1.2 + R())), t2 = t1 + ri(2, 6), k = Math.log(P1 / P0) / t1;
-    return { q: `A culture grows from ${P0} to ${P1} bacteria in ${t1} hours. Using ${I('P')} = ${I('P')}<sub>0</sub>${I('e')}<sup>${I('kt')}</sup>, find ${I('k')} and predict the population at ${t2} hours.`, a: `${I('k')} ≈ ${dc(k, 4)}; about ${Math.round(P0 * Math.exp(k * t2))}` }; }],
+    return { q: `A culture grows from ${P0} to ${P1} bacteria in ${t1} hours. Using ${I('P')} = ${I('P')}<sub>0</sub>${I('e')}<sup>${I('kt')}</sup>, find ${I('k')} and predict the population at ${t2} hours.`, a: `${I('k')} ≈ ${dc(k, 4)}; about ${Math.round(P0 * Math.exp(k * t2))}`,
+      work: [`Substitute: ${P1} = ${P0}${I('e')}<sup>${t1}${I('k')}</sup>`, `Divide by ${P0}: ${I('e')}<sup>${t1}${I('k')}</sup> = ${F(P1, P0)}`, `Take ln: ${t1}${I('k')} = ln ${F(P1, P0)}, so ${I('k')} = ${F(`ln(${P1}/${P0})`, t1)} ≈ ${dc(k, 4)}`, `At ${t2} hours: ${I('P')} = ${P0}${I('e')}<sup>${I('k')}(${t2})</sup> ≈ ${Math.round(P0 * Math.exp(k * t2))} bacteria`] }; }],
   [[3], 'Concert loudness', () => { const L1 = ri(60, 85), L2 = L1 + 10 * ri(1, 4);
-    return { q: `Loudness in decibels is ${I('L')} = 10 log(${F(I('I'), `${I('I')}<sub>0</sub>`)}). A concert is ${L2} dB and a busy street is ${L1} dB. How many times more intense is the concert sound?`, a: `${10 ** ((L2 - L1) / 10)} times` }; }],
+    return { q: `Loudness in decibels is ${I('L')} = 10 log(${F(I('I'), `${I('I')}<sub>0</sub>`)}). A concert is ${L2} dB and a busy street is ${L1} dB. How many times more intense is the concert sound?`, a: `${10 ** ((L2 - L1) / 10)} times`,
+      work: [`Subtract the two equations (quotient rule): ${L2} ${M} ${L1} = 10 log(${F(`${I('I')}<sub>concert</sub>`, `${I('I')}<sub>street</sub>`)})`, `Divide by 10: log(${F(`${I('I')}<sub>concert</sub>`, `${I('I')}<sub>street</sub>`)}) = ${(L2 - L1) / 10}`, `Exponential form: the ratio is 10<sup>${(L2 - L1) / 10}</sup> = ${10 ** ((L2 - L1) / 10)} times`] }; }],
   [[3], 'Rule of 72', () => { const r = ri(3, 12);
-    return { q: `The “rule of 72” says money doubles in about 72 ÷ ${I('r')} years at ${I('r')}% interest. At ${r}% compounded annually, compare the rule’s estimate with the exact doubling time.`, a: `rule: ${dc(72 / r, 2)} yr; exact: ${dc(Math.log(2) / Math.log(1 + r / 100), 2)} yr` }; }],
+    return { q: `The “rule of 72” says money doubles in about 72 ÷ ${I('r')} years at ${I('r')}% interest. At ${r}% compounded annually, compare the rule’s estimate with the exact doubling time.`, a: `rule: ${dc(72 / r, 2)} yr; exact: ${dc(Math.log(2) / Math.log(1 + r / 100), 2)} yr`,
+      work: [`Rule of 72: 72 ÷ ${r} ≈ ${dc(72 / r, 2)} years`, `Exact: solve (${wkCn(1 + r / 100)})<sup>${I('t')}</sup> = 2`, `Take the log of both sides: ${I('t')} = ${F('log 2', `log ${wkCn(1 + r / 100)}`)} ≈ ${dc(Math.log(2) / Math.log(1 + r / 100), 2)} years`, `rule: ${dc(72 / r, 2)} yr; exact: ${dc(Math.log(2) / Math.log(1 + r / 100), 2)} yr`] }; }],
 ],
 ratl: [
   [[2, 3], 'Fill and drain', () => { const a = ri(2, 8), b = a + ri(1, 8);
@@ -2009,8 +2137,10 @@ trig: [
 ],
 };
 // fix the wave-depth answer properly
-WORDS.rad[3][2] = () => { const dd = ri(4, 400); if (R() < 0.5) return { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How fast does a wave move in water ${dd} ft deep? Round to the nearest tenth.`, a: `${dc(3 * Math.sqrt(dd))} knots` };
-  const s = 3 * ri(2, 15); return { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How deep is the water if the wave travels ${s} knots?`, a: `${(s / 3) ** 2} ft` }; };
+WORDS.rad[3][2] = () => { const dd = ri(4, 400); if (R() < 0.5) return { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How fast does a wave move in water ${dd} ft deep? Round to the nearest tenth.`, a: `${dc(3 * Math.sqrt(dd))} knots`,
+    work: [`Substitute ${I('d')} = ${dd}: ${I('s')} = 3${rad(dd)}`, `${rad(dd)} ≈ ${wkCn(Math.sqrt(dd))}`, `Multiply by 3: ${I('s')} ≈ ${dc(3 * Math.sqrt(dd))} knots`] };
+  const s = 3 * ri(2, 15); return { q: `The speed of a wave in water ${I('d')} ft deep is about ${I('s')} = 3${rad(I('d'))} knots. How deep is the water if the wave travels ${s} knots?`, a: `${(s / 3) ** 2} ft`,
+    work: [`Substitute ${I('s')} = ${s}: ${s} = 3${rad(I('d'))}`, `Divide by 3: ${rad(I('d'))} = ${s / 3}`, `Square both sides: ${I('d')} = ${s / 3}<sup>2</sup> = ${(s / 3) ** 2} ft`] }; };
 
 // hook banks into the word subtopics
 for (const c of CATS) { const w = c.subs.find(s => s.word); if (!w || !WORDS[c.id]) continue;
@@ -2272,17 +2402,23 @@ Object.assign(SUB('poly', 'long'), { gen(d, o = {}) {
 
 // ---- exponentials ----
 { const s = SUB('exp', 'logsolve'), og = s.gen; Object.assign(s, { dir: o => `Solve. Round to ${o.dp === '2' ? 'two' : 'three'} decimal places.`, gen(d, o = {}) {
-  const r = og.call(this, d); if (o.dp !== '2') return r;
-  return { ...r, a: r.a.replace(/(−?)(\d+\.\d+)/, (m, s0, n) => s0 + (+n).toFixed(2)) };
+  const r = og.call(this, d); if (o.dp !== '2') return r; const r2 = s => s.replace(/(−?)(\d+\.\d+)/, (m, s0, n) => s0 + (+n).toFixed(2));
+  return { ...r, a: r2(r.a), ...(r.work ? { work: r.work.map((w, i) => i === r.work.length - 1 ? w.replace(/≈ .*$/, m0 => r2(m0)) : w) } : {}) };
 } }); }
 Object.assign(SUB('exp', 'interest'), { dir: 'Use A = P(1 + r/n)<sup>nt</sup> or A = Pe<sup>rt</sup>.', gen(d, o = {}) {
   const comp = o.comp || 'mixed', cont = comp === 'cont' || (comp === 'mixed' && R() < 0.5);
   const P = ri(10, 200) * 50, r = ri(15, 80) / 10, t = ri(2, 20), nn = pick([[1, 'annually'], [2, 'semiannually'], [4, 'quarterly'], [12, 'monthly'], [365, 'daily']]);
   const how = cont ? 'compounded continuously' : `compounded ${nn[1]}`, A = cont ? P * Math.exp(r / 100 * t) : P * (1 + r / 100 / nn[0]) ** (nn[0] * t);
-  if (d === 1) return { q: `${money(P, 0)} is invested at ${r}% ${how}. Find the balance after ${t} years.`, a: money(A) };
-  if (d === 2) return { q: `${money(P, 0)} is invested at ${r}% ${how}. How much interest is earned in ${t} years?`, a: money(A - P) };
-  const target = P * pick([2, 3, 1.5]), tt = cont ? Math.log(target / P) / (r / 100) : Math.log(target / P) / (nn[0] * Math.log(1 + r / 100 / nn[0]));
-  return { q: `How long will it take ${money(P, 0)} to grow to ${money(target, 0)} at ${r}% ${how}? Round to the nearest hundredth of a year.`, a: `${dc(tt, 2)} years` };
+  const rd = wkCn(r / 100), Av = V('A'), Tv = V('t'), fm = cont ? `${Av} = ${V('P')}${V('e')}<sup>${V('rt')}</sup>` : `${Av} = ${V('P')}(1 + ${F(V('r'), V('n'))})<sup>${V('nt')}</sup>`;
+  const sub = tv => cont ? `${P}${V('e')}<sup>${rd}(${tv})</sup>` : `${P}(1 + ${F(rd, nn[0])})<sup>${nn[0]}(${tv})</sup>`;
+  const w1 = [`Use ${fm} with ${V('P')} = ${P}, ${V('r')} = ${rd}${cont ? '' : `, ${V('n')} = ${nn[0]}`}`, `Substitute ${Tv} = ${t}: ${Av} = ${sub(t)}`, `Calculate: ${Av} ≈ ${money(A)}`];
+  if (d === 1) return { q: `${money(P, 0)} is invested at ${r}% ${how}. Find the balance after ${t} years.`, a: money(A), work: w1 };
+  if (d === 2) return { q: `${money(P, 0)} is invested at ${r}% ${how}. How much interest is earned in ${t} years?`, a: money(A - P), work: [...w1, `Interest = balance ${M} principal: ${money(A)} ${M} ${money(P)} = ${money(A - P)}`] };
+  const target = P * pick([2, 3, 1.5]), tt = cont ? Math.log(target / P) / (r / 100) : Math.log(target / P) / (nn[0] * Math.log(1 + r / 100 / nn[0])), ratio = wkCn(target / P);
+  return { q: `How long will it take ${money(P, 0)} to grow to ${money(target, 0)} at ${r}% ${how}? Round to the nearest hundredth of a year.`, a: `${dc(tt, 2)} years`,
+    work: [`Use ${fm}: ${target} = ${sub(Tv)}`, `Divide both sides by ${P}: ${cont ? `${V('e')}<sup>${rd}${Tv}</sup>` : `(1 + ${F(rd, nn[0])})<sup>${nn[0]}${Tv}</sup>`} = ${ratio}`,
+      cont ? `Take ln of both sides: ${rd}${Tv} = ln ${ratio}` : `Take ln of both sides: ${nn[0]}${Tv} · ln(1 + ${F(rd, nn[0])}) = ln ${ratio}`,
+      `Solve: ${Tv} = ${cont ? F(`ln ${ratio}`, rd) : F(`ln ${ratio}`, `${nn[0]} ln(1 + ${F(rd, nn[0])})`)} ≈ ${dc(tt, 2)} years`] };
 } });
 
 // ================= GRAPHING CALCULATOR & REGRESSION TOPICS =================
