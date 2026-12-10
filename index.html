@@ -888,6 +888,18 @@ const wkAsct = (opp, adj, o, i) => { const hy = radT(o, i), rz = (n) => (i === 1
   return [`sin A = ${F('opposite', 'hypotenuse')} = ${rz(opp)}`, `cos A = ${F('adjacent', 'hypotenuse')} = ${rz(adj)}`, `tan A = ${F('opposite', 'adjacent')} = ${gcd(opp, adj) === 1 ? fr(opp, adj) : `${F(opp, adj)} = ${fr(opp, adj)}`}`]; };
 const wkAsct1 = (opp, adj, hyp) => [`Relative to angle A: opposite = ${opp}, adjacent = ${adj}, hypotenuse = ${hyp}`, ...wkAsct(opp, adj, hyp, 1)];
 const wkAsct2 = (opp, adj, o, i) => [`Pythagorean theorem: hypotenuse = ${rad(`${opp}<sup>2</sup> + ${adj}<sup>2</sup>`)} = ${rad(opp * opp + adj * adj)} = ${radT(o, i)}`, ...wkAsct(opp, adj, o, i)];
+// substitution steps for a 2×2 integer system rows [[a, b, p], [c, e, r]] with known integer solution sol = [x, y]
+function wkAsubst(E, sol, vs = [X, Y]) {
+  let best = null; E.forEach((r, i) => [0, 1].forEach(j => { const c = Math.abs(r[j]); if (c && (!best || c < best.c || (c === best.c && j > best.j))) best = { i, j, c }; }));
+  const { i, j } = best, k = 1 - j, row = E[i], oth = E[1 - i], cf = row[j], v = vs[j], w = vs[k];
+  const ex = [new Q(-row[k], cf), new Q(row[2], cf)], A = q(oth[k]).add(ex[0].mul(oth[j])), B = ex[1].mul(oth[j]);
+  const st = [`Solve the ${i ? 'second' : 'first'} equation for ${v}: ${cf === 1 ? '' : `${tsum([[cf, v]])} = ${tsum([[-row[k], w], [row[2], '']])}, so `}${v} = ${poly([ex[0], ex[1]]).replace(/<i>x<\/i>/g, w)}`];
+  st.push(`Substitute into the ${i ? 'first' : 'second'} equation: ${tsum([[oth[k], w]])} ${oth[j] < 0 ? M : '+'} ${Math.abs(oth[j]) === 1 ? '' : Math.abs(oth[j])}(${poly([ex[0], ex[1]]).replace(/<i>x<\/i>/g, w)}) = ${sn(oth[2])}`);
+  st.push(`Distribute and combine like terms: ${tsum([[A, w], [B, '']])} = ${sn(oth[2])}`);
+  st.push(...wkAlin(A, B, 0, oth[2], w));
+  st.push(`Substitute ${w} = ${sn(sol[k])}: ${v} = ${ex[0].mul(sol[k]).add(ex[1]).h()}`, `Solution: ${pt(sol[0], sol[1])}`);
+  return st;
+}
 const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
   { id: 'solve', n: 'Solve linear equations', dir: 'Solve each equation.', gen(d) {
     const x = rnz(-9, 9);
@@ -968,7 +980,7 @@ const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
       work: [`${b > 0 ? `Subtract ${b} from` : `Add ${-b} to`} all three parts: ${mid}`, ...(a === 1 ? [] : [a > 0 ? `Divide all three parts by ${a}: ${sn(k1)} ${o1} ${X} ${o2} ${sn(k2)}` : `Divide all three parts by ${sn(a)} and flip both signs: ${sn(k2)} ${o2 === '<' ? '>' : '≥'} ${X} ${o1 === '<' ? '>' : '≥'} ${sn(k1)}, i.e. ${sn(k1)} ${o1} ${X} ${o2} ${sn(k2)}`]),
         `Interval notation: ${ivl(k1, o1 === '≤', k2, o2 === '≤')}`] };
   } },
-  { id: 'systems', n: 'Systems of equations', dir: 'Solve each system.', gen(d) {
+  { id: 'systems', n: 'Systems of equations', dir: 'Solve each system.', gen(d, o = {}) {
     const x = rnz(-6, 6), y = rnz(-6, 6), sys = (...e) => `<span class="sys">${e.join('<br>')}</span>`;
     if (d === 1) { let m1, m2; do { m1 = rnz(-4, 4); m2 = rnz(-4, 4); } while (m1 === m2);
       return { q: sys(`${Y} = ${poly([m1, y - m1 * x])}`, `${Y} = ${poly([m2, y - m2 * x])}`), a: pt(x, y),
@@ -976,6 +988,7 @@ const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
           `Substitute ${X} = ${sn(x)} into the first equation: ${Y} = ${coefPre(m1)}(${sn(x)})${addConst(y - m1 * x)} = ${sn(y)}`, `Solution: ${pt(x, y)}`] }; }
     if (d === 2) { let a, b, c, e; do { a = rnz(-6, 6); b = rnz(-6, 6); c = rnz(-6, 6); e = rnz(-6, 6); } while (a * e - b * c === 0);
       const p1 = a * x + b * y, p2 = c * x + e * y, L = lcm(b, e), m1 = L / b, m2 = L / e, A = a * m1 - c * m2, P = p1 * m1 - p2 * m2;
+      if (o.method === 'sub') return { q: sys(`${tsum([[a, X], [b, Y]])} = ${sn(p1)}`, `${tsum([[c, X], [e, Y]])} = ${sn(p2)}`), a: pt(x, y), work: wkAsubst([[a, b, p1], [c, e, p2]], [x, y]) };
       return { q: sys(`${tsum([[a, X], [b, Y]])} = ${sn(p1)}`, `${tsum([[c, X], [e, Y]])} = ${sn(p2)}`), a: pt(x, y),
         work: [`${m1 === 1 && m2 === 1 ? 'The ' + Y + '-terms already match' : `Multiply ${[m1 !== 1 ? `the first equation by ${sn(m1)}` : '', m2 !== 1 ? `the second by ${sn(m2)}` : ''].filter(Boolean).join(' and ')} so the ${Y}-terms match`}: ${tsum([[a * m1, X], [L, Y]])} = ${sn(p1 * m1)} and ${tsum([[c * m2, X], [L, Y]])} = ${sn(p2 * m2)}`,
           `Subtract the equations to eliminate ${Y}: ${tsum([[A, X]])} = ${sn(P)}`, ...(A !== 1 ? [`Divide by ${sn(A)}: ${X} = ${sn(x)}`] : []),
@@ -1092,7 +1105,7 @@ const ORDER = { id: 'oops', name: 'Order of operations', subs: [
     if (d === 2) return { q: `${coefPre(a)}(${poly([b, c])}) − ${Math.abs(e) === 1 ? '' : Math.abs(e)}(${poly([f, g])})`, a: poly(padd(pscale([b, c], a), pscale([f, g], -Math.abs(e)))),
       work: [`Distribute ${sn(a)} and ${M}${E}: ${tsum([[a * b, X], [a * c, ''], [-E * f, X], [-E * g, '']])}`, `Combine like terms: ${poly(padd(pscale([b, c], a), pscale([f, g], -Math.abs(e))))}`] };
     const h = ri(2, 5); // a x(bx + c) − |e|(x^2 + f x) − h[x − g x]
-    return { q: `${coefPre(a)}${X}(${poly([b, c])}) − ${Math.abs(e) === 1 ? '' : Math.abs(e)}(${poly([1, f, 0])}) − ${h}[${X} ${g < 0 ? '+' : M} ${Math.abs(g)}${X}]`,
+    return { q: `${coefPre(a)}${X}(${poly([b, c])}) − ${Math.abs(e) === 1 ? '' : Math.abs(e)}(${poly([1, f, 0])}) − ${h}[${X} ${g < 0 ? '+' : M} ${Math.abs(g) === 1 ? '' : Math.abs(g)}${X}]`,
       a: poly(padd(padd(pscale([b, c, 0], a), pscale([1, f, 0], -Math.abs(e))), [-h * (1 - g), 0])),
       work: [`Combine inside the brackets: ${X} ${g < 0 ? '+' : M} ${Math.abs(g) === 1 ? '' : Math.abs(g)}${X} = ${poly([1 - g, 0])}`, `Distribute: ${tsum([[a * b, X2], [a * c, X], [-E, X2], [-E * f, X], [-h * (1 - g), X]])}`,
         `Combine like terms: ${poly(padd(padd(pscale([b, c, 0], a), pscale([1, f, 0], -Math.abs(e))), [-h * (1 - g), 0]))}`] };
@@ -1101,7 +1114,7 @@ const ORDER = { id: 'oops', name: 'Order of operations', subs: [
     if (d === 1) { const p = pick([12, 15, 18]), k = pick([6, 8, 9]), A = ri(2, 4), Kk = ri(1, 5), c = pick([5, 10]);
       return { q: `Movie tickets cost ${money(p, 0)} for adults and ${money(k, 0)} for kids. A family buys ${A} adult and ${Kk} kid tickets and uses a ${money(c, 0)} coupon. What is the total?`, a: `${A} × ${p} + ${Kk} × ${k} − ${c} = ${money(A * p + Kk * k - c, 0)}` }; }
     if (d === 2) { const c = ri(2, 4), k = ri(2, 6), b = c * k, t = ri(2, 4), a = b + c * t; const dd = ri(2, 3); const wrong = (a - b) / c * dd;
-      return { q: `A student says ${a} − ${b} ÷ ${c} × ${dd} = ${wrong}. Find the correct value and explain the mistake.`, a: `${a - k * dd}; the student subtracted before dividing and multiplying`, w: [`${wrong}; the student is correct`, `${a - b / (c * dd)}; multiply before dividing`] }; }
+      return { q: `A student says ${a} − ${b} ÷ ${c} × ${dd} = ${wrong}. Find the correct value and explain the mistake.`, a: `${sn(a - k * dd)}; the student subtracted before dividing and multiplying`, w: [`${sn(wrong)}; the student is correct`, `${sn(a - b / (c * dd))}; multiply before dividing`] }; }
     const l = ri(12, 20), w = ri(10, 15), l2 = ri(3, 6), w2 = ri(3, 5), pr = pick([3, 4, 5, 6]);
     return { q: `A room is ${l} ft by ${w} ft. A ${l2} ft by ${w2} ft closet will not be carpeted. Carpet costs ${money(pr, 0)} per square foot plus a ${money(75, 0)} installation fee. Find the total cost.`, a: `(${l} × ${w} − ${l2} × ${w2}) × ${pr} + 75 = ${money((l * w - l2 * w2) * pr + 75, 0)}` };
   } },
@@ -1914,7 +1927,7 @@ lin: [
   [[2], 'Savings race', () => { const a = ri(5, 15), b = a + ri(3, 12), w = ri(4, 20), B = ri(20, 100), A = B + (b - a) * w;
     return { q: `Maya has ${money(A, 0)} saved and adds ${money(a, 0)} each week. Jordan has ${money(B, 0)} saved and adds ${money(b, 0)} each week. In how many weeks will they have the same amount?`, a: `${w} weeks (${money(A + a * w, 0)} each)`,
       work: [`Let ${I('w')} = weeks. Maya: ${A} + ${a}${I('w')}; Jordan: ${B} + ${b}${I('w')}`, `Set them equal: ${A} + ${a}${I('w')} = ${B} + ${b}${I('w')}`, `Subtract ${a}${I('w')} and ${B}: ${A - B} = ${b - a}${I('w')}`, `Divide by ${b - a}: ${I('w')} = ${w}`, `Each has ${A} + ${a}(${w}) = ${A + a * w}: ${w} weeks (${money(A + a * w, 0)} each)`] }; }],
-  [[2, 3], 'Laptop depreciation', () => { const P = ri(8, 20) * 100, t = ri(2, 4), drop = ri(1, 3) * 100, Vt = P - drop * t, k = t + ri(1, 3);
+  [[2, 3], 'Laptop depreciation', () => { let P, t, drop, k; do { P = ri(8, 20) * 100; t = ri(2, 4); drop = ri(1, 3) * 100; k = t + ri(1, 3); } while (P - drop * k <= 0); const Vt = P - drop * t;
     return { q: `A laptop bought for ${money(P, 0)} is worth ${money(Vt, 0)} after ${t} years. Assuming its value drops linearly, write an equation for its value ${I('V')} after ${I('t')} years and find its value after ${k} years.`, a: `${I('V')} = ${P} − ${drop}${I('t')}; ${money(P - drop * k, 0)}`,
       work: [`Use the points (0, ${P}) and (${t}, ${sn(Vt)}): slope = ${F(`${sn(Vt)} − ${P}`, `${t} − 0`)} = ${F(Vt - P, t)} = ${M}${drop} dollars per year`, `The starting value is the ${I('V')}-intercept: ${I('V')} = ${P} − ${drop}${I('t')}`, `Substitute ${I('t')} = ${k}: ${I('V')} = ${P} − ${drop}(${k}) = ${sn(P - drop * k)}`, `After ${k} years it is worth ${money(P - drop * k, 0)}`] }; }],
   [[3], 'Play tickets (system)', () => { const a = pick([12, 15, 18, 20]), s = pick([6, 8, 9, 10]), A = ri(40, 150), S = ri(40, 200);
@@ -1939,7 +1952,7 @@ oops: [
   [[1], 'Football score', () => { const td = ri(1, 5), xp = ri(0, td), fg = ri(0, 4), sf = ri(0, 1);
     return { q: `A team scores ${td} touchdowns (6 points each), ${xp} extra points (1 point each), ${fg} field goals (3 points each), and ${sf} safet${sf === 1 ? 'y' : 'ies'} (2 points each). Write one expression for the score and evaluate it.`, a: `6 × ${td} + ${xp} + 3 × ${fg} + 2 × ${sf} = ${6 * td + xp + 3 * fg + 2 * sf}`,
       work: [`Points = (points per score) × (number of scores), added up: 6 × ${td} + ${xp} + 3 × ${fg} + 2 × ${sf}`, `Multiply first: ${6 * td} + ${xp} + ${3 * fg} + ${2 * sf}`, `Add: ${6 * td + xp + 3 * fg + 2 * sf} points`] }; }],
-  [[1, 2], 'Bake sale', () => { const dz = ri(2, 6), pd = pick([8, 9, 10, 12]), s = ri(4, 15), ps = pick([1, 2]), c = ri(10, 25);
+  [[1, 2], 'Bake sale', () => { let dz, pd, s, ps, c; do { dz = ri(2, 6); pd = pick([8, 9, 10, 12]); s = ri(4, 15); ps = pick([1, 2]); c = ri(10, 25); } while (dz * pd + s * ps - c <= 0);
     return { q: `At a bake sale, cookies cost ${money(pd, 0)} per dozen or ${money(ps, 0)} each. The club sold ${dz} dozen and ${s} single cookies, then paid ${money(c, 0)} for supplies. Write one expression for the profit and evaluate it.`, a: `${dz} × ${pd} + ${s} × ${ps} − ${c} = ${money(dz * pd + s * ps - c, 0)}`,
       work: [`Profit = money from dozens + money from singles − supplies: ${dz} × ${pd} + ${s} × ${ps} − ${c}`, `Multiply first: ${dz * pd} + ${s * ps} − ${c}`, `Add and subtract left to right: ${dz * pd + s * ps} − ${c} = ${sn(dz * pd + s * ps - c)}`, `The profit is ${money(dz * pd + s * ps - c, 0)}`] }; }],
   [[1, 2], 'Average temperature', () => { let t; do { t = [ri(-8, 25), ri(-8, 25), ri(-8, 25)]; } while ((t[0] + t[1] + t[2]) % 3 !== 0);
@@ -1955,7 +1968,7 @@ oops: [
     return { q: `A room is ${l} ft by ${w} ft. A ${l2} ft by ${w2} ft closet will not be carpeted. Carpet costs ${money(pr, 0)} per square foot plus a ${money(f, 0)} installation fee. Write one expression for the cost and evaluate it.`, a: `(${l} × ${w} − ${l2} × ${w2}) × ${pr} + ${f} = ${money((l * w - l2 * w2) * pr + f, 0)}`,
       work: [`Carpeted area = room − closet; multiply by the price per square foot, then add the fee: (${l} × ${w} − ${l2} × ${w2}) × ${pr} + ${f}`, `Parentheses: ${l * w} − ${l2 * w2} = ${ar} ft²`, `Multiply: ${ar} × ${pr} = ${ar * pr}`, `Add the fee: ${ar * pr} + ${f} = ${ar * pr + f}, so ${money(ar * pr + f, 0)}`] }; }],
   [[2, 3], 'Find the mistake', () => { const c = ri(2, 4), k = ri(2, 6), b = c * k, t = ri(2, 4), a = b + c * t, dd = ri(2, 3), wrong = (a - b) / c * dd;
-    return { q: `A student says ${a} − ${b} ÷ ${c} × ${dd} = ${wrong}. Find the correct value and explain the mistake.`, a: `${a - k * dd}; the student subtracted before dividing and multiplying`, w: [`${wrong}; the student is correct`, `${a - b / (c * dd)}; multiply before dividing`],
+    return { q: `A student says ${a} − ${b} ÷ ${c} × ${dd} = ${wrong}. Find the correct value and explain the mistake.`, a: `${sn(a - k * dd)}; the student subtracted before dividing and multiplying`, w: [`${sn(wrong)}; the student is correct`, `${sn(a - b / (c * dd))}; multiply before dividing`],
       work: [`Divide and multiply (left to right) before subtracting: ${b} ÷ ${c} = ${k}, then ${k} × ${dd} = ${k * dd}`, `Subtract: ${a} − ${k * dd} = ${sn(a - k * dd)}`, `The student found ${a} − ${b} = ${a - b} first, then ${a - b} ÷ ${c} × ${dd} = ${wrong}: they subtracted before dividing and multiplying`] }; }],
   [[2], 'Car wash fundraiser', () => { const cars = ri(20, 60), p = pick([5, 8, 10]), sup = ri(20, 60), teams = pick([2, 3, 4, 5]); const tot = cars * p - sup; const adj = tot % teams; const sup2 = sup + adj;
     const pr = cars * p - sup2;
@@ -1982,7 +1995,7 @@ quadf: [
     const hm = dc(a * (xs / 2) ** 2, 1).replace(/\.0$/, '');
     return { q: `A fountain’s stream follows ${Y} = ${M}${a === 1 ? '' : a}${X}<sup>2</sup> + ${b}${X}, where ${X} is horizontal distance and ${Y} is height (feet). How far from the nozzle does the water land? How high does it get?`, a: `${xs} ft away; ${hm} ft high`,
       work: [`The water lands when ${Y} = 0: ${X}(${M}${a === 1 ? '' : a}${X} + ${b}) = 0, so ${X} = 0 (the nozzle) or ${X} = ${F(b, a)} = ${xs}`, `The highest point is halfway between the zeros: ${X} = ${xs / 2}`, `${Y} = ${M}${a === 1 ? '' : a}(${xs / 2})<sup>2</sup> + ${b}(${xs / 2}) = ${dc(-a * (xs / 2) ** 2, 1).replace(/\.0$/, '')} + ${b * xs / 2} = ${hm}`, `It lands ${xs} ft away and reaches ${hm} ft high`] }; }],
-  [[1, 2], 'Profit from cupcakes', () => { const a = pick([2, 5, 10]), x0 = ri(10, 40), b = 2 * a * x0, c = ri(100, 500);
+  [[1, 2], 'Profit from cupcakes', () => { let a, x0, c; do { a = pick([2, 5, 10]); x0 = ri(10, 40); c = ri(100, 500); } while (a * x0 * x0 - c <= 0); const b = 2 * a * x0;
     return { q: `A bakery’s weekly profit is ${I('P')}(${X}) = ${M}${a}${X}<sup>2</sup> + ${b}${X} − ${c}, where ${X} is the price of a box of cupcakes in dollars. What price gives the most profit? What is the maximum profit?`, a: `${money(x0, 0)}; ${money(a * x0 * x0 - c, 0)}`,
       work: [`The maximum is at the vertex: ${X} = ${F(`${M}${I('b')}`, `2${I('a')}`)} = ${F(M + b, `2(${M}${a})`)} = ${x0}`, `${I('P')}(${x0}) = ${M}${a}(${x0})<sup>2</sup> + ${b}(${x0}) − ${c} = ${sn(-a * x0 * x0)} + ${b * x0} − ${c} = ${sn(a * x0 * x0 - c)}`, `Price ${money(x0, 0)}; maximum profit ${money(a * x0 * x0 - c, 0)}`] }; }],
   [[2], 'Go-cart pricing', () => { const k = pick([10, 20, 25]), p = ri(20, 45), xs = ri(2, Math.floor(p / 3)), N = k * p - 2 * k * xs;
