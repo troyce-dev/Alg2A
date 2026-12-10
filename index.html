@@ -2582,49 +2582,69 @@ function regItem(kind, d, o, mode) {
     if (ys.some(y => !Number.isFinite(y)) || (['exp', 'ln', 'pwr', 'inv', 'seqexp'].includes(K) && ys.some(y => y <= 0))) continue;
     const regK = K === 'inv' ? 'pwr' : K === 'seqlin' ? 'lin' : K === 'seqexp' ? 'exp' : kind, Rg = REG[regK], F0 = Rg.fit(xs, ys);
     if (F0.c.some(c => !Number.isFinite(c))) continue;
-    const parts = [], ans = [], L = i => 'abcdefg'[i];
-    parts.push(`Use ${Rg.calc} to find the ${Rg.name} regression equation. Round values to the nearest ${rW}.`); ans.push(Rg.eq(F0.c, rp));
-    if (regK === 'lin' && d >= 2 && K === 'lin') { parts.push('State the correlation coefficient, <i>r</i>, to the nearest hundredth, and describe the correlation.'); const r = F0.r, st = Math.abs(r) >= 0.9 ? 'strong' : Math.abs(r) >= 0.6 ? 'moderate' : 'weak'; ans.push(`${V('r')} ≈ ${cr(r, 2)}; ${st} ${r > 0 ? 'positive' : 'negative'}`); }
-    if ((K === 'exp' || K === 'seqexp') && d >= 2) { const b = F0.c[1], pct = Math.abs(b - 1) * 100; parts.push(`According to your model, by what percent does the ${C.what || 'value'} ${b > 1 ? 'grow' : 'decrease'} each ${C.rate || 'term'}?`); ans.push(`About ${cr(pct, 1)}% ${b > 1 ? 'growth' : 'decay'} per ${C.rate || 'term'}`); }
+    const parts = [], ans = [], L = i => 'abcdefg'[i], cn = 'abcde';
+    const work = [`STAT → EDIT: L1 = {${xs.map(x => cr(x, C.xdp || 0)).join(', ')}}, L2 = {${ys.map(y => cr(y, C.ydp)).join(', ')}}`,
+      `STAT → CALC → ${Rg.calc} (Xlist L1, Ylist L2, store in Y1): ${F0.c.map((c, i) => `${V(cn[i])} ≈ ${cr(c, rp + 2)}`).join(', ')}`];
+    const wk = t => work.push(`(${L(ans.length - 1)}) ${t}`);
+    parts.push(`Use ${Rg.calc} to find the ${Rg.name} regression equation. Round values to the nearest ${rW}.`); ans.push(Rg.eq(F0.c, rp)); wk(`Round to the nearest ${rW}: ${Rg.eq(F0.c, rp)}`);
+    if (regK === 'lin' && d >= 2 && K === 'lin') { parts.push('State the correlation coefficient, <i>r</i>, to the nearest hundredth, and describe the correlation.'); const r = F0.r, st = Math.abs(r) >= 0.9 ? 'strong' : Math.abs(r) >= 0.6 ? 'moderate' : 'weak'; ans.push(`${V('r')} ≈ ${cr(r, 2)}; ${st} ${r > 0 ? 'positive' : 'negative'}`); wk(`With DiagnosticOn, LinReg also shows ${V('r')} ≈ ${cr(r, 4)}. |${V('r')}| ${Math.abs(r) >= 0.9 ? '≥ 0.9' : Math.abs(r) >= 0.6 ? 'is between 0.6 and 0.9' : '&lt; 0.6'} and ${V('r')} is ${r > 0 ? 'positive' : 'negative'}: ${st} ${r > 0 ? 'positive' : 'negative'} correlation`); }
+    if ((K === 'exp' || K === 'seqexp') && d >= 2) { const b = F0.c[1], pct = Math.abs(b - 1) * 100; parts.push(`According to your model, by what percent does the ${C.what || 'value'} ${b > 1 ? 'grow' : 'decrease'} each ${C.rate || 'term'}?`); ans.push(`About ${cr(pct, 1)}% ${b > 1 ? 'growth' : 'decay'} per ${C.rate || 'term'}`); wk(`The base is ${V('b')} ≈ ${cr(b, 4)}, so ${b > 1 ? `${V('b')} − 1` : `1 − ${V('b')}`} ≈ ${cr(Math.abs(b - 1), 4)}: about ${cr(pct, 1)}% ${b > 1 ? 'growth' : 'decay'} per ${C.rate || 'term'}`); }
     if (K === 'quad' && (mode === 'solve' || d >= 2)) {
       const c = F0.c, h = -c[1] / (2 * c[0]), k = evalP(c, h);
-      if (mode !== 'solve' && C.vert) { parts.push(C.vert + ' Round to the nearest tenth.'); ans.push(`Maximum ${V('y')} ≈ ${cr(k, 1)} at ${V('x')} ≈ ${cr(h, 1)}`); }
+      if (mode !== 'solve' && C.vert) { parts.push(C.vert + ' Round to the nearest tenth.'); ans.push(`Maximum ${V('y')} ≈ ${cr(k, 1)} at ${V('x')} ≈ ${cr(h, 1)}`); wk(`Graph Y1, then 2nd → CALC → ${c[0] < 0 ? 'maximum' : 'minimum'} (left bound, right bound, guess): ${V('x')} ≈ ${cr(h, 1)}, ${V('y')} ≈ ${cr(k, 1)} (check: ${V('x')} = ${F(M + 'b', '2a')} ≈ ${cr(h, 2)})`); }
       if (mode === 'solve' || d === 3) {
         const [tv, tq] = C.targ(), useZero = mode !== 'solve' && C.zero;
         const rs = rootsOf(x => evalP(c, x) - (useZero ? 0 : tv), -10, 80, 0.01).filter(x => x >= (C.xdp ? 0 : 1) && x <= 80);
         if (!rs.length) continue;
         parts.push((useZero ? C.zero : tq(tv)) + ' Round to the nearest tenth.'); ans.push(rs.map(x => cr(x, 1)).join(' and '));
+        wk(useZero ? `Graph Y1, then 2nd → CALC → zero for each ${V('x')}-intercept in the context: ${V('x')} ≈ ${rs.map(x => cr(x, 1)).join(' and ')}` : `Enter Y2 = ${tv}, then 2nd → CALC → intersect at each crossing: ${V('x')} ≈ ${rs.map(x => cr(x, 1)).join(' and ')}`);
       }
     }
     const [px, pq] = C.pred ? C.pred() : [K === 'cubic' ? pick([5.5, 11]) : 0, x => `Use your model to predict the value when ${V('x')} = ${cr(x, 1)}.`];
     const pv = F0.f(px); if (!Number.isFinite(pv)) continue;
     parts.push(pq(px) + ` Round to the nearest ${C.ydp === 2 ? 'hundredth' : 'tenth'}.`); ans.push(cr(pv, C.ydp === 2 ? 2 : 1));
+    wk(`Evaluate the model: Y1(${cr(px, 2)}) ≈ ${cr(pv, 4)} (VARS → Y-VARS → Y1, or 2nd → CALC → value), so the prediction is ${cr(pv, C.ydp === 2 ? 2 : 1)}`);
     if ((K === 'lin' || K === 'exp') && d === 3 && C.targ) {
       const [tv, tq] = C.targ(), rs = rootsOf(x => F0.f(x) - tv, -5, 80, 0.01).filter(x => x > 0);
-      if (rs.length) { parts.push(tq(tv) + ' Round to the nearest tenth.'); ans.push(cr(rs[0], 1)); }
+      if (rs.length) { parts.push(tq(tv) + ' Round to the nearest tenth.'); ans.push(cr(rs[0], 1)); wk(`Enter Y2 = ${tv}, then 2nd → CALC → intersect: ${V('x')} ≈ ${cr(rs[0], 2)} → ${cr(rs[0], 1)}`); }
     }
-    return { q: `${C.s}<br>${parts.map((p, i) => `${L(i)}. ${p}`).join('<br>')}`, fig: dataSvg(C.xl, C.yl, xs, ys, C.xdp || 0, C.ydp), a: ans.map((x, i) => `${L(i)}. ${x}`).join('<br>') };
+    return { q: `${C.s}<br>${parts.map((p, i) => `${L(i)}. ${p}`).join('<br>')}`, fig: dataSvg(C.xl, C.yl, xs, ys, C.xdp || 0, C.ydp), a: ans.map((x, i) => `${L(i)}. ${x}`).join('<br>'), work };
   }
-  return { q: 'Could not build this data set. Try New questions.', a: '—' };
+  return { q: 'Could not build this data set. Try New questions.', a: '—', work: ['No data set could be built for this item; generate new questions.'] };
 }
 
 // ---------- graphing calculator problems, one per unit ----------
+// ----- worked-solution helpers for calculator items -----
+function wkDwin(xs, ys) { const ok = a => a.filter(v => Number.isFinite(v)), lo = a => Math.min(-10, Math.floor(Math.min(0, ...ok(a)) * 1.2) - 2), hi = a => Math.max(10, Math.ceil(Math.max(0, ...ok(a)) * 1.2) + 2);
+  return `WINDOW: Xmin = ${sn(lo(xs))}, Xmax = ${sn(hi(xs))}, Ymin = ${sn(lo(ys))}, Ymax = ${sn(hi(ys))} (or ZOOM → ZStandard, then adjust so the key points show)`; }
+const wkDy = (...es) => `Y= : ${es.map((e, i) => `Y${i + 1} = ${e}`).join(', ')}`;
+const wkDzeros = (rs, p, what = `${X}-intercept`) => (rs.length ? `2nd → CALC → zero (left bound, right bound, guess) for each ${what}: ${X} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : `The graph never crosses the ${X}-axis, so there is no ${what}`);
+const wkDval = (y, p) => `2nd → CALC → value, ${X} = 0: ${Y} = ${cr(y, p)}`;
+const wkDints = (rs, p) => (rs.length ? `2nd → CALC → intersect (first curve, second curve, guess) at each crossing: ${X} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'The graphs never cross, so there is no solution');
 const CALC_GEN = {
   lin(d, o) {
     const p = cRound(o), t = d === 1 ? 'one' : d === 2 ? pick(['one', 'sys']) : pick(['sys', 'std']);
-    if (t === 'one') { const m = cDec(-4, 4), b = cDec(-9, 9); return { q: `${Y} = ${dpoly([m, b])}<br>Graph the line. State the ${V('x')}-intercept and the ${V('y')}-intercept.`, a: `${V('x')}-intercept: ${cpt(-b / m, 0, p)}<br>${V('y')}-intercept: ${cpt(0, b, p)}` }; }
+    if (t === 'one') { const m = cDec(-4, 4), b = cDec(-9, 9); return { q: `${Y} = ${dpoly([m, b])}<br>Graph the line. State the ${V('x')}-intercept and the ${V('y')}-intercept.`, a: `${V('x')}-intercept: ${cpt(-b / m, 0, p)}<br>${V('y')}-intercept: ${cpt(0, b, p)}`,
+      work: [wkDy(dpoly([m, b])), wkDwin([-b / m], [b]), `${wkDzeros([-b / m], p)} → ${cpt(-b / m, 0, p)}`, `${wkDval(b, p)} → ${cpt(0, b, p)}`] }; }
     if (t === 'sys') { let m1, m2; do { m1 = cDec(-3, 3); m2 = cDec(-3, 3); } while (Math.abs(m1 - m2) < 0.4); const b1 = cDec(-8, 8), b2 = cDec(-8, 8), x = (b2 - b1) / (m1 - m2);
-      return { q: `Use the intersect feature to solve the system.<br>${sysD(`${Y} = ${dpoly([m1, b1])}`, `${Y} = ${dpoly([m2, b2])}`)}`, a: cpt(x, m1 * x + b1, p) }; }
+      return { q: `Use the intersect feature to solve the system.<br>${sysD(`${Y} = ${dpoly([m1, b1])}`, `${Y} = ${dpoly([m2, b2])}`)}`, a: cpt(x, m1 * x + b1, p), work: [wkDy(dpoly([m1, b1]), dpoly([m2, b2])), wkDwin([x], [m1 * x + b1]), `2nd → CALC → intersect (first curve, second curve, guess): ${X} ≈ ${cr(x, 3)}, ${Y} ≈ ${cr(m1 * x + b1, 3)}`, `Solution: ${cpt(x, m1 * x + b1, p)}`] }; }
     let a1, b1, a2, b2; do { a1 = cDec(-5, 5); b1 = cDec(-5, 5); a2 = cDec(-5, 5); b2 = cDec(-5, 5); } while (Math.abs(a1 * b2 - a2 * b1) < 2);
     const c1 = cDec(-12, 12), c2 = cDec(-12, 12), det = a1 * b2 - a2 * b1, x = (c1 * b2 - c2 * b1) / det, y = (a1 * c2 - a2 * c1) / det;
-    return { q: `Solve each equation for ${V('y')}, then use the intersect feature to solve the system.<br>${sysD(`${dpoly([a1, 0]).replace(/^(.*)$/, '$1')} ${b1 < 0 ? M : '+'} ${cr(Math.abs(b1), 3)}${V('y')} = ${cr(c1, 3)}`, `${dpoly([a2, 0])} ${b2 < 0 ? M : '+'} ${cr(Math.abs(b2), 3)}${V('y')} = ${cr(c2, 3)}`)}`, a: cpt(x, y, p) };
+    return { q: `Solve each equation for ${V('y')}, then use the intersect feature to solve the system.<br>${sysD(`${dpoly([a1, 0]).replace(/^(.*)$/, '$1')} ${b1 < 0 ? M : '+'} ${cr(Math.abs(b1), 3)}${V('y')} = ${cr(c1, 3)}`, `${dpoly([a2, 0])} ${b2 < 0 ? M : '+'} ${cr(Math.abs(b2), 3)}${V('y')} = ${cr(c2, 3)}`)}`, a: cpt(x, y, p),
+      work: [`Solve each equation for ${Y}: ${Y} = ${F(`${cr(c1, 3)} ${M} ${dpoly([a1, 0]).replace(/^−/, '(−') + (a1 < 0 ? ')' : '')}`, cr(b1, 3))} and ${Y} = ${F(`${cr(c2, 3)} ${M} ${dpoly([a2, 0]).replace(/^−/, '(−') + (a2 < 0 ? ')' : '')}`, cr(b2, 3))}`,
+        wkDy(`(${cr(c1, 3)} ${M} ${cr(a1, 3)}${X})/${cr(b1, 3)}`.replace(/\(−/g, '(−'), `(${cr(c2, 3)} ${M} ${cr(a2, 3)}${X})/${cr(b2, 3)}`), wkDwin([x], [y]),
+        `2nd → CALC → intersect: ${X} ≈ ${cr(x, 3)}, ${Y} ≈ ${cr(y, 3)}`, `Solution: ${cpt(x, y, p)}`] };
   },
   oops(d, o) {
     const p = cRound(o), t = ri(1, d + 1);
-    if (t === 1) { const a = cDec(2, 9), b = ri(5, 60), c = cDec(1, 6), e = cDec(1, 6), v = (a * a - Math.sqrt(b)) / (c + e); return { q: F(`${cr(a, 1)}<sup>2</sup> ${M} ${rad(b)}`, `${cr(c, 1)} + ${cr(e, 1)}`), a: cr(v, p) }; }
-    if (t === 2) { const a = cDec(1, 5), b = cDec(2, 9), c = cDec(2, 9), e = cDec(1, 4), v = a * (b - c) ** 2 / e; return { q: `${cr(a, 1)}(${cr(b, 1)} ${M} ${cr(c, 1)})<sup>2</sup> ÷ ${cr(e, 1)}`, a: cr(v, p) }; }
-    if (t === 3) { const a = ri(10, 200), b = cDec(1, 4), c = cDec(2, 8), v = Math.cbrt(a) + b ** 3 / c; return { q: `${rad(a, 3)} + ${F(`${cr(b, 1)}<sup>3</sup>`, cr(c, 1))}`, a: cr(v, p) }; }
-    const a = cDec(1, 9), b = cDec(1, 9), c = ri(2, 5), e = cDec(1, 3), v = (a + b) ** (1 / c) * e ** 2; return { q: `(${cr(a, 1)} + ${cr(b, 1)})<sup>1/${c}</sup> · ${cr(e, 1)}<sup>2</sup>`, a: cr(v, p) };
+    if (t === 1) { const a = cDec(2, 9), b = ri(5, 60), c = cDec(1, 6), e = cDec(1, 6), v = (a * a - Math.sqrt(b)) / (c + e); return { q: F(`${cr(a, 1)}<sup>2</sup> ${M} ${rad(b)}`, `${cr(c, 1)} + ${cr(e, 1)}`), a: cr(v, p),
+      work: [`Type it with parentheses around the numerator and the denominator: (${cr(a, 1)}^2 − √(${b})) / (${cr(c, 1)} + ${cr(e, 1)})`, `Numerator: ${cr(a * a, 2)} − ${cr(Math.sqrt(b), 4)} ≈ ${cr(a * a - Math.sqrt(b), 4)}; denominator: ${cr(c + e, 1)}`, `${cr(a * a - Math.sqrt(b), 4)} ÷ ${cr(c + e, 1)} ≈ ${cr(v, 4)} → ${cr(v, p)}`] }; }
+    if (t === 2) { const a = cDec(1, 5), b = cDec(2, 9), c = cDec(2, 9), e = cDec(1, 4), v = a * (b - c) ** 2 / e; return { q: `${cr(a, 1)}(${cr(b, 1)} ${M} ${cr(c, 1)})<sup>2</sup> ÷ ${cr(e, 1)}`, a: cr(v, p),
+      work: [`Type: ${cr(a, 1)}(${cr(b, 1)} − ${cr(c, 1)})^2 / ${cr(e, 1)}`, `Parentheses first: ${cr(b, 1)} ${M} ${cr(c, 1)} = ${cr(b - c, 1)}; squared: ${cr((b - c) ** 2, 2)}`, `${cr(a, 1)} · ${cr((b - c) ** 2, 2)} ÷ ${cr(e, 1)} ≈ ${cr(v, 4)} → ${cr(v, p)}`] }; }
+    if (t === 3) { const a = ri(10, 200), b = cDec(1, 4), c = cDec(2, 8), v = Math.cbrt(a) + b ** 3 / c; return { q: `${rad(a, 3)} + ${F(`${cr(b, 1)}<sup>3</sup>`, cr(c, 1))}`, a: cr(v, p),
+      work: [`Type: MATH → ∛(${a}) + ${cr(b, 1)}^3 / ${cr(c, 1)}`, `∛${a} ≈ ${cr(Math.cbrt(a), 4)}; ${cr(b, 1)}<sup>3</sup> ÷ ${cr(c, 1)} ≈ ${cr(b ** 3 / c, 4)}`, `Sum ≈ ${cr(v, 4)} → ${cr(v, p)}`] }; }
+    const a = cDec(1, 9), b = cDec(1, 9), c = ri(2, 5), e = cDec(1, 3), v = (a + b) ** (1 / c) * e ** 2; return { q: `(${cr(a, 1)} + ${cr(b, 1)})<sup>1/${c}</sup> · ${cr(e, 1)}<sup>2</sup>`, a: cr(v, p),
+      work: [`Type with the exponent in parentheses: (${cr(a, 1)} + ${cr(b, 1)})^(1/${c}) · ${cr(e, 1)}^2`, `(${cr(a + b, 1)})<sup>1/${c}</sup> ≈ ${cr((a + b) ** (1 / c), 4)}; ${cr(e, 1)}<sup>2</sup> = ${cr(e * e, 2)}`, `Product ≈ ${cr(v, 4)} → ${cr(v, p)}`] };
   },
   quadf(d, o) {
     const p = cRound(o), form = d === 1 ? pick(['std', 'vtx']) : pick(['std', 'vtx', 'int']); let A, B, Cc, shown;
@@ -2632,16 +2652,22 @@ const CALC_GEN = {
     else if (form === 'vtx') { A = d === 1 ? pick([-2, -1, -0.5, 0.5, 1, 2, 3.5]) : cDec(-3, 3, 2); const h = d === 1 ? rnz(-6, 6) : cDec(-6, 6), k = d === 1 ? rnz(-15, 15) : cDec(-20, 20); B = -2 * A * h; Cc = A * h * h + k; shown = `${cCo(A)}(${shiftD(h)})<sup>2</sup>${addD(k)}`; }
     else { A = cDec(-2, 2); const r1 = cDec(-9, 9), r2 = cDec(-9, 9); B = -A * (r1 + r2); Cc = A * r1 * r2; shown = `${cCo(A)}(${shiftD(r1)})(${shiftD(r2)})`; }
     const h = -B / (2 * A), k = evalP([A, B, Cc], h), D = B * B - 4 * A * Cc, rs = D < -1e-9 ? [] : Math.abs(D) < 1e-9 ? [h] : [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)].sort((a, b) => a - b);
-    return { q: `${Y} = ${shown}`, a: `Vertex: ${cpt(h, k, p)}<br>${V('x')}-intercepts: ${ptsList(rs, p)}<br>${V('y')}-intercept: ${cpt(0, Cc, p)}` };
+    return { q: `${Y} = ${shown}`, a: `Vertex: ${cpt(h, k, p)}<br>${V('x')}-intercepts: ${ptsList(rs, p)}<br>${V('y')}-intercept: ${cpt(0, Cc, p)}`,
+      work: [wkDy(shown), wkDwin([h, ...rs], [k, Cc]), `2nd → CALC → ${A < 0 ? 'maximum' : 'minimum'} (the parabola opens ${A < 0 ? 'down' : 'up'}): vertex ${cpt(h, k, p)}`,
+        rs.length === 1 ? `The vertex is on the ${X}-axis, so the only ${X}-intercept is ${cpt(h, 0, p)}` : `${wkDzeros(rs, p)} → ${ptsList(rs, p)}`, `${wkDval(Cc, p)} → ${cpt(0, Cc, p)}`] };
   },
   solveq(d, o) {
     const p = cRound(o), t = d === 1 ? 'zero' : d === 2 ? pick(['zero', 'int']) : pick(['int', 'proj']);
     if (t === 'zero') { let A, B, Cc; do { A = cDec(-3, 3); B = cDec(-9, 9); Cc = cDec(-15, 15); } while (d === 1 && B * B - 4 * A * Cc < 0.5); const rs = rootsOf(x => evalP([A, B, Cc], x), -60, 60);
-      return { q: `${dpoly([A, B, Cc])} = 0`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No real solutions' }; }
+      return { q: `${dpoly([A, B, Cc])} = 0`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No real solutions',
+        work: [wkDy(dpoly([A, B, Cc])), wkDwin([-B / (2 * A), ...rs], [evalP([A, B, Cc], -B / (2 * A)), Cc]), rs.length ? wkDzeros(rs, p, 'zero') : `The parabola never crosses the ${X}-axis (discriminant ${cr(B * B - 4 * A * Cc, 2)} &lt; 0): no real solutions`] }; }
     if (t === 'int') { const A = cDec(-2, 2), B = cDec(-6, 6), Cc = cDec(-10, 10), m = cDec(-4, 4), n = cDec(-8, 8), rs = rootsOf(x => evalP([A, B - m, Cc - n], x), -60, 60);
-      return { q: `${dpoly([A, B, Cc])} = ${dpoly([m, n])}`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No real solutions' }; }
+      return { q: `${dpoly([A, B, Cc])} = ${dpoly([m, n])}`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No real solutions',
+        work: [wkDy(dpoly([A, B, Cc]), dpoly([m, n])), wkDwin(rs, rs.map(x => m * x + n).concat([Cc])), rs.length ? wkDints(rs, p) : 'The parabola and the line never cross: no real solutions'] }; }
     const v = cDec(12, 30), s = cDec(1, 25), tm = v / 9.8, mx = -4.9 * tm * tm + v * tm + s, gr = rootsOf(x => -4.9 * x * x + v * x + s, 0, 20)[0];
-    return { q: `A ball’s height, in meters, ${V('t')} seconds after it is thrown is ${V('h')}(${V('t')}) = ${dpoly([-4.9, v, s], 't')}. Use your calculator to find (i) the maximum height and when it occurs and (ii) when the ball hits the ground.`, a: `(i) ${cr(mx, p)} m at ${V('t')} ≈ ${cr(tm, p)} s<br>(ii) ${V('t')} ≈ ${cr(gr, p)} s` };
+    return { q: `A ball’s height, in meters, ${V('t')} seconds after it is thrown is ${V('h')}(${V('t')}) = ${dpoly([-4.9, v, s], 't')}. Use your calculator to find (i) the maximum height and when it occurs and (ii) when the ball hits the ground.`, a: `(i) ${cr(mx, p)} m at ${V('t')} ≈ ${cr(tm, p)} s<br>(ii) ${V('t')} ≈ ${cr(gr, p)} s`,
+      work: [wkDy(dpoly([-4.9, v, s])), `WINDOW: Xmin = 0, Xmax = ${Math.ceil(gr) + 1}, Ymin = 0, Ymax = ${Math.ceil(mx / 5) * 5 + 5}`, `(i) 2nd → CALC → maximum: ${X} ≈ ${cr(tm, 3)}, ${Y} ≈ ${cr(mx, 3)} → ${cr(mx, p)} m at ${V('t')} ≈ ${cr(tm, p)} s`,
+        `(ii) 2nd → CALC → zero (to the right of the vertex): ${X} ≈ ${cr(gr, 3)} → ${V('t')} ≈ ${cr(gr, p)} s`] };
   },
   poly(d, o) {
     const p = cRound(o);
@@ -2651,7 +2677,10 @@ const CALC_GEN = {
       const f = x => evalP(cs, x), rs = rootsOf(f, -12, 12), dcs = derivP(cs), tp = rootsOf(x => evalP(dcs, x), -12, 12);
       if (!tp.length || rs.some(r => Math.abs(r) > 10) || rootsOf(f, -40, 40).length !== rs.length || tp.some(x => Math.abs(f(x)) < 0.3) || Math.max(...tp.map(x => Math.abs(f(x)))) > 120) continue;
       const d2 = derivP(dcs), mx = tp.filter(x => evalP(d2, x) < 0), mn = tp.filter(x => evalP(d2, x) > 0), lst = a => a.length ? a.map(x => cpt(x, f(x), p)).join(', ') : 'None';
-      return { q: `${Y} = ${dpoly(cs)}`, a: `Real zeros: ${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}<br>Relative maximum: ${lst(mx)}<br>Relative minimum: ${lst(mn)}<br>${V('y')}-intercept: ${cpt(0, cs[cs.length - 1], p)}` };
+      return { q: `${Y} = ${dpoly(cs)}`, a: `Real zeros: ${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}<br>Relative maximum: ${lst(mx)}<br>Relative minimum: ${lst(mn)}<br>${V('y')}-intercept: ${cpt(0, cs[cs.length - 1], p)}`,
+        work: [wkDy(dpoly(cs)), wkDwin([...rs, ...tp], [...tp.map(f), cs[cs.length - 1]]), wkDzeros(rs, p, 'zero'),
+          mx.length ? `2nd → CALC → maximum around each peak: ${lst(mx)}` : 'There is no peak, so no relative maximum', mn.length ? `2nd → CALC → minimum around each valley: ${lst(mn)}` : 'There is no valley, so no relative minimum',
+          `${wkDval(cs[cs.length - 1], p)} → ${cpt(0, cs[cs.length - 1], p)}`] };
     }
     return null;
   },
@@ -2659,50 +2688,79 @@ const CALC_GEN = {
     const p = cRound(o), t = d === 1 ? 'graph' : d === 2 ? pick(['graph', 'solve']) : 'solve';
     if (t === 'graph') { const a = d === 1 ? pick([-3, -2, -1, 1, 2, 3]) : cDec(-4, 4), h = d === 1 ? rnz(-6, 6) : cDec(-6, 6), k = d === 1 ? rnz(-8, 8) : cDec(-8, 8);
       const xi = -k / a >= 0 ? h + (k / a) ** 2 : null, yi = h <= 0 ? a * Math.sqrt(-h) + k : null;
-      return { q: `${Y} = ${cCo(a)}${rad(shiftD(h))}${addD(k)}<br>Graph the function. State the starting point, the ${V('x')}-intercept, and the ${V('y')}-intercept.`, a: `Starting point: ${cpt(h, k, p)}<br>${V('x')}-intercept: ${xi === null ? 'None' : cpt(xi, 0, p)}<br>${V('y')}-intercept: ${yi === null ? 'None' : cpt(0, yi, p)}` }; }
+      return { q: `${Y} = ${cCo(a)}${rad(shiftD(h))}${addD(k)}<br>Graph the function. State the starting point, the ${V('x')}-intercept, and the ${V('y')}-intercept.`, a: `Starting point: ${cpt(h, k, p)}<br>${V('x')}-intercept: ${xi === null ? 'None' : cpt(xi, 0, p)}<br>${V('y')}-intercept: ${yi === null ? 'None' : cpt(0, yi, p)}`,
+      work: [wkDy(`${cr(a, 3)}√(${shiftD(h)})${addD(k)}`), wkDwin([h, xi === null ? h : xi], [k, yi === null ? k : yi]), `The graph starts where ${shiftD(h)} = 0: starting point ${cpt(h, k, p)}`,
+        xi === null ? `The graph starts at ${Y} = ${cr(k, p)} and moves ${a > 0 ? 'up' : 'down'}, away from the ${X}-axis: no ${X}-intercept` : `2nd → CALC → zero: ${X} ≈ ${cr(xi, p)} → ${cpt(xi, 0, p)}`,
+        yi === null ? `${X} = 0 is not in the domain (${X} ≥ ${cr(h, 3)}): no ${Y}-intercept` : `${wkDval(yi, p)} → ${cpt(0, yi, p)}`] }; }
     const a = cDec(0.5, 4), b = cDec(-6, 10), m = cDec(-2, 2), n = cDec(-4, 6), f = x => (a * x + b >= 0 ? Math.sqrt(a * x + b) - (m * x + n) : NaN), rs = rootsOf(f, -b / a, 60, 0.005);
-    return { q: `Use the intersect feature to solve ${rad(dpoly([a, b]))} = ${dpoly([m, n])}.`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No solution' };
+    return { q: `Use the intersect feature to solve ${rad(dpoly([a, b]))} = ${dpoly([m, n])}.`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No solution',
+      work: [wkDy(`√(${dpoly([a, b])})`, dpoly([m, n])), wkDwin([-b / a, ...rs], rs.map(x => m * x + n)), wkDints(rs, p)] };
   },
   exp(d, o) {
     const p = cRound(o), t = d === 1 ? pick(['graph', 'solve']) : d === 2 ? pick(['graph', 'solve', 'log']) : pick(['log', 'solve', 'word']);
     if (t === 'graph') { const a = d === 1 ? pick([1, 2, 3, -1, -2]) : cDec(-4, 4), b = pick([2, 3, 0.5, 1.5, 0.8, 1.2]), k = rnz(-6, 6), r = -k / a, xi = r > 0 ? Math.log(r) / Math.log(b) : null;
-      return { q: `${Y} = ${cCo(a)}(${cr(b, 2)})<sup>${X}</sup>${addD(k)}<br>Graph the function. State the horizontal asymptote, the ${V('x')}-intercept, and the ${V('y')}-intercept.`, a: `Asymptote: ${Y} = ${cr(k, p)}<br>${V('x')}-intercept: ${xi === null ? 'None' : cpt(xi, 0, p)}<br>${V('y')}-intercept: ${cpt(0, a + k, p)}` }; }
+      return { q: `${Y} = ${cCo(a)}(${cr(b, 2)})<sup>${X}</sup>${addD(k)}<br>Graph the function. State the horizontal asymptote, the ${V('x')}-intercept, and the ${V('y')}-intercept.`, a: `Asymptote: ${Y} = ${cr(k, p)}<br>${V('x')}-intercept: ${xi === null ? 'None' : cpt(xi, 0, p)}<br>${V('y')}-intercept: ${cpt(0, a + k, p)}`,
+      work: [wkDy(`${cr(a, 3)}(${cr(b, 2)})^${X}${addD(k)}`), wkDwin([xi === null ? 0 : xi], [k, a + k]), `As ${X} → ${b > 1 ? M : '+'}∞, (${cr(b, 2)})<sup>${X}</sup> → 0 (check with TABLE), so ${Y} → ${cr(k, p)}: asymptote ${Y} = ${cr(k, p)}`,
+        xi === null ? `The graph stays on one side of ${Y} = ${cr(k, p)} and never reaches 0: no ${X}-intercept` : `2nd → CALC → zero: ${X} ≈ ${cr(xi, p)} → ${cpt(xi, 0, p)}`, `${wkDval(a + k, p)} → ${cpt(0, a + k, p)}`] }; }
     if (t === 'solve') { const a = cDec(1, 8), b = pick([1.05, 1.2, 1.5, 2, 3, 0.75, 0.6]), c = b > 1 ? cDec(a * 2, a * 20) : cDec(a * 0.05, a * 0.8, 2), x = Math.log(c / a) / Math.log(b);
-      return { q: `Use the intersect feature to solve ${cr(a, 1)}(${cr(b, 2)})<sup>${X}</sup> = ${cr(c, 2)}.`, a: `${V('x')} ≈ ${cr(x, p)}` }; }
+      return { q: `Use the intersect feature to solve ${cr(a, 1)}(${cr(b, 2)})<sup>${X}</sup> = ${cr(c, 2)}.`, a: `${V('x')} ≈ ${cr(x, p)}`,
+        work: [wkDy(`${cr(a, 1)}(${cr(b, 2)})^${X}`, cr(c, 2)), wkDwin([x], [c, a]), wkDints([x], p), `Check: ${X} = ${F(`ln(${cr(c, 2)}/${cr(a, 1)})`, `ln ${cr(b, 2)}`)} ≈ ${cr(x, 4)}`] }; }
     if (t === 'log') { const ln = R() < 0.5, a = cDec(-4, 4), h = rnz(-5, 5), k = cDec(-5, 5), xi = h + Math.exp((-k / a) * (ln ? 1 : Math.LN10)), yi = h < 0 ? a * (ln ? Math.log(-h) : Math.log10(-h)) + k : null;
-      return { q: `${Y} = ${cCo(a)} ${ln ? 'ln' : 'log'}(${shiftD(h)})${addD(k)}<br>Graph the function. State the vertical asymptote, the ${V('x')}-intercept, and the ${V('y')}-intercept.`, a: `Asymptote: ${X} = ${cr(h, p)}<br>${V('x')}-intercept: ${cpt(xi, 0, p)}<br>${V('y')}-intercept: ${yi === null ? 'None' : cpt(0, yi, p)}` }; }
+      return { q: `${Y} = ${cCo(a)} ${ln ? 'ln' : 'log'}(${shiftD(h)})${addD(k)}<br>Graph the function. State the vertical asymptote, the ${V('x')}-intercept, and the ${V('y')}-intercept.`, a: `Asymptote: ${X} = ${cr(h, p)}<br>${V('x')}-intercept: ${cpt(xi, 0, p)}<br>${V('y')}-intercept: ${yi === null ? 'None' : cpt(0, yi, p)}`,
+      work: [wkDy(`${cr(a, 3)} ${ln ? 'ln' : 'log'}(${shiftD(h)})${addD(k)}`), wkDwin([h, xi], [k, yi === null ? k : yi]), `The argument ${shiftD(h)} must be positive, so the graph exists only for ${X} > ${cr(h, p)} and runs ${a > 0 ? 'down' : 'up'} along the line ${X} = ${cr(h, p)}: asymptote ${X} = ${cr(h, p)}`,
+        `2nd → CALC → zero: ${X} ≈ ${cr(xi, p)} → ${cpt(xi, 0, p)}`, yi === null ? `${X} = 0 is not in the domain (${X} > ${cr(h, p)}): no ${Y}-intercept` : `${wkDval(yi, p)} → ${cpt(0, yi, p)}`] }; }
     const P0 = ri(20, 90) * 100, r = cDec(1.5, 6.5), mult = pick([1.5, 2, 2.5, 3]), tgt = Math.round(P0 * mult), yrs = Math.log(mult) / Math.log(1 + r / 100);
-    return { q: `A town’s population is modeled by ${V('P')}(${V('t')}) = ${P0.toLocaleString('en-US')}(${cr(1 + r / 100, 3)})<sup>${V('t')}</sup>, where ${V('t')} is years from now. Use your calculator to find when the population will reach ${tgt.toLocaleString('en-US')}.`, a: `${V('t')} ≈ ${cr(yrs, p)} years` };
+    return { q: `A town’s population is modeled by ${V('P')}(${V('t')}) = ${P0.toLocaleString('en-US')}(${cr(1 + r / 100, 3)})<sup>${V('t')}</sup>, where ${V('t')} is years from now. Use your calculator to find when the population will reach ${tgt.toLocaleString('en-US')}.`, a: `${V('t')} ≈ ${cr(yrs, p)} years`,
+      work: [wkDy(`${P0}(${cr(1 + r / 100, 3)})^${X}`, tgt), `WINDOW: Xmin = 0, Xmax = ${Math.ceil(yrs / 10) * 10 + 10}, Ymin = 0, Ymax = ${Math.ceil(tgt * 1.3 / 1000) * 1000}`, `2nd → CALC → intersect: ${X} ≈ ${cr(yrs, 3)}`, `The population reaches ${tgt.toLocaleString('en-US')} after ${V('t')} ≈ ${cr(yrs, p)} years`] };
   },
   ratl(d, o) {
     const p = cRound(o), t = d === 1 ? 'lin' : d === 2 ? pick(['lin', 'shift']) : pick(['shift', 'solve']);
     if (t === 'lin') { let a, b, c, e; do { a = d === 1 ? rnz(-5, 5) : cDec(-5, 5); b = rnz(-9, 9); c = d === 1 ? rnz(-4, 4) : cDec(-4, 4); e = rnz(-9, 9); } while (Math.abs(a * e - b * c) < 0.5);
-      return { q: `${Y} = ${F(dpoly([a, b]), dpoly([c, e]))}<br>Graph the function. State the asymptotes and the intercepts.`, a: `Vertical asymptote: ${X} = ${cr(-e / c, p)}<br>Horizontal asymptote: ${Y} = ${cr(a / c, p)}<br>${V('x')}-intercept: ${cpt(-b / a, 0, p)}<br>${V('y')}-intercept: ${cpt(0, b / e, p)}` }; }
+      return { q: `${Y} = ${F(dpoly([a, b]), dpoly([c, e]))}<br>Graph the function. State the asymptotes and the intercepts.`, a: `Vertical asymptote: ${X} = ${cr(-e / c, p)}<br>Horizontal asymptote: ${Y} = ${cr(a / c, p)}<br>${V('x')}-intercept: ${cpt(-b / a, 0, p)}<br>${V('y')}-intercept: ${cpt(0, b / e, p)}`,
+      work: [wkDy(`(${dpoly([a, b])})/(${dpoly([c, e])})`), wkDwin([-e / c, -b / a], [a / c, b / e]), `Vertical asymptote where the denominator is 0: ${dpoly([c, e])} = 0 → ${X} = ${cr(-e / c, p)} (the graph breaks there)`,
+        `Horizontal asymptote: ratio of leading coefficients ${cr(a, 3)} ÷ ${cr(c, 3)} = ${cr(a / c, 3)} (TABLE at large ${X} gives ${Y} near ${cr(a / c, 2)}) → ${Y} = ${cr(a / c, p)}`,
+        `2nd → CALC → zero: ${X} ≈ ${cr(-b / a, p)} → ${cpt(-b / a, 0, p)}`, `${wkDval(b / e, p)} → ${cpt(0, b / e, p)}`] }; }
     if (t === 'shift') { const a = cDec(-6, 6), h = cDec(-5, 5), k = cDec(-5, 5);
-      return { q: `${Y} = ${F(cr(a, 3), shiftD(h))}${addD(k)}<br>Graph the function. State the asymptotes and the intercepts.`, a: `Vertical asymptote: ${X} = ${cr(h, p)}<br>Horizontal asymptote: ${Y} = ${cr(k, p)}<br>${V('x')}-intercept: ${cpt(h - a / k, 0, p)}<br>${V('y')}-intercept: ${cpt(0, a / -h + k, p)}` }; }
+      return { q: `${Y} = ${F(cr(a, 3), shiftD(h))}${addD(k)}<br>Graph the function. State the asymptotes and the intercepts.`, a: `Vertical asymptote: ${X} = ${cr(h, p)}<br>Horizontal asymptote: ${Y} = ${cr(k, p)}<br>${V('x')}-intercept: ${cpt(h - a / k, 0, p)}<br>${V('y')}-intercept: ${cpt(0, a / -h + k, p)}`,
+      work: [wkDy(`${cr(a, 3)}/(${shiftD(h)})${addD(k)}`), wkDwin([h, h - a / k], [k, a / -h + k]), `Vertical asymptote where ${shiftD(h)} = 0: ${X} = ${cr(h, p)}`, `The fraction → 0 for large |${X}|, so ${Y} → ${cr(k, p)}: horizontal asymptote ${Y} = ${cr(k, p)}`,
+        `2nd → CALC → zero: ${X} ≈ ${cr(h - a / k, p)} → ${cpt(h - a / k, 0, p)}`, `${wkDval(a / -h + k, p)} → ${cpt(0, a / -h + k, p)}`] }; }
     const a = cDec(-8, 8), h = cDec(-4, 4), m = cDec(-2, 2), n = cDec(-4, 4), rs = rootsOf(x => a / (x - h) - (m * x + n), -40, 40, 0.004).filter(x => Math.abs(x - h) > 0.01 && Math.abs(a / (x - h) - (m * x + n)) < 0.01);
-    return { q: `Use the intersect feature to solve ${F(cr(a, 3), shiftD(h))} = ${dpoly([m, n])}.`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No solution' };
+    return { q: `Use the intersect feature to solve ${F(cr(a, 3), shiftD(h))} = ${dpoly([m, n])}.`, a: rs.length ? `${V('x')} ≈ ${rs.map(r => cr(r, p)).join(', ')}` : 'No solution',
+      work: [wkDy(`${cr(a, 3)}/(${shiftD(h)})`, dpoly([m, n])), wkDwin([h, ...rs], rs.map(x => m * x + n)), `Ignore the vertical asymptote at ${X} = ${cr(h, 3)} (the calculator may draw a false line there)`, wkDints(rs, p)] };
   },
   seq(d, o) {
     const p = cRound(o), t = ri(1, d === 1 ? 2 : d === 2 ? 3 : 4);
     if (t === 1) { const a = cDec(-5, 10), dd = cDec(0.5, 4), N = ri(15, 60); let s = 0; for (let n = 1; n <= N; n++) s += a + dd * (n - 1);
-      return { q: `Use sum(seq( to evaluate ${sig(N, `${V('n')} = 1`, `(${dpoly([dd, a - dd], 'n')})`)}.`, a: cr(s, p) }; }
+      return { q: `Use sum(seq( to evaluate ${sig(N, `${V('n')} = 1`, `(${dpoly([dd, a - dd], 'n')})`)}.`, a: cr(s, p),
+        work: [`2nd → LIST → MATH → sum( and 2nd → LIST → OPS → seq(`, `Type: sum(seq(${dpoly([dd, a - dd])}, ${X}, 1, ${N})) = ${cr(s, 4)}`, `Check with the arithmetic series formula: ${F(N, 2)}(${cr(a, 3)} + ${cr(a + dd * (N - 1), 3)}) = ${cr(N * (2 * a + (N - 1) * dd) / 2, 4)} → ${cr(s, p)}`] }; }
     if (t === 2) { const a = cDec(2, 50), r = pick([1.05, 1.08, 1.1, 1.2, 0.9, 0.85, 0.75]), N = ri(8, 25); let s = 0; for (let n = 1; n <= N; n++) s += a * r ** (n - 1);
-      return { q: `Use sum(seq( to evaluate ${sig(N, `${V('n')} = 1`, `${cr(a, 2)}(${cr(r, 2)})<sup>${V('n')} − 1</sup>`)}.`, a: cr(s, p) }; }
+      return { q: `Use sum(seq( to evaluate ${sig(N, `${V('n')} = 1`, `${cr(a, 2)}(${cr(r, 2)})<sup>${V('n')} − 1</sup>`)}.`, a: cr(s, p),
+        work: [`2nd → LIST → MATH → sum( and 2nd → LIST → OPS → seq(`, `Type: sum(seq(${cr(a, 2)}(${cr(r, 2)})^(${X} − 1), ${X}, 1, ${N})) ≈ ${cr(s, 4)}`, `Check: ${F(`${cr(a, 2)}(1 ${M} ${cr(r, 2)}<sup>${N}</sup>)`, `1 ${M} ${cr(r, 2)}`)} ≈ ${cr(a * (1 - r ** N) / (1 - r), 4)} → ${cr(s, p)}`] }; }
     if (t === 3) { const a = cDec(-6, 12), dd = cDec(0.3, 3), N = ri(25, 80), g = R() < 0.5, r = pick([1.1, 1.15, 0.9, 1.05]), terms = [0, 1, 2].map(i => (g ? a * r ** i : a + dd * i));
-      return { q: `Find the ${N}th term of the sequence ${terms.map(v => cr(v, g ? 3 : 1)).join(', ')}, …`, a: cr(g ? a * r ** (N - 1) : a + dd * (N - 1), p) }; }
+      return { q: `Find the ${N}th term of the sequence ${terms.map(v => cr(v, g ? 3 : 1)).join(', ')}, …`, a: cr(g ? a * r ** (N - 1) : a + dd * (N - 1), p),
+        work: g ? [`Ratio: ${cr(terms[1], 3)} ÷ ${cr(terms[0], 3)} = ${cr(r, 3)}, so it is geometric: ${An()} = ${cr(a, 3)}(${cr(r, 2)})<sup>${V('n')} − 1</sup>`, `Type: ${cr(a, 3)}(${cr(r, 2)})^${N - 1} ≈ ${cr(a * r ** (N - 1), 4)}`, `${An(N)} ≈ ${cr(a * r ** (N - 1), p)}`]
+          : [`Difference: ${cr(terms[1], 1)} ${M} ${cr(terms[0], 1).replace(/^−(.*)$/, '(−$1)')} = ${cr(dd, 1)}, so it is arithmetic: ${An()} = ${cr(a, 1)} + (${V('n')} − 1)(${cr(dd, 1)})`, `Type: ${cr(a, 1)} + ${N - 1}(${cr(dd, 1)}) = ${cr(a + dd * (N - 1), 4)}`, `${An(N)} = ${cr(a + dd * (N - 1), p)}`] }; }
     const a = cDec(2, 8), dd = cDec(0.4, 2), T = ri(3, 12) * 100; let s = 0, n = 0; while (s <= T) { n++; s += a + dd * (n - 1); }
-    return { q: `How many terms of the series ${cr(a, 1)} + ${cr(a + dd, 1)} + ${cr(a + 2 * dd, 1)} + ⋯ must be added for the sum to be greater than ${T}?`, a: `${n} terms` };
+    const Sk = k => k * (2 * a + (k - 1) * dd) / 2;
+    return { q: `How many terms of the series ${cr(a, 1)} + ${cr(a + dd, 1)} + ${cr(a + 2 * dd, 1)} + ⋯ must be added for the sum to be greater than ${T}?`, a: `${n} terms`,
+      work: [`Arithmetic: ${An(1)} = ${cr(a, 1)}, ${V('d')} = ${cr(dd, 1)}, so ${V('S')}<sub>${V('n')}</sub> = ${F(V('n'), 2)}(2(${cr(a, 1)}) + (${V('n')} − 1)(${cr(dd, 1)}))`, wkDy(`(${X}/2)(${cr(2 * a, 1)} + (${X} − 1)(${cr(dd, 1)}))`),
+        `2nd → TABLE: Y1(${n - 1}) ≈ ${cr(Sk(n - 1), 2)} ≤ ${T}, Y1(${n}) ≈ ${cr(Sk(n), 2)} > ${T}`, `The sum first passes ${T} at ${n} terms`] };
   },
   trig(d, o) {
     const t = ri(1, d + 1);
-    if (t === 1) { const f = pick(['sin', 'cos', 'tan']), A = cDec(5, 85); return { q: `${f} ${cr(A, 1)}°<br>Round to four decimal places.`, a: cr(Math[f](A * Math.PI / 180), 4) }; }
+    if (t === 1) { const f = pick(['sin', 'cos', 'tan']), A = cDec(5, 85); return { q: `${f} ${cr(A, 1)}°<br>Round to four decimal places.`, a: cr(Math[f](A * Math.PI / 180), 4),
+      work: [`MODE → Degree`, `Type: ${f}(${cr(A, 1)}) = ${cr(Math[f](A * Math.PI / 180), 7)}`, `Round to four decimal places: ${cr(Math[f](A * Math.PI / 180), 4)}`] }; }
     if (t === 2) { const f = pick(['sin', 'cos', 'tan']), v = f === 'tan' ? cDec(0.2, 4, 4) : cDec(0.1, 0.95, 4), A = (f === 'sin' ? Math.asin(v) : f === 'cos' ? Math.acos(v) : Math.atan(v)) * 180 / Math.PI;
-      return { q: `Find acute angle ${V('A')} if ${f} ${V('A')} = ${cr(v, 4)}. Round to the nearest tenth of a degree.`, a: `${V('A')} ≈ ${cr(A, 1)}°` }; }
+      return { q: `Find acute angle ${V('A')} if ${f} ${V('A')} = ${cr(v, 4)}. Round to the nearest tenth of a degree.`, a: `${V('A')} ≈ ${cr(A, 1)}°`,
+        work: [`MODE → Degree`, `Use the inverse: 2nd → ${f}<sup>−1</sup>: ${V('A')} = ${f}<sup>−1</sup>(${cr(v, 4)}) ≈ ${cr(A, 4)}°`, `${V('A')} ≈ ${cr(A, 1)}°`] }; }
     if (t === 3) { const a = cDec(3, 20), b = cDec(3, 20), c = Math.hypot(a, b), A = Math.atan(a / b) * 180 / Math.PI;
-      return { q: `A right triangle has legs of length ${cr(a, 1)} and ${cr(b, 1)}. Find the length of the hypotenuse and the measure of the smallest angle. Round to the nearest tenth.`, a: `Hypotenuse ≈ ${cr(c, 1)}; smallest angle ≈ ${cr(Math.min(A, 90 - A), 1)}°` }; }
+      return { q: `A right triangle has legs of length ${cr(a, 1)} and ${cr(b, 1)}. Find the length of the hypotenuse and the measure of the smallest angle. Round to the nearest tenth.`, a: `Hypotenuse ≈ ${cr(c, 1)}; smallest angle ≈ ${cr(Math.min(A, 90 - A), 1)}°`,
+      work: [`Pythagorean theorem: ${V('c')} = √(${cr(a, 1)}<sup>2</sup> + ${cr(b, 1)}<sup>2</sup>) = √${cr(a * a + b * b, 2)} ≈ ${cr(c, 3)} → ${cr(c, 1)}`,
+        `The smallest angle is opposite the shorter leg: tan<sup>−1</sup>(${cr(Math.min(a, b), 1)} ÷ ${cr(Math.max(a, b), 1)}) ≈ ${cr(Math.min(A, 90 - A), 3)}° (MODE → Degree)`, `Smallest angle ≈ ${cr(Math.min(A, 90 - A), 1)}°`] }; }
     const dist = cDec(30, 250), ang = cDec(15, 70), eye = cDec(4.5, 6.2);
-    return { q: `From ${cr(dist, 1)} feet away, the angle of elevation to the top of a tree is ${cr(ang, 1)}°. The observer’s eyes are ${cr(eye, 1)} feet above the ground. How tall is the tree? Round to the nearest tenth.`, a: `≈ ${cr(dist * Math.tan(ang * Math.PI / 180) + eye, 1)} ft` };
+    return { q: `From ${cr(dist, 1)} feet away, the angle of elevation to the top of a tree is ${cr(ang, 1)}°. The observer’s eyes are ${cr(eye, 1)} feet above the ground. How tall is the tree? Round to the nearest tenth.`, a: `≈ ${cr(dist * Math.tan(ang * Math.PI / 180) + eye, 1)} ft`,
+      work: [`Let ${V('h')} = height of the tree above eye level: tan ${cr(ang, 1)}° = ${F(V('h'), cr(dist, 1))}`, `${V('h')} = ${cr(dist, 1)} tan ${cr(ang, 1)}° ≈ ${cr(dist * Math.tan(ang * Math.PI / 180), 3)} ft (MODE → Degree)`,
+        `Add the eye height: ${cr(dist * Math.tan(ang * Math.PI / 180), 3)} + ${cr(eye, 1)} ≈ ${cr(dist * Math.tan(ang * Math.PI / 180) + eye, 1)} ft`] };
   },
 };
 const CALC_DIR = {
