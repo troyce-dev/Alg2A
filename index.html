@@ -1486,13 +1486,60 @@ function cancel(num, den) { num = [...num]; den = [...den]; for (let i = num.len
 function ratAns(k, num, den) { k = q(k); [num, den] = cancel(num, den); const top = fmtFactors(k.n, num), bot = fmtFactors(k.d, den); const sg = k.n < 0 ? M : ''; if (!den.length && k.d === 1) return sg + top; return sg + F(top, bot); }
 const ratShow = (nc, num, dcf, den) => F(poly(pscale(pprod(num), nc)), poly(pscale(pprod(den), dcf)));
 const showDen = (k, D) => { const p = pscale(pprod(D), k); return p.length === 2 && p[0] < 0 ? polyRev(p) : poly(p); };
+// ----- worked-solution helpers (rational functions, sequences) -----
+const wkDfac = (k, list) => (k === -1 && list.length === 1 ? M + fmtF(list[0]) : (k < 0 ? M : '') + fmtFactors(k, list));
+const wkDfr = (n, d) => { const z = new Q(n, d); return F(n, d) + (z.n !== n || z.d !== d ? ` = ${z.h()}` : ''); }; // n/d, then reduced if it changes
+const wkDpar = v => { v = q(v); return v.n < 0 ? `(${v.h()})` : v.h(); };
+const wkDk = k => (k === 1 ? '' : k === -1 ? M : sn(k)); // coefficient in front of a parenthesis
+const wkDsgn = (k, first) => (first ? (k < 0 ? M : '') : (k < 0 ? ` ${M} ` : ' + ')); // sign joiner
+function wkDprod(k, fs) { const a = Math.abs(k); return [k < 0, (a === 1 && fs.length ? '' : String(a)) + fs.map(fmtF).join('')]; } // [negative?, |k|·factors]
+const wkDjoin = parts => parts.map(([neg, m], i) => wkDsgn(neg ? -1 : 1, i === 0) + m).join('');
+const wkDroots = (r1, r2) => `${facStr(r1)}${facStr(r2)} = 0`;
+// arithmetic series: S = n/2 (first + last)
+const wkDser = (n, f, l) => `${F(n, 2)}(${sn(f)} + ${wkDpar(l)}) = ${sn(n * (f + l) / 2)}`;
+// work-together problems: t/a + t/b = 1 (sg = −1: the second one drains)
+function wkDtogether(a, b, sg, unit, name) { const t = V('t'), T = new Q(a * b, b + sg * a);
+  return [`Let ${t} = ${name}. Rates: ${F(1, a)} and ${F(1, b)} of the job per hour`, `Equation: ${F(t, a)} ${sg > 0 ? '+' : M} ${F(t, b)} = 1`,
+    `Multiply by the LCD ${a * b}: ${b}${t} ${sg > 0 ? '+' : M} ${a}${t} = ${a * b}`, `Combine: ${b + sg * a}${t} = ${a * b}`, `Divide: ${t} = ${T.h()} ≈ ${dc(a * b / (b + sg * a), 2)} ${unit}`]; }
+// average cost: (F + v x)/x = v + e
+const wkDavg = (Fc, v, extra) => [`Let ${X} = number of items. Set the average cost equal to ${v + extra}: ${F(`${Fc} + ${v}${X}`, X)} = ${v + extra}`, `Multiply both sides by ${X}: ${Fc} + ${v}${X} = ${v + extra}${X}`,
+  `Subtract ${v}${X}: ${Fc} = ${extra === 1 ? '' : extra}${X}`, `Divide by ${extra}: ${X} = ${(Fc / extra).toLocaleString()} items`];
+// boat in a current: D/(s − c) + D/(s + c) = T
+const wkDboat = (D, s, T, c) => { const cv = V('c'); return [`Let ${cv} = speed of the current. Upstream speed ${s} ${M} ${cv}, downstream ${s} + ${cv}`, `Time = distance ÷ speed: ${F(D, `${s} ${M} ${cv}`)} + ${F(D, `${s} + ${cv}`)} = ${T}`,
+  `Multiply by (${s} ${M} ${cv})(${s} + ${cv}): ${D}(${s} + ${cv}) + ${D}(${s} ${M} ${cv}) = ${T}(${s * s} ${M} ${cv}<sup>2</sup>)`, `Simplify: ${2 * D * s} = ${T * s * s} ${M} ${T}${cv}<sup>2</sup>`,
+  `Solve: ${T}${cv}<sup>2</sup> = ${T * s * s - 2 * D * s}, so ${cv}<sup>2</sup> = ${c * c}`, `Take the positive root: ${cv} = ${c} mph`]; };
+// arithmetic rule steps: a_n = a1 + (n − 1)d
+const wkDarule = (a1, dd) => `Rule: ${An()} = ${An(1)} + (${V('n')} − 1)${V('d')} = ${sn(a1)} + (${V('n')} − 1)(${sn(dd)}) = ${poly([dd, a1 - dd], 'n')}`;
+// solve d·n² + (2a1 − d)·n − 2S = 0 for n (arithmetic series with known sum)
+function wkDsolveN(a1, dd, S, n) { const B = 2 * a1 - dd, disc = B * B + 8 * dd * S, nv = V('n');
+  return [`Use ${V('S')}<sub>${nv}</sub> = ${F(nv, 2)}[2${An(1)} + (${nv} − 1)${V('d')}]: ${S} = ${F(nv, 2)}[${2 * a1} + (${nv} − 1)(${dd})]`, `Multiply by 2 and expand: ${2 * S} = ${poly([dd, B, 0], 'n')}, so ${poly([dd, B, -2 * S], 'n')} = 0`,
+    `Quadratic formula: discriminant = ${wkDpar(B)}<sup>2</sup> + 4(${dd})(${2 * S}) = ${disc} = ${Math.round(Math.sqrt(disc))}<sup>2</sup>`,
+    `${nv} = ${F(`${sn(-B)} + ${Math.round(Math.sqrt(disc))}`, 2 * dd)} = ${n} (the other root is negative)`]; }
+// geometric series sum a1(1 − rⁿ)/(1 − r)
+const wkDgsum = (a1, r, n) => `${F(`${a1}(1 ${M} ${wkDpar(r)}<sup>${n}</sup>)`, `1 ${M} ${wkDpar(r)}`)} = ${F(`${a1}(${sn(1 - r ** n)})`, sn(1 - r))}`;
+// infinite bounce distance h + 2·hr/(1 − r)
+const wkDball = (h, r) => [`Distances: down ${h}, then up and down each bounce: ${dc(h * r, 2).replace(/\.?0+$/, '')}, ${dc(h * r * r, 3).replace(/\.?0+$/, '')}, … (ratio ${r})`,
+  `Bounce heights form an infinite geometric series with ${An(1)} = ${dc(h * r, 2).replace(/\.?0+$/, '')}, ${V('r')} = ${r}: sum = ${F(dc(h * r, 2).replace(/\.?0+$/, ''), `1 ${M} ${r}`)} = ${dc(h * r / (1 - r), 2).replace(/\.00$/, '')}`,
+  `Each bounce height is traveled up and down: total = ${h} + 2(${dc(h * r / (1 - r), 2).replace(/\.00$/, '')}) = ${dc(h + 2 * h * r / (1 - r), 2).replace(/\.00$/, '')} ft`];
+// salary with raises: geometric series
+const wkDsalary = (s, p, n) => { const r = 1 + p / 100; return [`Yearly pay is geometric: ${An(1)} = ${money(s, 0)}, ${V('r')} = 1 + ${F(p, 100)} = ${dc(r, 2)}`,
+  `${V('S')}<sub>${n}</sub> = ${F(`${An(1)}(1 ${M} ${V('r')}<sup>${n}</sup>)`, `1 ${M} ${V('r')}`)} = ${F(`${s}(1 ${M} ${dc(r, 2)}<sup>${n}</sup>)`, `1 ${M} ${dc(r, 2)}`)}`,
+  `${dc(r, 2)}<sup>${n}</sup> ≈ ${dc(r ** n, 5)}, so the total ≈ ${F(`${s}(${dc(1 - r ** n, 5)})`, dc(1 - r, 2))} = ${money(s * (1 - r ** n) / (1 - r))}`]; };
+// arithmetic-series story: first a, difference d, n terms
+const wkDastory = (a1, dd, n, unit) => { const l = a1 + (n - 1) * dd; return [`Arithmetic: ${An(1)} = ${a1}, ${V('d')} = ${dd}, ${V('n')} = ${n}`, `Last term: ${An(n)} = ${a1} + ${n - 1}(${dd}) = ${l}`,
+  `${V('S')}<sub>${n}</sub> = ${F(V('n'), 2)}(${An(1)} + ${An(n)}) = ${wkDser(n, a1, l)}${unit}`]; };
 const RATL = { id: 'ratl', name: 'Rational functions', subs: [
   { id: 'simp', n: 'Simplify rational expressions', dir: 'Simplify each expression.', gen(d) {
     if (d === 3 && R() < 0.6) { const c = ri(1, 4), s = pick([1, -1]); const num = [[1, s * c], [1, -s * c, c * c]], den = [[1, s * c], [1, -s * c]];
-      return R() < 0.5 ? { q: ratShow(1, num, 1, den), a: ratAns(1, num, den) } : { q: ratShow(1, den, 1, num), a: ratAns(1, den, num) }; }
+      const cub = `${s > 0 ? 'sum' : 'difference'} of cubes ${poly([1, 0, 0, s * c ** 3])} = ${fmtFactors(1, num)}`, sq = `difference of squares ${poly([1, 0, -c * c])} = ${fmtFactors(1, den)}`;
+      const wk = (N, D, lab) => [`Factor (${lab}): ${F(fmtFactors(1, N), fmtFactors(1, D))}`, `Cancel the common factor ${fmtF(num[0])}: ${ratAns(1, N, D)}`];
+      return R() < 0.5 ? { q: ratShow(1, num, 1, den), a: ratAns(1, num, den), work: wk(num, den, `${cub}; ${sq}`) } : { q: ratShow(1, den, 1, num), a: ratAns(1, den, num), work: wk(den, num, `${sq}; ${cub}`) }; }
     const G = d === 1 ? linM : linA, s = G(), n2 = distinct(G, [s]), d2 = distinct(G, [s, n2]);
     const nc = d === 1 ? 1 : pick([1, 2, 3]), dcf = d === 1 ? 1 : pick([1, 2, 3, 4]) * (d === 3 ? -1 : 1);
-    return { q: ratShow(nc, [s, n2], dcf, [s, d2]), a: ratAns(new Q(nc, dcf), [s, n2], [s, d2]) };
+    const k0 = new Q(nc, dcf);
+    return { q: ratShow(nc, [s, n2], dcf, [s, d2]), a: ratAns(k0, [s, n2], [s, d2]),
+      work: [`Factor the numerator and denominator: ${F(wkDfac(nc, [s, n2]), wkDfac(dcf, [s, d2]))}`,
+        `Cancel the common factor ${fmtF(s)}${nc !== 1 || dcf !== 1 ? ` and reduce ${F(nc, dcf)} to ${k0.h()}` : ''}: ${ratAns(k0, [s, n2], [s, d2])}`] };
   } },
   { id: 'muldiv', n: 'Multiply & divide', dir: 'Multiply or divide. Simplify completely.', gen(d) {
     const G = d === 1 ? linM : linA, s1 = d === 3 && R() < 0.5 ? [1, ri(1, 3)] : G(), s2 = distinct(G, [s1]);
@@ -1500,7 +1547,12 @@ const RATL = { id: 'ratl', name: 'Rational functions', subs: [
     const A = pool(), B = pool(), Cc = pool(), D = pool(); const cf = () => d === 1 ? 1 : pick([1, 1, 2, 3, 4]);
     const nc1 = cf(), dc1 = cf(), nc2 = cf(), dc2 = cf(); const div = R() < 0.5;
     const e1 = ratShow(nc1, [...A, s1], dc1, [...B, s2]), e2 = div ? ratShow(dc2, [...D, s1], nc2, [...Cc, s2]) : ratShow(nc2, [...Cc, s2], dc2, [...D, s1]);
-    return { q: `${e1} ${div ? '÷' : '·'} ${e2}`, a: ratAns(new Q(nc1 * nc2, dc1 * dc2), [...A, s1, ...Cc, s2], [...B, s2, ...D, s1]) };
+    const NN = [...A, s1, ...Cc, s2], DD = [...B, s2, ...D, s1], kk = new Q(nc1 * nc2, dc1 * dc2), cm = cancel(NN, DD), gone = NN.filter(f => !cm[0].some(g => g === f));
+    const work = [...(div ? [`Multiply by the reciprocal of the second fraction: ${e1} · ${ratShow(nc2, [...Cc, s2], dc2, [...D, s1])}`] : []),
+      `Factor every numerator and denominator: ${F(fmtFactors(nc1, [...A, s1]), fmtFactors(dc1, [...B, s2]))} · ${F(fmtFactors(nc2, [...Cc, s2]), fmtFactors(dc2, [...D, s1]))}`,
+      `Multiply across: ${F(fmtFactors(nc1 * nc2, NN), fmtFactors(dc1 * dc2, DD))}`,
+      `Cancel the common factors ${gone.map(fmtF).join(', ')}${kk.n !== nc1 * nc2 ? ` and reduce ${F(nc1 * nc2, dc1 * dc2)} to ${kk.h()}` : ''}: ${ratAns(kk, NN, DD)}`];
+    return { q: `${e1} ${div ? '÷' : '·'} ${e2}`, a: ratAns(new Q(nc1 * nc2, dc1 * dc2), [...A, s1, ...Cc, s2], [...B, s2, ...D, s1]), work };
   } },
   { id: 'addsub', n: 'Add & subtract', dir: 'Add or subtract. Simplify completely.', gen(d) {
     const f1 = linM(), f2 = distinct(linM, [f1]), f3 = distinct(linM, [f1, f2]); let terms;
@@ -1510,62 +1562,112 @@ const RATL = { id: 'ratl', name: 'Rational functions', subs: [
     const lcd = []; terms.forEach(t => t.D.forEach(f => { if (!lcd.some(g => fkey(g) === fkey(f))) lcd.push(f); }));
     const L = terms.reduce((s, t) => lcm(s, Math.abs(t.k)), 1);
     let num = [0]; terms.forEach(t => { const miss = lcd.filter(f => !t.D.some(g => fkey(g) === fkey(f))); num = padd(num, pscale(pmul(t.N, pprod(miss)), t.s * L / t.k)); });
-    let den = [...lcd], Lc = L;
+    let den = [...lcd], Lc = L; const num0 = num;
     for (const f of [...den]) { const { qt, r } = pdiv(num, f); if (num.length > 1 && r.every(z => z.n === 0) && qt.every(z => z.int)) { num = qt.map(z => z.n); den.splice(den.findIndex(g => fkey(g) === fkey(f)), 1); } }
     const g = num.reduce((s, c) => gcd(s, c), Lc); if (g > 1) { num = num.map(c => c / g); Lc /= g; }
     const shown = terms.map((t, i) => (i === 0 ? '' : t.s > 0 ? ' + ' : ` ${M} `) + F(poly(t.N), showDen(t.k, t.D))).join('');
     const ans = num.every(c => c === 0) ? '0' : den.length || Lc !== 1 ? F(poly(num), fmtFactors(Lc, den)) : poly(num);
-    return { q: shown, a: ans };
+    const LCD = fmtFactors(L, lcd), gone = lcd.filter(f => !den.some(h => fkey(h) === fkey(f)));
+    const parts = terms.map(t => { const miss = lcd.filter(f => !t.D.some(h => fkey(h) === fkey(f))), c = t.s * L / t.k;
+      return t.N.length === 1 ? wkDprod(c * t.N[0], miss) : t.N[1] === 0 ? wkDprod(c * t.N[0], [[1, 0], ...miss]) : wkDprod(c, [t.N, ...miss]); });
+    const work = [...(d > 1 ? [`Factor the denominators: ${terms.map((t, i) => (i === 0 ? '' : t.s > 0 ? ' + ' : ` ${M} `) + F(poly(t.N), wkDfac(t.k, t.D))).join('')}`] : []),
+      `The LCD is ${LCD}`, `Rewrite each fraction over the LCD: ${F(wkDjoin(parts), LCD)}`];
+    if (ans === '0') work.push(`Combine the numerator: it is 0, so the result is 0`);
+    else { work.push(`Expand and combine the numerator: ${F(poly(num0), LCD)}`);
+      if (gone.length || Lc !== L) { const nf = num.length === 1 ? wkDprod(L / Lc * num[0], gone) : wkDprod(L / Lc, [num, ...gone]);
+        work.push(`Factor the numerator: ${F(wkDjoin([nf]), LCD)}`, `Cancel the common factor${gone.length + (Lc !== L) > 1 ? 's' : ''} ${[...(Lc !== L ? [String(L / Lc)] : []), ...gone.map(fmtF)].join(', ')}: ${ans}`); } }
+    return { q: shown, a: ans, work };
   } },
   { id: 'solve', n: 'Solve rational equations', dir: 'Solve each equation. Check for extraneous solutions.', gen(d) {
-    if (d === 1) { let a, b, p, qq; do { a = ri(1, 9); b = ri(1, 9); p = rnz(-8, 8); qq = rnz(-8, 8); } while (a === b || p === qq); return { q: `${F(a, poly([1, p]))} = ${F(b, poly([1, qq]))}`, a: `${X} = ${new Q(b * p - a * qq, a - b).h()}` }; }
+    if (d === 1) { let a, b, p, qq; do { a = ri(1, 9); b = ri(1, 9); p = rnz(-8, 8); qq = rnz(-8, 8); } while (a === b || p === qq); return { q: `${F(a, poly([1, p]))} = ${F(b, poly([1, qq]))}`, a: `${X} = ${new Q(b * p - a * qq, a - b).h()}`,
+      work: [`Excluded values: ${X} ≠ ${sn(-p)}, ${X} ≠ ${sn(-qq)}`, `Cross-multiply: ${a}(${poly([1, qq])}) = ${b}(${poly([1, p])})`, `Distribute: ${poly([a, a * qq])} = ${poly([b, b * p])}`,
+        `Collect the ${X}-terms on the left: ${poly([a - b, 0])} = ${sn(b * p - a * qq)}`, `Divide by ${sn(a - b)} (not an excluded value, so it checks): ${X} = ${new Q(b * p - a * qq, a - b).h()}`] }; }
     let p, qq; do { p = rnz(-6, 6); qq = rnz(-6, 6); } while (p === -qq);
     const bad = [p, -qq]; let r1; do { r1 = rnz(-8, 8); } while (bad.includes(r1)); let r2 = R() < 0.6 ? p : rnz(-8, 8); if (r2 === r1 || (r2 === -qq)) r2 = p;
-    const den = pmul([1, -p], [1, qq]); let lhs, N, lead;
-    if (d === 2) { const k = rnz(-6, 6); lhs = `${F(X, shiftIn(p))} + ${F(k, shiftIn(-qq))}`.replace(`+ <span class="fr"><span>${M}`, `${M} <span class="fr"><span>`); N = [qq + k + r1 + r2, -k * p - r1 * r2]; }
-    else { let A, B; do { A = ri(1, 4); B = ri(1, 4); } while (A === B); lhs = `${F(`${A === 1 ? '' : A}${X}`, shiftIn(p))} − ${F(`${B === 1 ? '' : B}${X}`, shiftIn(-qq))}`; lead = A - B; N = [A * qq + B * p + lead * (r1 + r2), -lead * r1 * r2]; }
+    const den = pmul([1, -p], [1, qq]); let lhs, N, lead, k, A, B;
+    if (d === 2) { k = rnz(-6, 6); lhs = `${F(X, shiftIn(p))} + ${F(k, shiftIn(-qq))}`.replace(`+ <span class="fr"><span>${M}`, `${M} <span class="fr"><span>`); N = [qq + k + r1 + r2, -k * p - r1 * r2]; }
+    else { do { A = ri(1, 4); B = ri(1, 4); } while (A === B); lhs = `${F(`${A === 1 ? '' : A}${X}`, shiftIn(p))} − ${F(`${B === 1 ? '' : B}${X}`, shiftIn(-qq))}`; lead = A - B; N = [A * qq + B * p + lead * (r1 + r2), -lead * r1 * r2]; }
     const good = [r1, r2].filter(r => !bad.includes(r)).sort((u, v) => u - v), ex = [r1, r2].filter(r => bad.includes(r));
-    return { q: `${lhs} = ${F(poly(trim(N)), poly(den))}`, a: `${X} = ${good.map(sn).join(', ')}${ex.length ? ` (${X} = ${sn(ex[0])} is extraneous)` : ''}` };
+    const ans = `${X} = ${good.map(sn).join(', ')}${ex.length ? ` (${X} = ${sn(ex[0])} is extraneous)` : ''}`, rhs = poly(trim(N)), LCDs = `(${shiftIn(p)})(${shiftIn(-qq)})`;
+    const work = [`Factor the denominator: ${poly(den)} = ${LCDs}, so the LCD is ${LCDs} and ${X} ≠ ${sn(p)}, ${X} ≠ ${sn(-qq)}`];
+    if (d === 2) work.push(`Multiply both sides by the LCD: ${X}(${shiftIn(-qq)}) ${k > 0 ? '+' : M} ${Math.abs(k) === 1 ? '' : Math.abs(k)}(${shiftIn(p)}) = ${rhs}`,
+      `Expand and combine: ${poly([1, qq + k, -k * p])} = ${rhs}`, `Move all terms to one side: ${poly([1, -(r1 + r2), r1 * r2])} = 0`);
+    else { work.push(`Multiply both sides by the LCD: ${A === 1 ? '' : A}${X}(${shiftIn(-qq)}) ${M} ${B === 1 ? '' : B}${X}(${shiftIn(p)}) = ${rhs}`,
+      `Expand and combine: ${poly([lead, A * qq + B * p, 0])} = ${rhs}`, `Move all terms to one side: ${poly([lead, -lead * (r1 + r2), lead * r1 * r2])} = 0`);
+      if (lead !== 1) work.push(`Divide both sides by ${sn(lead)}: ${poly([1, -(r1 + r2), r1 * r2])} = 0`); }
+    work.push(`Factor: ${wkDroots(r1, r2)}`, `Zero product property: ${X} = ${sn(r1)} or ${X} = ${sn(r2)}`,
+      `Check against the excluded values ${sn(p)} and ${sn(-qq)}: ${ex.length ? `${X} = ${sn(ex[0])} makes a denominator 0, so it is extraneous. ` : 'both solutions check. '}${ans}`);
+    return { q: `${lhs} = ${F(rhs, poly(den))}`, a: ans, work };
   } },
   { id: 'asym', n: 'Graph: asymptotes, holes & intercepts', dir: 'Graph each function. Identify vertical and horizontal asymptotes, holes, and intercepts.', grid: true, gen(d) {
-    if (d === 1) { const a = rnz(-6, 6), h = rnz(-5, 5), k = ri(-5, 5); return { q: `${Y} = ${F(a, shiftIn(h))}${addConst(k)}`, a: `VA: ${X} = ${sn(h)}; HA: ${Y} = ${sn(k)}`, w: [`VA: ${X} = ${sn(-h)}; HA: ${Y} = ${sn(k)}`, `VA: ${X} = ${sn(k)}; HA: ${Y} = ${sn(h)}`, `VA: ${X} = ${sn(h)}; HA: ${Y} = ${sn(a)}`] }; }
+    if (d === 1) { const a = rnz(-6, 6), h = rnz(-5, 5), k = ri(-5, 5); return { q: `${Y} = ${F(a, shiftIn(h))}${addConst(k)}`, a: `VA: ${X} = ${sn(h)}; HA: ${Y} = ${sn(k)}`, w: [`VA: ${X} = ${sn(-h)}; HA: ${Y} = ${sn(k)}`, `VA: ${X} = ${sn(k)}; HA: ${Y} = ${sn(h)}`, `VA: ${X} = ${sn(h)}; HA: ${Y} = ${sn(a)}`],
+      work: [`Vertical asymptote: set the denominator to 0: ${shiftIn(h)} = 0, so ${X} = ${sn(h)}`, `Horizontal asymptote: ${F(a, shiftIn(h))} → 0 as ${X} → ±∞, so ${Y} → ${sn(k)}`,
+        `Plot a point on each side of the VA: ${pt(h - 1, k - a)} and ${pt(h + 1, k + a)}`, `Domain: ${X} ≠ ${sn(h)}; range: ${Y} ≠ ${sn(k)}`, `VA: ${X} = ${sn(h)}; HA: ${Y} = ${sn(k)}`] }; }
     if (d === 2) { let a, b, c, e; do { a = rnz(-6, 6); b = rnz(-9, 9); c = ri(1, 3); e = rnz(-9, 9); } while (a * e - b * c === 0);
-      return { q: `${Y} = ${F(poly([a, b]), poly([c, e]))}`, a: `VA: ${X} = ${new Q(-e, c).h()}; HA: ${Y} = ${new Q(a, c).h()}; ${X}-int ${pt(new Q(-b, a), 0)}; ${Y}-int ${pt(0, new Q(b, e))}`, mq: `What are the asymptotes of ${Y} = ${F(poly([a, b]), poly([c, e]))}?`, ma: `${X} = ${new Q(-e, c).h()}, ${Y} = ${new Q(a, c).h()}`, mw: [`${X} = ${new Q(e, c).h()}, ${Y} = ${new Q(a, c).h()}`, `${X} = ${new Q(-b, a).h()}, ${Y} = ${new Q(a, c).h()}`, `${X} = ${new Q(-e, c).h()}, ${Y} = ${new Q(b, e).h()}`] }; }
+      return { q: `${Y} = ${F(poly([a, b]), poly([c, e]))}`, a: `VA: ${X} = ${new Q(-e, c).h()}; HA: ${Y} = ${new Q(a, c).h()}; ${X}-int ${pt(new Q(-b, a), 0)}; ${Y}-int ${pt(0, new Q(b, e))}`, mq: `What are the asymptotes of ${Y} = ${F(poly([a, b]), poly([c, e]))}?`, ma: `${X} = ${new Q(-e, c).h()}, ${Y} = ${new Q(a, c).h()}`, mw: [`${X} = ${new Q(e, c).h()}, ${Y} = ${new Q(a, c).h()}`, `${X} = ${new Q(-b, a).h()}, ${Y} = ${new Q(a, c).h()}`, `${X} = ${new Q(-e, c).h()}, ${Y} = ${new Q(b, e).h()}`],
+      work: [`VA: set the denominator to 0: ${poly([c, e])} = 0, so ${X} = ${new Q(-e, c).h()}`, `HA: the degrees are equal, so ${Y} = (ratio of leading coefficients) ${F(a, c)} = ${new Q(a, c).h()}`,
+        `${X}-intercept: set the numerator to 0: ${poly([a, b])} = 0, so ${X} = ${new Q(-b, a).h()} → ${pt(new Q(-b, a), 0)}`, `${Y}-intercept: let ${X} = 0: ${Y} = ${F(b, e)} = ${new Q(b, e).h()} → ${pt(0, new Q(b, e))}`] }; }
     const p = rnz(-5, 5); let qq, r; do { qq = rnz(-5, 5); r = rnz(-5, 5); } while (new Set([p, qq, r]).size < 3);
-    return { q: `${Y} = ${F(poly(pmul([1, -p], [1, -qq])), poly(pmul([1, -p], [1, -r])))}`, a: `Hole ${pt(p, new Q(p - qq, p - r))}; VA: ${X} = ${sn(r)}; HA: ${Y} = 1; ${X}-int ${pt(qq, 0)}; ${Y}-int ${pt(0, new Q(qq, r))}`, mq: `Where is the hole in the graph of ${Y} = ${F(poly(pmul([1, -p], [1, -qq])), poly(pmul([1, -p], [1, -r])))}?`, ma: `${X} = ${sn(p)}`, mw: [`${X} = ${sn(r)}`, `${X} = ${sn(qq)}`, `${X} = ${sn(-p)}`] };
+    return { q: `${Y} = ${F(poly(pmul([1, -p], [1, -qq])), poly(pmul([1, -p], [1, -r])))}`, a: `Hole ${pt(p, new Q(p - qq, p - r))}; VA: ${X} = ${sn(r)}; HA: ${Y} = 1; ${X}-int ${pt(qq, 0)}; ${Y}-int ${pt(0, new Q(qq, r))}`, mq: `Where is the hole in the graph of ${Y} = ${F(poly(pmul([1, -p], [1, -qq])), poly(pmul([1, -p], [1, -r])))}?`, ma: `${X} = ${sn(p)}`, mw: [`${X} = ${sn(r)}`, `${X} = ${sn(qq)}`, `${X} = ${sn(-p)}`],
+      work: [`Factor: ${Y} = ${F(facStr(p) + facStr(qq), facStr(p) + facStr(r))}`, `Cancel ${facStr(p)}: ${Y} = ${F(shiftIn(qq), shiftIn(r))}, ${X} ≠ ${sn(p)}`,
+        `Hole: plug ${X} = ${sn(p)} into the simplified function: ${Y} = ${F(`${sn(p)} ${M} ${wkDpar(qq)}`, `${sn(p)} ${M} ${wkDpar(r)}`)} = ${new Q(p - qq, p - r).h()} → hole ${pt(p, new Q(p - qq, p - r))}`,
+        `VA: ${shiftIn(r)} = 0, so ${X} = ${sn(r)}; HA: equal degrees, leading coefficients 1 and 1, so ${Y} = 1`,
+        `${X}-intercept: ${shiftIn(qq)} = 0 → ${pt(qq, 0)}; ${Y}-intercept: ${Y} = ${F(sn(-qq), sn(-r))} = ${new Q(qq, r).h()} → ${pt(0, new Q(qq, r))}`] };
   } },
   { id: 'example', n: 'Write a rational function from features', dir: 'Give an example of a rational function with the given features.', gen(d) {
     let p, k; do { p = rnz(-6, 6); k = rnz(-6, 6); } while (Math.abs(p) === Math.abs(k));
     const mc = { mq: `Which function has a vertical asymptote ${X} = ${sn(p)} and horizontal asymptote ${Y} = ${sn(k)}?`, ma: `${Y} = ${F(1, shiftIn(p))}${addConst(k)}`, mw: [`${Y} = ${F(1, shiftIn(-p))}${addConst(k)}`, `${Y} = ${F(1, shiftIn(k))}${addConst(p)}`, `${Y} = ${F(1, shiftIn(-p))}${addConst(-k)}`] };
-    if (d === 1) return { q: `VA ${X} = ${sn(p)}, HA ${Y} = ${sn(k)}`, a: `Sample: ${Y} = ${F(1, shiftIn(p))}${addConst(k)}`, ...mc };
+    if (d === 1) return { q: `VA ${X} = ${sn(p)}, HA ${Y} = ${sn(k)}`, a: `Sample: ${Y} = ${F(1, shiftIn(p))}${addConst(k)}`, ...mc,
+      work: [`VA ${X} = ${sn(p)}: put the factor ${facStr(p)} in the denominator: ${F(1, shiftIn(p))} (it → 0 far from the VA, so its HA is ${Y} = 0)`, `Add ${sn(k)} to move the HA to ${Y} = ${sn(k)}: ${Y} = ${F(1, shiftIn(p))}${addConst(k)}`] };
     let t; do { t = rnz(-6, 6); } while (t === p);
-    if (d === 2) return { q: `VA ${X} = ${sn(p)}, HA ${Y} = ${sn(k)}, ${X}-intercept ${sn(t)}`, a: `Sample: ${Y} = ${F(`${coefPre(k)}(${shiftIn(t)})`, shiftIn(p))}`, ...mc };
+    if (d === 2) return { q: `VA ${X} = ${sn(p)}, HA ${Y} = ${sn(k)}, ${X}-intercept ${sn(t)}`, a: `Sample: ${Y} = ${F(`${coefPre(k)}(${shiftIn(t)})`, shiftIn(p))}`, ...mc,
+      work: [`VA ${X} = ${sn(p)}: the denominator has the factor ${facStr(p)}`, `${X}-intercept ${sn(t)}: the numerator has the factor ${facStr(t)}`,
+        `HA ${Y} = ${sn(k)}: numerator and denominator have the same degree, so the leading coefficients must have ratio ${sn(k)}: ${Y} = ${F(`${coefPre(k)}(${shiftIn(t)})`, shiftIn(p))}`] };
     let h; do { h = rnz(-6, 6); } while (h === p || h === t);
-    return { q: `Hole at ${X} = ${sn(h)}, VA ${X} = ${sn(p)}, HA ${Y} = ${sn(k)}`, a: `Sample: ${Y} = ${F(`${coefPre(k)}(${shiftIn(h)})(${shiftIn(t)})`, `(${shiftIn(h)})(${shiftIn(p)})`)}`, ...mc };
+    return { q: `Hole at ${X} = ${sn(h)}, VA ${X} = ${sn(p)}, HA ${Y} = ${sn(k)}`, a: `Sample: ${Y} = ${F(`${coefPre(k)}(${shiftIn(h)})(${shiftIn(t)})`, `(${shiftIn(h)})(${shiftIn(p)})`)}`, ...mc,
+      work: [`Hole at ${X} = ${sn(h)}: put ${facStr(h)} in both the numerator and the denominator (it cancels)`, `VA ${X} = ${sn(p)}: the denominator also has ${facStr(p)}`,
+        `HA ${Y} = ${sn(k)}: give the numerator another factor, e.g. ${facStr(t)}, so the degrees match, with leading coefficient ${sn(k)}`,
+        `${Y} = ${F(`${coefPre(k)}(${shiftIn(h)})(${shiftIn(t)})`, `(${shiftIn(h)})(${shiftIn(p)})`)}`] };
   } },
   { id: 'variation', n: 'Direct, inverse & joint variation', dir: 'Solve each variation problem.', gen(d) {
     const x1 = ri(2, 12), y1 = ri(2, 12), x2 = ri(2, 15);
-    if (d === 1) { const inv = R() < 0.6; return inv ? { q: `${Y} varies inversely with ${X}. If ${Y} = ${y1} when ${X} = ${x1}, find ${Y} when ${X} = ${x2}.`, a: `${Y} = ${new Q(x1 * y1, x2).h()}`, w: [`${Y} = ${new Q(y1 * x2, x1).h()}`, `${Y} = ${new Q(x1, y1 * x2).h()}`] } : { q: `${Y} varies directly with ${X}. If ${Y} = ${y1} when ${X} = ${x1}, find ${Y} when ${X} = ${x2}.`, a: `${Y} = ${new Q(y1 * x2, x1).h()}`, w: [`${Y} = ${new Q(x1 * y1, x2).h()}`] }; }
+    if (d === 1) { const inv = R() < 0.6; return inv ? { q: `${Y} varies inversely with ${X}. If ${Y} = ${y1} when ${X} = ${x1}, find ${Y} when ${X} = ${x2}.`, a: `${Y} = ${new Q(x1 * y1, x2).h()}`, w: [`${Y} = ${new Q(y1 * x2, x1).h()}`, `${Y} = ${new Q(x1, y1 * x2).h()}`],
+      work: [`Inverse variation: ${Y} = ${F(V('k'), X)}, so ${V('k')} = ${X}${Y}`, `Find ${V('k')}: ${V('k')} = ${x1} · ${y1} = ${x1 * y1}`, `Equation: ${Y} = ${F(x1 * y1, X)}`, `Substitute ${X} = ${x2}: ${Y} = ${wkDfr(x1 * y1, x2)}`] }
+      : { q: `${Y} varies directly with ${X}. If ${Y} = ${y1} when ${X} = ${x1}, find ${Y} when ${X} = ${x2}.`, a: `${Y} = ${new Q(y1 * x2, x1).h()}`, w: [`${Y} = ${new Q(x1 * y1, x2).h()}`],
+      work: [`Direct variation: ${Y} = ${V('k')}${X}, so ${V('k')} = ${F(Y, X)}`, `Find ${V('k')}: ${V('k')} = ${wkDfr(y1, x1)}`, `Equation: ${Y} = ${coefPre(new Q(y1, x1))}${X}`, `Substitute ${X} = ${x2}: ${Y} = ${new Q(y1, x1).h()} · ${x2} = ${new Q(y1 * x2, x1).h()}`] }; }
     const z1 = ri(2, 30), y2 = ri(2, 12);
-    if (d === 2) return { q: `${Z} varies jointly with ${X} and ${Y}. If ${Z} = ${z1} when ${X} = ${x1} and ${Y} = ${y1}, find ${Z} when ${X} = ${x2} and ${Y} = ${y2}.`, a: `${Z} = ${new Q(z1 * x2 * y2, x1 * y1).h()}` };
-    return { q: `${Z} varies directly with ${X} and inversely with ${Y}<sup>2</sup>. If ${Z} = ${z1} when ${X} = ${x1} and ${Y} = ${y1}, find ${Z} when ${X} = ${x2} and ${Y} = ${y2}.`, a: `${Z} = ${new Q(z1 * y1 * y1 * x2, x1 * y2 * y2).h()}` };
+    if (d === 2) return { q: `${Z} varies jointly with ${X} and ${Y}. If ${Z} = ${z1} when ${X} = ${x1} and ${Y} = ${y1}, find ${Z} when ${X} = ${x2} and ${Y} = ${y2}.`, a: `${Z} = ${new Q(z1 * x2 * y2, x1 * y1).h()}`,
+      work: [`Joint variation: ${Z} = ${V('k')}${X}${Y}`, `Find ${V('k')}: ${z1} = ${V('k')}(${x1})(${y1}), so ${V('k')} = ${wkDfr(z1, x1 * y1)}`,
+        `Substitute ${X} = ${x2}, ${Y} = ${y2}: ${Z} = ${new Q(z1, x1 * y1).h()}(${x2})(${y2}) = ${new Q(z1 * x2 * y2, x1 * y1).h()}`] };
+    return { q: `${Z} varies directly with ${X} and inversely with ${Y}<sup>2</sup>. If ${Z} = ${z1} when ${X} = ${x1} and ${Y} = ${y1}, find ${Z} when ${X} = ${x2} and ${Y} = ${y2}.`, a: `${Z} = ${new Q(z1 * y1 * y1 * x2, x1 * y2 * y2).h()}`,
+      work: [`Combined variation: ${Z} = ${F(`${V('k')}${X}`, `${Y}<sup>2</sup>`)}`, `Find ${V('k')}: ${z1} = ${F(`${V('k')}(${x1})`, `${y1}<sup>2</sup>`)}, so ${V('k')} = ${F(`${z1} · ${y1 * y1}`, x1)} = ${new Q(z1 * y1 * y1, x1).h()}`,
+        `Substitute ${X} = ${x2}, ${Y} = ${y2}: ${Z} = ${F(`${new Q(z1 * y1 * y1, x1).h()} · ${x2}`, `${y2}<sup>2</sup>`)} = ${new Q(z1 * y1 * y1 * x2, x1 * y2 * y2).h()}`] };
   } },
   { id: 'cfrac', n: 'Complex fractions', dir: 'Simplify each complex fraction.', gen(d) {
     if (d === 1) { let a, b, c, e, f, g, top; do { a = ri(1, 5); b = ri(2, 6); c = ri(1, 5); e = ri(2, 6); f = ri(1, 7); g = ri(2, 9); top = new Q(a, b).add(new Q(c, e)); } while (b === e || gcd(a, b) !== 1 || gcd(c, e) !== 1 || gcd(f, g) !== 1);
       const sub = R() < 0.5; if (sub) top = new Q(a, b).sub(new Q(c, e)); if (top.n === 0) return this.gen(d);
-      return { q: F(`${F(a, b)} ${sub ? M : '+'} ${F(c, e)}`, F(f, g)), a: top.div(new Q(f, g)).h() }; }
+      const Lb = lcm(b, e);
+      return { q: F(`${F(a, b)} ${sub ? M : '+'} ${F(c, e)}`, F(f, g)), a: top.div(new Q(f, g)).h(),
+        work: [`Combine the numerator over the common denominator ${Lb}: ${F(`${a * Lb / b} ${sub ? M : '+'} ${c * Lb / e}`, Lb)} = ${top.h()}`,
+          `Dividing by ${F(f, g)} means multiplying by its reciprocal: ${top.h()} · ${F(g, f)}`, `Multiply and simplify: ${top.div(new Q(f, g)).h()}`] }; }
     if (d === 2) { let a, b, c, e, k; do { b = ri(1, 6); a = ri(1, 9); e = ri(1, 6); c = ri(1, 9); k = gcd(gcd(a, b), gcd(c, e)); } while (k > 1);
-      return { q: F(`${b} + ${F(a, X)}`, `${e} ${M} ${F(c, X)}`), a: F(poly([b, a]), poly([e, -c])) }; }
+      return { q: F(`${b} + ${F(a, X)}`, `${e} ${M} ${F(c, X)}`), a: F(poly([b, a]), poly([e, -c])),
+        work: [`The LCD of the small fractions is ${X}`, `Multiply the numerator and the denominator by ${X}: ${F(`${poly([b, 0])} + ${F(a, X)} · ${X}`, `${poly([e, 0])} ${M} ${F(c, X)} · ${X}`)}`,
+          `Simplify (no common factors remain): ${F(poly([b, a]), poly([e, -c]))}`] }; }
     const k = ri(2, 9);
-    return R() < 0.5 ? { q: F(`${F(1, X)} ${M} ${F(1, k)}`, `${X} ${M} ${k}`), a: `${M}${F(1, `${k}${X}`)}` }
-      : { q: F(`1 ${M} ${F(k * k, `${X}<sup>2</sup>`)}`, `1 + ${F(k, X)}`), a: F(`${X} ${M} ${k}`, X) };
+    return R() < 0.5 ? { q: F(`${F(1, X)} ${M} ${F(1, k)}`, `${X} ${M} ${k}`), a: `${M}${F(1, `${k}${X}`)}`,
+      work: [`Multiply the numerator and the denominator by the LCD ${k}${X}: ${F(`${k} ${M} ${X}`, `${k}${X}(${X} ${M} ${k})`)}`, `Rewrite ${k} ${M} ${X} = ${M}(${X} ${M} ${k}): ${F(`${M}(${X} ${M} ${k})`, `${k}${X}(${X} ${M} ${k})`)}`,
+        `Cancel (${X} ${M} ${k}): ${M}${F(1, `${k}${X}`)}`] }
+      : { q: F(`1 ${M} ${F(k * k, `${X}<sup>2</sup>`)}`, `1 + ${F(k, X)}`), a: F(`${X} ${M} ${k}`, X),
+      work: [`Multiply the numerator and the denominator by the LCD ${X}<sup>2</sup>: ${F(`${X}<sup>2</sup> ${M} ${k * k}`, `${X}<sup>2</sup> + ${k}${X}`)}`, `Factor: ${F(`(${X} + ${k})(${X} ${M} ${k})`, `${X}(${X} + ${k})`)}`,
+        `Cancel (${X} + ${k}): ${F(`${X} ${M} ${k}`, X)}`] };
   } },
   { id: 'word', word: true, n: 'Word problems (real-world)', dir: 'Solve each problem. Show your work.', gen(d) {
-    if (d === 1) { const a = ri(2, 9), b = ri(a + 1, 14); return { q: `One pipe fills a pool in ${a} hours; a second pipe fills it in ${b} hours. How long does it take to fill the pool using both pipes?`, a: `${new Q(a * b, a + b).h()} ≈ ${dc(a * b / (a + b), 2)} hours` }; }
+    if (d === 1) { const a = ri(2, 9), b = ri(a + 1, 14); return { q: `One pipe fills a pool in ${a} hours; a second pipe fills it in ${b} hours. How long does it take to fill the pool using both pipes?`, a: `${new Q(a * b, a + b).h()} ≈ ${dc(a * b / (a + b), 2)} hours`, work: wkDtogether(a, b, 1, 'hours', 'hours to fill the pool together') }; }
     if (d === 2) { const Fc = pick([1200, 2000, 4500, 6000]), v = pick([3, 5, 8, 12]), extra = pick([1, 2, 3, 4, 5]); const n = Fc / extra; if (!Number.isInteger(n)) return this.gen(d);
-      return { q: `A company spends ${money(Fc, 0)} to set up production, then ${money(v, 0)} per item. The average cost per item is ${V('C')}(${X}) = ${F(`${Fc} + ${v}${X}`, X)}. How many items must be made for the average cost to be ${money(v + extra, 0)}?`, a: `${n.toLocaleString()} items` }; }
+      return { q: `A company spends ${money(Fc, 0)} to set up production, then ${money(v, 0)} per item. The average cost per item is ${V('C')}(${X}) = ${F(`${Fc} + ${v}${X}`, X)}. How many items must be made for the average cost to be ${money(v + extra, 0)}?`, a: `${n.toLocaleString()} items`, work: wkDavg(Fc, v, extra) }; }
     let s, c, D, T; for (let t = 0; t < 200; t++) { s = ri(6, 20); c = ri(1, s - 2); D = lcm(s - c, s + c) * ri(1, 2); T = D / (s - c) + D / (s + c); if (D <= 120) break; }
-    return { q: `A boat travels ${D} miles upstream and ${D} miles back downstream in a total of ${T} hours. The boat's speed in still water is ${s} mph. Find the speed of the current.`, a: `${c} mph` };
+    return { q: `A boat travels ${D} miles upstream and ${D} miles back downstream in a total of ${T} hours. The boat's speed in still water is ${s} mph. Find the speed of the current.`, a: `${c} mph`, work: wkDboat(D, s, T, c) };
   } },
 ] };
 
@@ -1576,64 +1678,104 @@ const geoTerm = (a1, r) => `${coefPre(a1)}(${q(r).h()})<sup>${V('n')} − 1</sup
 const SEQ = { id: 'seq', name: 'Sequences & series', subs: [
   { id: 'arith', n: 'Arithmetic sequences', dir: 'Complete each problem.', gen(d) {
     const a1 = ri(-20, 20), dd = rnz(-9, 9), t = n => a1 + (n - 1) * dd, rule = `${An()} = ${poly([dd, a1 - dd], 'n')}`;
-    if (d === 1) { const k = ri(15, 60); return { q: `Write a rule for ${An()} and find ${An(k)}: ${[1, 2, 3, 4].map(t).map(sn).join(', ')}, …`, a: `${rule}; ${An(k)} = ${sn(t(k))}` }; }
+    if (d === 1) { const k = ri(15, 60); return { q: `Write a rule for ${An()} and find ${An(k)}: ${[1, 2, 3, 4].map(t).map(sn).join(', ')}, …`, a: `${rule}; ${An(k)} = ${sn(t(k))}`,
+      work: [`Common difference: ${V('d')} = ${sn(t(2))} ${M} ${wkDpar(t(1))} = ${sn(dd)}`, wkDarule(a1, dd), `${An(k)} = ${sn(dd)}(${k})${addConst(a1 - dd)} = ${sn(t(k))}`] }; }
     const i = ri(2, 6), j = i + ri(3, 9);
-    if (d === 2) return { q: `${An(i)} = ${sn(t(i))} and ${An(j)} = ${sn(t(j))}. Write a rule for ${An()}.`, a: rule };
-    const n = ri(j + 10, 90); return { q: `${An(i)} = ${sn(t(i))}, ${An(j)} = ${sn(t(j))}, and ${An()} = ${sn(t(n))}. Find ${V('n')}.`, a: `${V('n')} = ${n}` };
+    const wk = [`${V('d')} = ${F(`${An(j)} ${M} ${An(i)}`, `${j} ${M} ${i}`)} = ${F(`${sn(t(j))} ${M} ${wkDpar(t(i))}`, j - i)} = ${sn(dd)}`,
+      `Find ${An(1)}: ${An(i)} = ${An(1)} + ${i - 1}${V('d')} → ${sn(t(i))} = ${An(1)} + ${i - 1}(${sn(dd)}) → ${An(1)} = ${sn(a1)}`, wkDarule(a1, dd)];
+    if (d === 2) return { q: `${An(i)} = ${sn(t(i))} and ${An(j)} = ${sn(t(j))}. Write a rule for ${An()}.`, a: rule, work: wk };
+    const n = ri(j + 10, 90); return { q: `${An(i)} = ${sn(t(i))}, ${An(j)} = ${sn(t(j))}, and ${An()} = ${sn(t(n))}. Find ${V('n')}.`, a: `${V('n')} = ${n}`,
+      work: [...wk, `Set the rule equal to ${sn(t(n))}: ${poly([dd, a1 - dd], 'n')} = ${sn(t(n))}`, `${a1 - dd ? `${a1 - dd > 0 ? 'Subtract ' + (a1 - dd) : 'Add ' + (dd - a1)}: ` : ''}${poly([dd, 0], 'n')} = ${sn(t(n) - a1 + dd)}`, `Divide by ${sn(dd)}: ${V('n')} = ${n}`] };
   } },
   { id: 'geo', n: 'Geometric sequences', dir: 'Complete each problem.', gen(d) {
     const a1 = rnz(-9, 9), r = d === 3 && R() < 0.5 ? new Q(pick([1, -1]), pick([2, 3])) : q(pick([2, 3, -2, -3, 4])), t = n => q(a1).mul(r.pow(n - 1));
-    if (d === 1) { const k = ri(6, 9); return { q: `Write a rule for ${An()} and find ${An(k)}: ${[1, 2, 3, 4].map(n => t(n).h()).join(', ')}, …`, a: `${An()} = ${geoTerm(a1, r)}; ${An(k)} = ${t(k).h()}` }; }
+    if (d === 1) { const k = ri(6, 9); return { q: `Write a rule for ${An()} and find ${An(k)}: ${[1, 2, 3, 4].map(n => t(n).h()).join(', ')}, …`, a: `${An()} = ${geoTerm(a1, r)}; ${An(k)} = ${t(k).h()}`,
+      work: [`Common ratio: ${V('r')} = ${t(2).h()} ÷ ${wkDpar(t(1))} = ${r.h()}`, `Rule: ${An()} = ${An(1)}${V('r')}<sup>${V('n')} − 1</sup> = ${geoTerm(a1, r)}`, `${An(k)} = ${sn(a1)} · ${wkDpar(r)}<sup>${k - 1}</sup> = ${sn(a1)} · ${wkDpar(r.pow(k - 1))} = ${t(k).h()}`] }; }
     const i = ri(1, 3), j = i + 3;
-    return { q: `In a geometric sequence, ${An(i)} = ${t(i).h()} and ${An(j)} = ${t(j).h()}. Write a rule for ${An()}.`, a: `${An()} = ${geoTerm(a1, r)}` };
+    return { q: `In a geometric sequence, ${An(i)} = ${t(i).h()} and ${An(j)} = ${t(j).h()}. Write a rule for ${An()}.`, a: `${An()} = ${geoTerm(a1, r)}`,
+      work: [`${An(j)} = ${An(i)} · ${V('r')}<sup>3</sup>, so ${V('r')}<sup>3</sup> = ${t(j).h()} ÷ ${wkDpar(t(i))} = ${r.pow(3).h()}`, `Take the cube root: ${V('r')} = ${r.h()}`,
+        ...(i > 1 ? [`Find ${An(1)}: ${An(1)} = ${An(i)} ÷ ${V('r')}<sup>${i - 1}</sup> = ${t(i).h()} ÷ ${wkDpar(r.pow(i - 1))} = ${sn(a1)}`] : [`${An(1)} = ${sn(a1)}`]),
+        `Rule: ${An()} = ${An(1)}${V('r')}<sup>${V('n')} − 1</sup> = ${geoTerm(a1, r)}`] };
   } },
   { id: 'sigmaw', n: 'Write in summation notation', dir: 'Write each series in summation notation.', gen(d) {
-    if (d === 1) { const a1 = ri(1, 12), dd = ri(2, 6), n = ri(8, 25), last = a1 + (n - 1) * dd; return { q: `${a1} + ${a1 + dd} + ${a1 + 2 * dd} + ${a1 + 3 * dd} + ⋯ + ${last}`, a: sig(n, `${V('n')} = 1`, `(${poly([dd, a1 - dd], 'n')})`) }; }
+    if (d === 1) { const a1 = ri(1, 12), dd = ri(2, 6), n = ri(8, 25), last = a1 + (n - 1) * dd; return { q: `${a1} + ${a1 + dd} + ${a1 + 2 * dd} + ${a1 + 3 * dd} + ⋯ + ${last}`, a: sig(n, `${V('n')} = 1`, `(${poly([dd, a1 - dd], 'n')})`),
+      work: [`Arithmetic: ${An(1)} = ${a1}, ${V('d')} = ${dd}`, wkDarule(a1, dd), `Number of terms: ${poly([dd, a1 - dd], 'n')} = ${last} → ${dd}${V('n')} = ${last - a1 + dd} → ${V('n')} = ${n}`, `Summation: ${sig(n, `${V('n')} = 1`, `(${poly([dd, a1 - dd], 'n')})`)}`] }; }
     if (d === 2) { const a1 = ri(1, 5), r = pick([-2, 2, 3, -3]), n = ri(5, 7); const terms = Array.from({ length: n }, (_, i) => a1 * r ** i);
-      return { q: terms.map((v, i) => i === 0 ? sn(v) : (v < 0 ? ` ${M} ` : ' + ') + Math.abs(v)).join(''), a: sig(n, `${V('n')} = 1`, geoTerm(a1, r)) }; }
-    if (R() < 0.5) { const n = ri(5, 9); return { q: Array.from({ length: n }, (_, i) => F(i + 1, i + 2)).join(' + '), a: sig(n, `${V('n')} = 1`, F(V('n'), `${V('n')} + 1`)) }; }
-    const a1 = ri(2, 30) * 2, r = new Q(1, 2); return { q: `${a1} + ${a1 / 2} + ${q(a1).mul(r.pow(2)).h()} + ${q(a1).mul(r.pow(3)).h()} + ⋯`, a: sig('∞', `${V('n')} = 1`, geoTerm(a1, r)) };
+      return { q: terms.map((v, i) => i === 0 ? sn(v) : (v < 0 ? ` ${M} ` : ' + ') + Math.abs(v)).join(''), a: sig(n, `${V('n')} = 1`, geoTerm(a1, r)),
+        work: [`Geometric: ${An(1)} = ${a1}, ${V('r')} = ${sn(terms[1])} ÷ ${a1} = ${sn(r)}`, `General term: ${An()} = ${geoTerm(a1, r)}`, `Count the terms: ${n} (last term ${sn(terms[n - 1])} = ${a1}(${sn(r)})<sup>${n - 1}</sup>)`, `Summation: ${sig(n, `${V('n')} = 1`, geoTerm(a1, r))}`] }; }
+    if (R() < 0.5) { const n = ri(5, 9); return { q: Array.from({ length: n }, (_, i) => F(i + 1, i + 2)).join(' + '), a: sig(n, `${V('n')} = 1`, F(V('n'), `${V('n')} + 1`)),
+      work: [`Pattern: the ${V('n')}th term is ${F(V('n'), `${V('n')} + 1`)} (term 1 is ${F(1, 2)}, term 2 is ${F(2, 3)}, …)`, `The last term is ${F(n, n + 1)}, so there are ${n} terms`, `Summation: ${sig(n, `${V('n')} = 1`, F(V('n'), `${V('n')} + 1`))}`] }; }
+    const a1 = ri(2, 30) * 2, r = new Q(1, 2); return { q: `${a1} + ${a1 / 2} + ${q(a1).mul(r.pow(2)).h()} + ${q(a1).mul(r.pow(3)).h()} + ⋯`, a: sig('∞', `${V('n')} = 1`, geoTerm(a1, r)),
+      work: [`Geometric: ${An(1)} = ${a1}, ${V('r')} = ${a1 / 2} ÷ ${a1} = ${r.h()}`, `General term: ${An()} = ${geoTerm(a1, r)}`, `The series never ends, so the upper limit is ∞: ${sig('∞', `${V('n')} = 1`, geoTerm(a1, r))}`] };
   } },
   { id: 'sigmae', n: 'Evaluate summations', dir: 'Find each sum.', gen(d) {
-    if (d === 1) { const a = rnz(-5, 6), b = ri(-6, 6), n = ri(8, 30); return { q: sig(n, `${V('i')} = 1`, `(${poly([a, b], 'i')})`), a: sn(a * n * (n + 1) / 2 + b * n) }; }
-    if (d === 2) { const a = ri(1, 6), r = pick([2, 3, -2]), s = ri(2, 4), e = s + ri(3, 7); let S = 0; for (let n = s; n <= e; n++) S += a * r ** (n - 1); return { q: sig(e, `${V('n')} = ${s}`, `${a}(${sn(r)})<sup>${V('n')} − 1</sup>`), a: String(S).replace('-', M) }; }
+    if (d === 1) { const a = rnz(-5, 6), b = ri(-6, 6), n = ri(8, 30); return { q: sig(n, `${V('i')} = 1`, `(${poly([a, b], 'i')})`), a: sn(a * n * (n + 1) / 2 + b * n),
+      work: [`The terms form an arithmetic series with ${n} terms`, `First term (${V('i')} = 1): ${sn(a + b)}; last term (${V('i')} = ${n}): ${sn(a * n + b)}`, `Sum = ${F(V('n'), 2)}(first + last) = ${wkDser(n, a + b, a * n + b)}`] }; }
+    if (d === 2) { const a = ri(1, 6), r = pick([2, 3, -2]), s = ri(2, 4), e = s + ri(3, 7); let S = 0; for (let n = s; n <= e; n++) S += a * r ** (n - 1); const f1 = a * r ** (s - 1), m = e - s + 1;
+      return { q: sig(e, `${V('n')} = ${s}`, `${a}(${sn(r)})<sup>${V('n')} − 1</sup>`), a: String(S).replace('-', M),
+        work: [`Geometric series: first term (${V('n')} = ${s}) = ${a}(${sn(r)})<sup>${s - 1}</sup> = ${sn(f1)}, ${V('r')} = ${sn(r)}, number of terms = ${e} ${M} ${s} + 1 = ${m}`,
+          `${V('S')} = ${F(`${An(1)}(1 ${M} ${V('r')}<sup>${V('n')}</sup>)`, `1 ${M} ${V('r')}`)} = ${wkDgsum(f1, r, m)}`, `= ${String(S).replace('-', M)}`] }; }
     const s = ri(1, 4), e = s + ri(8, 15), c = rnz(-9, 9), k = rnz(-5, 6); let S = 0; for (let n = s; n <= e; n++) S += k * n + c;
-    return { q: `Find ${V('k')} if ${sig(e, `${V('n')} = ${s}`, `(${V('kn')}${addConst(c)})`)} = ${sn(S)}`, a: `${V('k')} = ${sn(k)}` };
+    const m = e - s + 1, sN = m * (s + e) / 2;
+    return { q: `Find ${V('k')} if ${sig(e, `${V('n')} = ${s}`, `(${V('kn')}${addConst(c)})`)} = ${sn(S)}`, a: `${V('k')} = ${sn(k)}`,
+      work: [`Number of terms: ${e} ${M} ${s} + 1 = ${m}`, `Split the sum: ${V('k')}(${s} + ${s + 1} + ⋯ + ${e}) + ${m}(${sn(c)}) = ${sn(S)}`, `${s} + ⋯ + ${e} = ${wkDser(m, s, e)}`,
+        `So ${sN}${V('k')} ${c * m < 0 ? M : '+'} ${Math.abs(c * m)} = ${sn(S)} → ${sN}${V('k')} = ${sn(S - c * m)}`, `Divide by ${sN}: ${V('k')} = ${sn(k)}`] };
   } },
   { id: 'aseries', n: 'Arithmetic series', dir: 'Complete each problem.', gen(d) {
     const a1 = ri(1, 12), dd = ri(2, 6), n = ri(10, 30), S = n * (2 * a1 + (n - 1) * dd) / 2;
-    if (d === 1) return { q: `Find the sum of the first ${n} terms of ${a1} + ${a1 + dd} + ${a1 + 2 * dd} + ⋯`, a: String(S) };
-    if (d === 2) return R() < 0.5 ? { q: `The sum of the first ${V('n')} terms of ${a1} + ${a1 + dd} + ${a1 + 2 * dd} + ⋯ is ${S}. Find ${V('n')}.`, a: `${V('n')} = ${n}` } : { q: `The rule for an arithmetic sequence is ${An()} = ${poly([dd, a1 - dd], 'n')}. Find the sum of the first ${n} terms.`, a: String(S) };
-    const p = ri(1, 4), qq = rnz(-5, 5), Sn = k => p * k * k + qq * k; return { q: `The sum of the first ${V('n')} terms of a series is ${V('S')}<sub>${V('n')}</sub> = ${poly([p, qq, 0], 'n')}. Find the first three terms.`, a: [1, 2, 3].map(k => sn(Sn(k) - Sn(k - 1))).join(', ') };
+    if (d === 1) return { q: `Find the sum of the first ${n} terms of ${a1} + ${a1 + dd} + ${a1 + 2 * dd} + ⋯`, a: String(S), work: wkDastory(a1, dd, n, '') };
+    if (d === 2) return R() < 0.5 ? { q: `The sum of the first ${V('n')} terms of ${a1} + ${a1 + dd} + ${a1 + 2 * dd} + ⋯ is ${S}. Find ${V('n')}.`, a: `${V('n')} = ${n}`, work: [`${An(1)} = ${a1}, ${V('d')} = ${dd}`, ...wkDsolveN(a1, dd, S, n)] }
+      : { q: `The rule for an arithmetic sequence is ${An()} = ${poly([dd, a1 - dd], 'n')}. Find the sum of the first ${n} terms.`, a: String(S),
+        work: [`First term: ${An(1)} = ${dd}(1)${addConst(a1 - dd)} = ${a1}`, `${n}th term: ${An(n)} = ${dd}(${n})${addConst(a1 - dd)} = ${a1 + (n - 1) * dd}`, `${V('S')}<sub>${n}</sub> = ${F(V('n'), 2)}(${An(1)} + ${An(n)}) = ${wkDser(n, a1, a1 + (n - 1) * dd)}`] };
+    const p = ri(1, 4), qq = rnz(-5, 5), Sn = k => p * k * k + qq * k; return { q: `The sum of the first ${V('n')} terms of a series is ${V('S')}<sub>${V('n')}</sub> = ${poly([p, qq, 0], 'n')}. Find the first three terms.`, a: [1, 2, 3].map(k => sn(Sn(k) - Sn(k - 1))).join(', '),
+      work: [`${V('S')}<sub>1</sub> = ${sn(Sn(1))}, ${V('S')}<sub>2</sub> = ${sn(Sn(2))}, ${V('S')}<sub>3</sub> = ${sn(Sn(3))}`, `${An(1)} = ${V('S')}<sub>1</sub> = ${sn(Sn(1))}`, `${An(2)} = ${V('S')}<sub>2</sub> ${M} ${V('S')}<sub>1</sub> = ${sn(Sn(2))} ${M} ${wkDpar(Sn(1))} = ${sn(Sn(2) - Sn(1))}`,
+        `${An(3)} = ${V('S')}<sub>3</sub> ${M} ${V('S')}<sub>2</sub> = ${sn(Sn(3))} ${M} ${wkDpar(Sn(2))} = ${sn(Sn(3) - Sn(2))}`, `First three terms: ${[1, 2, 3].map(k => sn(Sn(k) - Sn(k - 1))).join(', ')}`] };
   } },
   { id: 'gseries', n: 'Geometric series (finite & infinite)', dir: 'Complete each problem.', gen(d) {
     const a1 = ri(1, 8), r = pick([2, 3, -2]), n = ri(5, 10), S = a1 * (1 - r ** n) / (1 - r);
-    if (d === 1) return { q: `Find the sum of the first ${n} terms of the geometric series with ${An(1)} = ${a1} and ${V('r')} = ${sn(r)}.`, a: sn(S) };
-    if (d === 2) return { q: `Find the sum: ${a1} ${r < 0 ? M : '+'} ${Math.abs(a1 * r)} + ${a1 * r * r} ${r < 0 ? M : '+'} ⋯ ${a1 * r ** (n - 1) < 0 ? M : '+'} ${Math.abs(a1 * r ** (n - 1))}`, a: sn(S) };
+    const gw = [`${V('S')}<sub>${n}</sub> = ${F(`${An(1)}(1 ${M} ${V('r')}<sup>${n}</sup>)`, `1 ${M} ${V('r')}`)} = ${wkDgsum(a1, r, n)}`, `= ${sn(S)}`];
+    if (d === 1) return { q: `Find the sum of the first ${n} terms of the geometric series with ${An(1)} = ${a1} and ${V('r')} = ${sn(r)}.`, a: sn(S), work: gw };
+    if (d === 2) return { q: `Find the sum: ${a1} ${r < 0 ? M : '+'} ${Math.abs(a1 * r)} + ${a1 * r * r} ${r < 0 ? M : '+'} ⋯ ${a1 * r ** (n - 1) < 0 ? M : '+'} ${Math.abs(a1 * r ** (n - 1))}`, a: sn(S),
+      work: [`${An(1)} = ${a1}, ${V('r')} = ${sn(a1 * r)} ÷ ${a1} = ${sn(r)}`, `Number of terms: ${a1}(${sn(r)})<sup>${V('n')} − 1</sup> = ${sn(a1 * r ** (n - 1))} → (${sn(r)})<sup>${V('n')} − 1</sup> = ${sn(r ** (n - 1))} → ${V('n')} − 1 = ${n - 1}, ${V('n')} = ${n}`, ...gw] };
     const b = ri(2, 30), rr = new Q(rnz(-3, 3), pick([4, 5])), div = R() < 0.2;
-    if (div) return { q: `Find the sum of the infinite geometric series ${b} + ${b * 3 / 2 % 1 ? q(b).mul(new Q(3, 2)).h() : b * 3 / 2} + ⋯ with ${V('r')} = ${F(3, 2)}, if it exists.`, a: 'No sum (|r| > 1, diverges)' };
-    return { q: `Find the sum of the infinite geometric series with ${An(1)} = ${b} and ${V('r')} = ${rr.h()}.`, a: q(b).div(q(1).sub(rr)).h() };
+    if (div) return { q: `Find the sum of the infinite geometric series ${b} + ${b * 3 / 2 % 1 ? q(b).mul(new Q(3, 2)).h() : b * 3 / 2} + ⋯ with ${V('r')} = ${F(3, 2)}, if it exists.`, a: 'No sum (|r| > 1, diverges)',
+      work: [`An infinite geometric series has a sum only when |${V('r')}| &lt; 1`, `Here |${V('r')}| = ${F(3, 2)} > 1, so the terms grow and the series diverges: no sum`] };
+    return { q: `Find the sum of the infinite geometric series with ${An(1)} = ${b} and ${V('r')} = ${rr.h()}.`, a: q(b).div(q(1).sub(rr)).h(),
+      work: [`|${V('r')}| = ${rr.abs().h()} &lt; 1, so the sum exists`, `${V('S')} = ${F(An(1), `1 ${M} ${V('r')}`)} = ${F(b, `1 ${M} ${wkDpar(rr)}`)} = ${b} ÷ ${q(1).sub(rr).h()}`, `= ${q(b).div(q(1).sub(rr)).h()}`] };
   } },
   { id: 'consec', n: 'Consecutive terms (solve for x)', dir: 'Find x so that the terms form the given type of sequence.', gen(d) {
     if (d === 1) { const x0 = ri(-5, 9), dd = rnz(-8, 8), vals = [0, 1, 2].map(i => ri(-10, 10) + i * dd), cs = [rnz(-4, 4), rnz(-4, 4), rnz(-4, 4)];
       if (2 * cs[1] - cs[0] - cs[2] === 0) return this.gen(d); const base = ri(-10, 10); const tv = [base, base + dd, base + 2 * dd]; const es = tv.map((v, i) => v - cs[i] * x0);
-      return { q: `Arithmetic: ${es.map((e, i) => `(${poly([cs[i], e])})`).join(', ')}`, a: `${X} = ${sn(x0)}` }; }
-    if (d === 2) { for (let t = 0; t < 200; t++) { const a = rnz(-5, 5), b = rnz(-5, 5), c = pick([2, 3, 4]); const A = 1 - c, B = 2 * b - c * a, Cc = b * b, s = solveQuad(A, B, Cc); if (s.D > 0 && s.rat) return { q: `Geometric: (${poly([1, a])}), (${poly([1, b])}), ${c}${X}`, a: `${X} = ${s.rat.map(z => z.h()).join(', ')}` }; } }
+      const cL = 2 * cs[1] - cs[0] - cs[2], kR = es[0] + es[2] - 2 * es[1];
+      return { q: `Arithmetic: ${es.map((e, i) => `(${poly([cs[i], e])})`).join(', ')}`, a: `${X} = ${sn(x0)}`,
+        work: [`The middle term is the average of its neighbors: 2(${poly([cs[1], es[1]])}) = (${poly([cs[0], es[0]])}) + (${poly([cs[2], es[2]])})`, `Simplify: ${poly([2 * cs[1], 2 * es[1]])} = ${poly([cs[0] + cs[2], es[0] + es[2]])}`,
+          `Collect terms: ${poly([cL, 0])} = ${sn(kR)}`, `Divide by ${sn(cL)}: ${X} = ${sn(x0)}`] }; }
+    if (d === 2) { for (let t = 0; t < 200; t++) { const a = rnz(-5, 5), b = rnz(-5, 5), c = pick([2, 3, 4]); if (a === b) continue; const A = 1 - c, B = 2 * b - c * a, Cc = b * b, s = solveQuad(A, B, Cc); if (s.D > 0 && s.rat) return { q: `Geometric: (${poly([1, a])}), (${poly([1, b])}), ${c}${X}`, a: `${X} = ${s.rat.map(z => z.h()).join(', ')}`,
+      work: [`Equal ratios: ${F(`${poly([1, b])}`, `${poly([1, a])}`)} = ${F(`${c}${X}`, `${poly([1, b])}`)}, so (${poly([1, b])})<sup>2</sup> = ${c}${X}(${poly([1, a])})`, `Expand: ${poly([1, 2 * b, b * b])} = ${poly([c, c * a, 0])}`,
+        `Move all terms to one side: ${poly([A, B, Cc])} = 0`, `Discriminant: ${wkDpar(B)}<sup>2</sup> ${M} 4(${sn(A)})(${Cc}) = ${s.D} = ${Math.round(Math.sqrt(s.D))}<sup>2</sup>`,
+        `${X} = ${F(`${sn(-B)} ± ${Math.round(Math.sqrt(s.D))}`, sn(2 * A))}: ${X} = ${s.rat.map(z => z.h()).join(', ')}`] }; } }
     const x0 = rnz(-6, 6), dd = rnz(-12, 12), base = ri(-20, 20), tv = [0, 1, 2, 3].map(i => base + i * dd); let cs; do { cs = [ri(1, 6), ri(1, 6), ri(1, 6), ri(1, 6)]; } while (cs[1] - cs[0] === cs[2] - cs[1]);
-    return { q: `Arithmetic: ${tv.map((v, i) => `(${poly([cs[i], v - cs[i] * x0])})`).join(', ')}`, a: `${X} = ${sn(x0)}` };
+    const ee = tv.map((v, i) => v - cs[i] * x0), D1 = [cs[1] - cs[0], ee[1] - ee[0]], D2 = [cs[2] - cs[1], ee[2] - ee[1]];
+    return { q: `Arithmetic: ${tv.map((v, i) => `(${poly([cs[i], v - cs[i] * x0])})`).join(', ')}`, a: `${X} = ${sn(x0)}`,
+      work: [`Consecutive differences must be equal: 2nd ${M} 1st = ${poly(D1)}, 3rd ${M} 2nd = ${poly(D2)}`, `Set them equal: ${poly(D1)} = ${poly(D2)}`,
+        `Collect terms: ${poly([D1[0] - D2[0], 0])} = ${sn(D2[1] - D1[1])}`, `Divide by ${sn(D1[0] - D2[0])}: ${X} = ${sn(x0)}`, `Check: the terms are ${tv.map(sn).join(', ')} (common difference ${sn(dd)})`] };
   } },
   { id: 'recursive', n: 'Recursive & explicit rules', dir: 'Complete each problem.', gen(d) {
     if (d === 1) { const a1 = ri(-5, 10), m = pick([1, 2, 3, -1]), c = rnz(-6, 6); let t = [a1]; for (let i = 1; i < 5; i++) t.push(m * t[i - 1] + c);
-      return { q: `Write the first five terms: ${An(1)} = ${sn(a1)}, ${An()} = ${m === 1 ? '' : m === -1 ? M : m}${An('<i>n</i> − 1')}${addConst(c)}`, a: t.map(sn).join(', ') }; }
+      return { q: `Write the first five terms: ${An(1)} = ${sn(a1)}, ${An()} = ${m === 1 ? '' : m === -1 ? M : m}${An('<i>n</i> − 1')}${addConst(c)}`, a: t.map(sn).join(', '),
+        work: [`${An(1)} = ${sn(a1)}`, ...[1, 2, 3, 4].map(i => `${An(i + 1)} = ${m === 1 ? sn(t[i - 1]) : `${m === -1 ? M : m}(${sn(t[i - 1])})`}${addConst(c)} = ${sn(t[i])}`), `First five terms: ${t.map(sn).join(', ')}`] }; }
     if (d === 2) { const a1 = ri(1, 9), r = pick([2, 3, -2]), geo = R() < 0.5, dd = rnz(-7, 7); const t = [0, 1, 2, 3].map(i => geo ? a1 * r ** i : a1 + i * dd);
-      return { q: `Write a recursive rule: ${t.map(sn).join(', ')}, …`, a: `${An(1)} = ${a1}, ${An()} = ${geo ? `${r === -2 ? M + '2' : r}${An('<i>n</i> − 1')}` : `${An('<i>n</i> − 1')}${addConst(dd)}`}` }; }
+      return { q: `Write a recursive rule: ${t.map(sn).join(', ')}, …`, a: `${An(1)} = ${a1}, ${An()} = ${geo ? `${r === -2 ? M + '2' : r}${An('<i>n</i> − 1')}` : `${An('<i>n</i> − 1')}${addConst(dd)}`}`,
+        work: [geo ? `Check ratios: ${t.slice(1).map((v, i) => `${sn(v)} ÷ ${wkDpar(t[i])}`).join(', ')} all equal ${sn(r)}, so each term is ${sn(r)} times the one before` : `Check differences: ${t.slice(1).map((v, i) => `${sn(v)} ${M} ${wkDpar(t[i])}`).join(', ')} all equal ${sn(dd)}, so add ${sn(dd)} each time`,
+          `Recursive rule (first term and how to get the next): ${An(1)} = ${a1}, ${An()} = ${geo ? `${r === -2 ? M + '2' : r}${An('<i>n</i> − 1')}` : `${An('<i>n</i> − 1')}${addConst(dd)}`}`] }; }
     const a = ri(1, 4), b = ri(1, 5); const t = [a, b]; for (let i = 2; i < 6; i++) t.push(t[i - 1] + t[i - 2]);
-    return { q: `Write the first six terms: ${An(1)} = ${a}, ${An(2)} = ${b}, ${An()} = ${An('<i>n</i> − 1')} + ${An('<i>n</i> − 2')}`, a: t.join(', ') };
+    return { q: `Write the first six terms: ${An(1)} = ${a}, ${An(2)} = ${b}, ${An()} = ${An('<i>n</i> − 1')} + ${An('<i>n</i> − 2')}`, a: t.join(', '),
+      work: [`${An(1)} = ${a}, ${An(2)} = ${b}`, ...[2, 3, 4, 5].map(i => `${An(i + 1)} = ${An(i)} + ${An(i - 1)} = ${t[i - 1]} + ${t[i - 2]} = ${t[i]}`), `First six terms: ${t.join(', ')}`] };
   } },
   { id: 'word', word: true, n: 'Word problems (real-world)', dir: 'Solve each problem. Show your work.', gen(d) {
-    if (d === 1) { const r = ri(8, 20), a1 = ri(4, 12), dd = ri(2, 4); return { q: `A marching band is arranged in ${r} rows. The first row has ${a1} members and each row after has ${dd} more than the row before. How many band members are there in all?`, a: String(r * (2 * a1 + (r - 1) * dd) / 2) }; }
-    if (d === 2) { const s = ri(40, 70) * 1000, p = ri(2, 5), n = ri(5, 20); return { q: `A job pays ${money(s, 0)} the first year with a ${p}% raise each year. What is the total earned over ${n} years?`, a: money(s * (1 - (1 + p / 100) ** n) / (1 - (1 + p / 100))) }; }
-    const h = ri(6, 20), r = pick([0.5, 0.6, 0.75, 0.8]); return { q: `A ball is dropped from ${h} ft. Each bounce reaches ${r * 100}% of the previous height. Find the total vertical distance the ball travels before coming to rest.`, a: `${dc(h + 2 * h * r / (1 - r), 2).replace(/\.00$/, '')} ft` };
+    if (d === 1) { const r = ri(8, 20), a1 = ri(4, 12), dd = ri(2, 4); return { q: `A marching band is arranged in ${r} rows. The first row has ${a1} members and each row after has ${dd} more than the row before. How many band members are there in all?`, a: String(r * (2 * a1 + (r - 1) * dd) / 2), work: wkDastory(a1, dd, r, ' members') }; }
+    if (d === 2) { const s = ri(40, 70) * 1000, p = ri(2, 5), n = ri(5, 20); return { q: `A job pays ${money(s, 0)} the first year with a ${p}% raise each year. What is the total earned over ${n} years?`, a: money(s * (1 - (1 + p / 100) ** n) / (1 - (1 + p / 100))), work: wkDsalary(s, p, n) }; }
+    const h = ri(6, 20), r = pick([0.5, 0.6, 0.75, 0.8]); return { q: `A ball is dropped from ${h} ft. Each bounce reaches ${r * 100}% of the previous height. Find the total vertical distance the ball travels before coming to rest.`, a: `${dc(h + 2 * h * r / (1 - r), 2).replace(/\.00$/, '')} ft`, work: wkDball(h, r) };
   } },
 ] };
 
@@ -1923,59 +2065,89 @@ exp: [
 ],
 ratl: [
   [[2, 3], 'Fill and drain', () => { const a = ri(2, 8), b = a + ri(1, 8);
-    return { q: `A pipe can fill a tank in ${a} hours, but a leak can empty the full tank in ${b} hours. If the tank starts empty with both open, how long until it is full?`, a: `${new Q(a * b, b - a).h()} ≈ ${dc(a * b / (b - a), 2)} hours` }; }],
+    return { q: `A pipe can fill a tank in ${a} hours, but a leak can empty the full tank in ${b} hours. If the tank starts empty with both open, how long until it is full?`, a: `${new Q(a * b, b - a).h()} ≈ ${dc(a * b / (b - a), 2)} hours`, work: wkDtogether(a, b, -1, 'hours', 'hours until full (the leak empties at the second rate)') }; }],
   [[3], 'Bike ride speeds', () => { let s, k, D1, D2, T; for (let t = 0; t < 400; t++) { s = ri(8, 16); k = ri(2, 6); D1 = s * ri(1, 3); D2 = (s + k) * ri(1, 2); T = D1 / s + D2 / (s + k); if (Number.isInteger(T)) break; }
-    return { q: `Leah bikes ${D1} miles uphill, then ${D2} miles on flat road where she rides ${k} mph faster. The trip takes ${T} hours. How fast does she ride uphill?`, a: `${s} mph` }; }],
+    return { q: `Leah bikes ${D1} miles uphill, then ${D2} miles on flat road where she rides ${k} mph faster. The trip takes ${T} hours. How fast does she ride uphill?`, a: `${s} mph`, work: (() => { const sv = V('s'), Bq = T * k - D1 - D2, disc = Bq * Bq + 4 * T * D1 * k, sq = Math.sqrt(disc);
+      return [`Let ${sv} = uphill speed; the flat speed is ${sv} + ${k}`, `Time = distance ÷ speed: ${F(D1, sv)} + ${F(D2, `${sv} + ${k}`)} = ${T}`, `Multiply by ${sv}(${sv} + ${k}): ${D1}(${sv} + ${k}) + ${D2}${sv} = ${T}${sv}(${sv} + ${k})`,
+        `Rearrange: ${poly([T, Bq, -D1 * k], 's')} = 0`, `Quadratic formula: discriminant = ${wkDpar(Bq)}<sup>2</sup> + 4(${T})(${D1 * k}) = ${disc}, √${disc} = ${Number.isInteger(sq) ? sq : dc(sq, 3)}`,
+        `${sv} = ${F(`${sn(-Bq)} + ${Number.isInteger(sq) ? sq : dc(sq, 3)}`, 2 * T)} = ${dc((-Bq + sq) / (2 * T), 2).replace(/\.00$/, '')} (the other root is negative), so she rides ${s} mph uphill`]; })() }; }],
   [[1], 'Two pipes fill a pool', () => { const a = ri(2, 9), b = ri(a + 1, 14);
-    return { q: `One pipe fills a pool in ${a} hours; another fills it in ${b} hours. How long does it take using both?`, a: `${new Q(a * b, a + b).h()} ≈ ${dc(a * b / (a + b), 2)} hours` }; }],
+    return { q: `One pipe fills a pool in ${a} hours; another fills it in ${b} hours. How long does it take using both?`, a: `${new Q(a * b, a + b).h()} ≈ ${dc(a * b / (a + b), 2)} hours`, work: wkDtogether(a, b, 1, 'hours', 'hours to fill the pool together') }; }],
   [[1], 'Round-trip average speed', () => { const s1 = pick([30, 40, 45, 60]), s2 = pick([20, 30, 50, 60, 90].filter(x => x !== s1)), D = lcm(s1, s2);
-    return { q: `You drive ${D} miles to a lake at ${s1} mph and back at ${s2} mph. What is your average speed for the whole trip? Round to the nearest tenth.`, a: `${dc(2 * D / (D / s1 + D / s2))} mph` }; }],
+    return { q: `You drive ${D} miles to a lake at ${s1} mph and back at ${s2} mph. What is your average speed for the whole trip? Round to the nearest tenth.`, a: `${dc(2 * D / (D / s1 + D / s2))} mph`,
+      work: [`Time there: ${F(D, s1)} = ${D / s1} h; time back: ${F(D, s2)} = ${D / s2} h`, `Total distance ${2 * D} mi, total time ${D / s1 + D / s2} h`, `Average speed = ${F('total distance', 'total time')} = ${F(2 * D, D / s1 + D / s2)} ≈ ${dc(2 * D / (D / s1 + D / s2))} mph`] }; }],
   [[1], 'Parallel resistors', () => { const r1 = ri(2, 12), r2 = ri(2, 12);
-    return { q: `Two resistors in parallel have total resistance ${I('R')} where ${F(1, I('R'))} = ${F(1, `${I('R')}<sub>1</sub>`)} + ${F(1, `${I('R')}<sub>2</sub>`)}. Find ${I('R')} for ${r1} Ω and ${r2} Ω resistors.`, a: `${new Q(r1 * r2, r1 + r2).h()} Ω` }; }],
+    return { q: `Two resistors in parallel have total resistance ${I('R')} where ${F(1, I('R'))} = ${F(1, `${I('R')}<sub>1</sub>`)} + ${F(1, `${I('R')}<sub>2</sub>`)}. Find ${I('R')} for ${r1} Ω and ${r2} Ω resistors.`, a: `${new Q(r1 * r2, r1 + r2).h()} Ω`,
+      work: [`Substitute: ${F(1, I('R'))} = ${F(1, r1)} + ${F(1, r2)}`, `Common denominator ${r1 * r2}: ${F(1, I('R'))} = ${F(`${r2} + ${r1}`, r1 * r2)} = ${F(r1 + r2, r1 * r2)}`, `Take reciprocals: ${I('R')} = ${wkDfr(r1 * r2, r1 + r2)} Ω`] }; }],
   [[1, 2], 'Gas pressure (Boyle’s law)', () => { const P = ri(2, 12) * 10, V0 = ri(2, 20), V1 = ri(2, 30);
-    return { q: `A gas has pressure ${P} kPa in a ${V0} L tank. Pressure varies inversely with volume. What is the pressure if the gas moves to a ${V1} L tank?`, a: `${new Q(P * V0, V1).h()} ≈ ${dc(P * V0 / V1)} kPa` }; }],
+    return { q: `A gas has pressure ${P} kPa in a ${V0} L tank. Pressure varies inversely with volume. What is the pressure if the gas moves to a ${V1} L tank?`, a: `${new Q(P * V0, V1).h()} ≈ ${dc(P * V0 / V1)} kPa`,
+      work: [`Inverse variation: ${I('P')} = ${F(I('k'), I('V'))}, so ${I('k')} = ${I('PV')}`, `Find ${I('k')}: ${I('k')} = ${P} · ${V0} = ${P * V0}`, `New pressure: ${I('P')} = ${wkDfr(P * V0, V1)} ≈ ${dc(P * V0 / V1)} kPa`] }; }],
   [[2], 'Average cost per item', () => { const Fc = pick([1200, 2000, 4500, 6000]), v = pick([3, 5, 8, 12]), extra = pick([1, 2, 3, 4, 5]), n = Fc / extra;
-    return { q: `A company spends ${money(Fc, 0)} on setup and ${money(v, 0)} per item, so the average cost is ${I('C')}(${X}) = ${F(`${Fc} + ${v}${X}`, X)}. How many items must be made for the average cost to drop to ${money(v + extra, 0)}?`, a: `${n.toLocaleString()} items` }; }],
+    return { q: `A company spends ${money(Fc, 0)} on setup and ${money(v, 0)} per item, so the average cost is ${I('C')}(${X}) = ${F(`${Fc} + ${v}${X}`, X)}. How many items must be made for the average cost to drop to ${money(v + extra, 0)}?`, a: `${n.toLocaleString()} items`, work: wkDavg(Fc, v, extra) }; }],
   [[2], 'Painting a room together', () => { const a = ri(3, 10), b = ri(3, 12), T = new Q(a * b, a + b);
-    return { q: `Working together, two painters finish a room in ${T.h()} hours. Alone, the first painter takes ${a} hours. How long would the second painter take alone?`, a: `${b} hours` }; }],
+    return { q: `Working together, two painters finish a room in ${T.h()} hours. Alone, the first painter takes ${a} hours. How long would the second painter take alone?`, a: `${b} hours`,
+      work: [`Let ${X} = hours for the second painter alone. Together they do ${F(1, T.h())} = ${new Q(a + b, a * b).h()} of the room per hour`, `Equation: ${F(1, a)} + ${F(1, X)} = ${new Q(a + b, a * b).h()}`,
+        `Subtract ${F(1, a)}: ${F(1, X)} = ${new Q(a + b, a * b).h()} ${M} ${F(1, a)} = ${new Q(a + b, a * b).sub(new Q(1, a)).h()}`, `Take the reciprocal: ${X} = ${b} hours`] }; }],
   [[2], 'Free throw average', () => { const n = ri(10, 30), m = ri(Math.floor(n * 0.4), Math.floor(n * 0.6)), p = pick([70, 75, 80]); let x = 0; while ((m + x) / (n + x) < p / 100) x++;
-    return { q: `A player has made ${m} of ${n} free throws. How many free throws in a row must she make to raise her percentage to ${p}%?`, a: `${x} in a row` }; }],
+    return { q: `A player has made ${m} of ${n} free throws. How many free throws in a row must she make to raise her percentage to ${p}%?`, a: `${x} in a row`,
+      work: [`Let ${X} = free throws made in a row: ${F(`${m} + ${X}`, `${n} + ${X}`)} = ${F(p, 100)}`, `Cross-multiply: 100(${m} + ${X}) = ${p}(${n} + ${X}) → ${100 * m} + 100${X} = ${p * n} + ${p}${X}`,
+        `Solve: ${100 - p}${X} = ${p * n - 100 * m}, so ${X} = ${new Q(p * n - 100 * m, 100 - p).h()}${Number.isInteger((p * n - 100 * m) / (100 - p)) ? '' : ` ≈ ${dc((p * n - 100 * m) / (100 - p), 2)}`}`,
+        `She needs a whole number of shots${Number.isInteger((p * n - 100 * m) / (100 - p)) ? '' : ', so round up'}: ${x} in a row`] }; }],
   [[3], 'Boat against the current', () => { let s, c, D, T; for (let t = 0; t < 200; t++) { s = ri(6, 20); c = ri(1, s - 2); D = lcm(s - c, s + c) * ri(1, 2); T = D / (s - c) + D / (s + c); if (D <= 120) break; }
-    return { q: `A boat goes ${D} miles upstream and ${D} miles back in ${T} hours. Its speed in still water is ${s} mph. Find the speed of the current.`, a: `${c} mph` }; }],
+    return { q: `A boat goes ${D} miles upstream and ${D} miles back in ${T} hours. Its speed in still water is ${s} mph. Find the speed of the current.`, a: `${c} mph`, work: wkDboat(D, s, T, c) }; }],
   [[3], 'Diluting a solution', () => { const N = ri(2, 10), p = pick([20, 30, 40, 50, 60]), q2 = pick([10, 15, 20, 25].filter(v => v < p)); const x = N * p / q2 - N;
-    return { q: `How many liters of water must be added to ${N} L of a ${p}% acid solution to make it ${q2}% acid?`, a: `${new Q(N * p - N * q2, q2).h()} L${Number.isInteger(x) ? '' : ` ≈ ${dc(x, 2)} L`}` }; }],
+    return { q: `How many liters of water must be added to ${N} L of a ${p}% acid solution to make it ${q2}% acid?`, a: `${new Q(N * p - N * q2, q2).h()} L${Number.isInteger(x) ? '' : ` ≈ ${dc(x, 2)} L`}`,
+      work: [`Let ${X} = liters of water added. The acid stays the same: ${dc(p / 100, 2).replace(/0$/, '')}(${N}) = ${N * p / 100} L of acid`, `New concentration: ${F(N * p / 100, `${N} + ${X}`)} = ${dc(q2 / 100, 2).replace(/0$/, '')}`,
+        `Multiply both sides by (${N} + ${X}) and by 100: ${N * p} = ${q2}(${N} + ${X}) = ${N * q2} + ${q2}${X}`, `Solve: ${q2}${X} = ${N * p - N * q2}, ${X} = ${new Q(N * p - N * q2, q2).h()} L${Number.isInteger(x) ? '' : ` ≈ ${dc(x, 2)} L`}`] }; }],
   [[3], 'Splitting a bus rental', () => { let n, k, d, total; do { n = ri(10, 30); k = ri(2, 10); d = ri(2, 10); total = d * n * (n + k) / k; } while (!Number.isInteger(total));
-    return { q: `A group splits a ${money(total, 0)} bus rental equally. If ${k} more people join, each person pays ${money(d, 0)} less. How many people were in the group at first?`, a: `${n} people` }; }],
+    return { q: `A group splits a ${money(total, 0)} bus rental equally. If ${k} more people join, each person pays ${money(d, 0)} less. How many people were in the group at first?`, a: `${n} people`,
+      work: [`Let ${X} = people at first. Cost per person: ${F(total, X)} before, ${F(total, `${X} + ${k}`)} after`, `Equation: ${F(total, X)} ${M} ${F(total, `${X} + ${k}`)} = ${d}`,
+        `Multiply by ${X}(${X} + ${k}): ${total}(${X} + ${k}) ${M} ${total}${X} = ${d}${X}(${X} + ${k})`, `Simplify: ${total * k} = ${poly([d, d * k, 0])}, so ${poly([d, d * k, -total * k])} = 0`,
+        `Divide by ${d}: ${poly([1, k, -total * k / d])} = 0`, `Factor: (${X} ${M} ${n})(${X} + ${n + k}) = 0, so ${X} = ${n} (reject the negative root): ${n} people`] }; }],
 ],
 seq: [
   [[3], 'Doubling allowance', () => { const N = pick([500, 1000, 2000, 5000]); let n = 1; while (2 ** n - 1 < N) n++;
-    return { q: `You get $1 on day 1, $2 on day 2, $4 on day 3, and so on. On what day will your total first be at least ${money(N, 0)}?`, a: `day ${n} (total ${money(2 ** n - 1, 0)})` }; }],
+    return { q: `You get $1 on day 1, $2 on day 2, $4 on day 3, and so on. On what day will your total first be at least ${money(N, 0)}?`, a: `day ${n} (total ${money(2 ** n - 1, 0)})`,
+      work: [`Geometric series with ${An(1)} = 1, ${V('r')} = 2: ${V('S')}<sub>${V('n')}</sub> = ${F(`1(2<sup>${V('n')}</sup> ${M} 1)`, `2 ${M} 1`)} = 2<sup>${V('n')}</sup> ${M} 1`,
+        `Need 2<sup>${V('n')}</sup> ${M} 1 ≥ ${N}, so 2<sup>${V('n')}</sup> ≥ ${N + 1}`, `2<sup>${n - 1}</sup> = ${2 ** (n - 1)} is too small, 2<sup>${n}</sup> = ${2 ** n} works, so ${V('n')} = ${n}`, `Day ${n}: total ${money(2 ** n - 1, 0)}`] }; }],
   [[3], 'Auditorium front row', () => { const a1 = ri(10, 25), dd = ri(1, 3), n = ri(15, 30), S = n * (2 * a1 + (n - 1) * dd) / 2;
-    return { q: `An auditorium has ${n} rows with ${S} seats in all. Each row has ${dd} more seat${dd > 1 ? 's' : ''} than the row in front of it. How many seats are in the front row?`, a: `${a1} seats` }; }],
+    return { q: `An auditorium has ${n} rows with ${S} seats in all. Each row has ${dd} more seat${dd > 1 ? 's' : ''} than the row in front of it. How many seats are in the front row?`, a: `${a1} seats`,
+      work: [`Arithmetic series: ${V('n')} = ${n}, ${V('d')} = ${dd}, ${V('S')}<sub>${n}</sub> = ${S}; let ${An(1)} = seats in the front row`, `${V('S')}<sub>${V('n')}</sub> = ${F(V('n'), 2)}[2${An(1)} + (${V('n')} − 1)${V('d')}]: ${S} = ${F(n, 2)}[2${An(1)} + ${n - 1}(${dd})]`,
+        `Multiply by ${F(2, n)}: ${2 * S / n} = 2${An(1)} + ${(n - 1) * dd}`, `Solve: 2${An(1)} = ${2 * a1}, so ${An(1)} = ${a1} seats`] }; }],
   [[1], 'Marching band', () => { const r = ri(8, 20), a1 = ri(4, 12), dd = ri(2, 4);
-    return { q: `A marching band has ${r} rows. The first row has ${a1} members, and each row has ${dd} more than the row before. How many members are there in all?`, a: `${r * (2 * a1 + (r - 1) * dd) / 2}` }; }],
+    return { q: `A marching band has ${r} rows. The first row has ${a1} members, and each row has ${dd} more than the row before. How many members are there in all?`, a: `${r * (2 * a1 + (r - 1) * dd) / 2}`, work: wkDastory(a1, dd, r, ' members') }; }],
   [[1], 'Theater seats', () => { const s = ri(12, 24), k = ri(1, 3), n = ri(15, 30);
-    return { q: `A theater’s first row has ${s} seats, and each row has ${k} more seat${k > 1 ? 's' : ''} than the one before. There are ${n} rows. How many seats are in the last row?`, a: `${s + (n - 1) * k} seats` }; }],
+    return { q: `A theater’s first row has ${s} seats, and each row has ${k} more seat${k > 1 ? 's' : ''} than the one before. There are ${n} rows. How many seats are in the last row?`, a: `${s + (n - 1) * k} seats`,
+      work: [`Arithmetic sequence: ${An(1)} = ${s}, ${V('d')} = ${k}`, `${An()} = ${An(1)} + (${V('n')} − 1)${V('d')}, so ${An(n)} = ${s} + ${n - 1}(${k})`, `${An(n)} = ${s + (n - 1) * k} seats in the last row`] }; }],
   [[1], 'Stack of logs', () => { const b = ri(8, 20), t = ri(1, 4);
-    return { q: `Logs are stacked with ${b} on the bottom row, one fewer in each row above, and ${t} on the top row. How many logs are in the pile?`, a: `${(b + t) * (b - t + 1) / 2} logs` }; }],
+    return { q: `Logs are stacked with ${b} on the bottom row, one fewer in each row above, and ${t} on the top row. How many logs are in the pile?`, a: `${(b + t) * (b - t + 1) / 2} logs`,
+      work: [`Rows go ${b}, ${b - 1}, …, ${t}: arithmetic with ${V('d')} = ${M}1`, `Number of rows: ${b} ${M} ${t} + 1 = ${b - t + 1}`, `Sum = ${F(V('n'), 2)}(first + last) = ${wkDser(b - t + 1, b, t)} logs`] }; }],
   [[1], 'Growing savings', () => { const a = ri(2, 10), dd = ri(1, 5), n = ri(10, 30);
-    return { q: `You save ${money(a, 0)} the first week and ${money(dd, 0)} more each week than the week before. How much have you saved after ${n} weeks?`, a: money(n * (2 * a + (n - 1) * dd) / 2, 0) }; }],
+    return { q: `You save ${money(a, 0)} the first week and ${money(dd, 0)} more each week than the week before. How much have you saved after ${n} weeks?`, a: money(n * (2 * a + (n - 1) * dd) / 2, 0), work: [...wkDastory(a, dd, n, '').slice(0, 2), `${V('S')}<sub>${n}</sub> = ${F(n, 2)}(${a} + ${a + (n - 1) * dd}) = ${money(n * (2 * a + (n - 1) * dd) / 2, 0)}`] }; }],
   [[1, 2], 'Tripling bacteria', () => { const s = ri(10, 80), h = ri(4, 8);
-    return { q: `A sample of ${s} bacteria triples every hour. Write a rule for the number after ${I('n')} hours and find the number after ${h} hours.`, a: `${I('a')}<sub>${I('n')}</sub> = ${s}(3)<sup>${I('n')}</sup>; ${(s * 3 ** h).toLocaleString()}` }; }],
+    return { q: `A sample of ${s} bacteria triples every hour. Write a rule for the number after ${I('n')} hours and find the number after ${h} hours.`, a: `${I('a')}<sub>${I('n')}</sub> = ${s}(3)<sup>${I('n')}</sup>; ${(s * 3 ** h).toLocaleString()}`,
+      work: [`Start with ${s} and multiply by 3 each hour: ${I('a')}<sub>${I('n')}</sub> = ${s}(3)<sup>${I('n')}</sup>`, `After ${h} hours: ${I('a')}<sub>${h}</sub> = ${s}(3)<sup>${h}</sup> = ${s} · ${3 ** h} = ${(s * 3 ** h).toLocaleString()} bacteria`] }; }],
   [[2], 'Salary raises', () => { const s = ri(40, 70) * 1000, p = ri(2, 5), n = ri(5, 20);
-    return { q: `A job pays ${money(s, 0)} the first year with a ${p}% raise each year. How much is earned in all over ${n} years?`, a: money(s * (1 - (1 + p / 100) ** n) / (1 - (1 + p / 100))) }; }],
+    return { q: `A job pays ${money(s, 0)} the first year with a ${p}% raise each year. How much is earned in all over ${n} years?`, a: money(s * (1 - (1 + p / 100) ** n) / (1 - (1 + p / 100))), work: wkDsalary(s, p, n) }; }],
   [[2], 'Phone tree', () => { const k = pick([2, 3, 4]), r = ri(4, 7);
-    return { q: `A coach calls ${k} players. Each player then calls ${k} new players, and so on. After ${r} rounds of calls, how many people have been called in all?`, a: `${(k * (k ** r - 1) / (k - 1)).toLocaleString()}` }; }],
+    return { q: `A coach calls ${k} players. Each player then calls ${k} new players, and so on. After ${r} rounds of calls, how many people have been called in all?`, a: `${(k * (k ** r - 1) / (k - 1)).toLocaleString()}`,
+      work: [`Calls per round: ${k}, ${k * k}, ${k ** 3}, … — geometric with ${An(1)} = ${k}, ${V('r')} = ${k}`, `${V('S')}<sub>${r}</sub> = ${F(`${An(1)}(${V('r')}<sup>${V('n')}</sup> ${M} 1)`, `${V('r')} ${M} 1`)} = ${F(`${k}(${k}<sup>${r}</sup> ${M} 1)`, k - 1)} = ${F(`${k}(${k ** r - 1})`, k - 1)}`,
+        `= ${(k * (k ** r - 1) / (k - 1)).toLocaleString()} people`] }; }],
   [[2], 'Folding paper', () => { const th = 0.1, n = ri(5, 12);
-    return { q: `A sheet of paper is 0.1 mm thick, and each fold doubles the thickness. How thick is it after ${n} folds? Write a rule for ${I('a')}<sub>${I('n')}</sub>.`, a: `${I('a')}<sub>${I('n')}</sub> = 0.1(2)<sup>${I('n')}</sup>; ${dc(th * 2 ** n, 1)} mm` }; }],
+    return { q: `A sheet of paper is 0.1 mm thick, and each fold doubles the thickness. How thick is it after ${n} folds? Write a rule for ${I('a')}<sub>${I('n')}</sub>.`, a: `${I('a')}<sub>${I('n')}</sub> = 0.1(2)<sup>${I('n')}</sup>; ${dc(th * 2 ** n, 1)} mm`,
+      work: [`Start at 0.1 mm and double with each fold: ${I('a')}<sub>${I('n')}</sub> = 0.1(2)<sup>${I('n')}</sup>`, `After ${n} folds: 0.1(2)<sup>${n}</sup> = 0.1 · ${2 ** n} = ${dc(th * 2 ** n, 1)} mm`] }; }],
   [[2], 'Machine value', () => { const P = ri(20, 80) * 1000, r = ri(10, 25), n = ri(3, 10);
-    return { q: `A ${money(P, 0)} machine loses ${r}% of its value each year. What is it worth at the start of year ${n + 1}?`, a: money(P * (1 - r / 100) ** n) }; }],
+    return { q: `A ${money(P, 0)} machine loses ${r}% of its value each year. What is it worth at the start of year ${n + 1}?`, a: money(P * (1 - r / 100) ** n),
+      work: [`Each year the value is multiplied by 1 ${M} ${F(r, 100)} = ${dc(1 - r / 100, 2)}`, `The start of year ${n + 1} is after ${n} years of loss: ${I('a')} = ${P}(${dc(1 - r / 100, 2)})<sup>${n}</sup>`,
+        `${dc(1 - r / 100, 2)}<sup>${n}</sup> ≈ ${dc((1 - r / 100) ** n, 5)}, so the value ≈ ${money(P * (1 - r / 100) ** n)}`] }; }],
   [[3], 'Bouncing ball', () => { const h = ri(6, 20), r = pick([0.5, 0.6, 0.75, 0.8]);
-    return { q: `A ball is dropped from ${h} ft. Each bounce reaches ${r * 100}% of the previous height. Find the total vertical distance it travels before coming to rest.`, a: `${dc(h + 2 * h * r / (1 - r), 2).replace(/\.00$/, '')} ft` }; }],
+    return { q: `A ball is dropped from ${h} ft. Each bounce reaches ${r * 100}% of the previous height. Find the total vertical distance it travels before coming to rest.`, a: `${dc(h + 2 * h * r / (1 - r), 2).replace(/\.00$/, '')} ft`, work: wkDball(h, r) }; }],
   [[3], 'Swinging pendulum', () => { const d = ri(20, 60), r = pick([0.9, 0.85, 0.8]);
-    return { q: `A pendulum swings ${d} cm on its first swing, and each swing is ${Math.round(r * 100)}% as long as the one before. How far does it travel in all before stopping?`, a: `${dc(d / (1 - r), 1).replace(/\.0$/, '')} cm` }; }],
+    return { q: `A pendulum swings ${d} cm on its first swing, and each swing is ${Math.round(r * 100)}% as long as the one before. How far does it travel in all before stopping?`, a: `${dc(d / (1 - r), 1).replace(/\.0$/, '')} cm`,
+      work: [`Swings ${d}, ${dc(d * r, 2).replace(/\.?0+$/, '')}, … form an infinite geometric series with ${An(1)} = ${d}, ${V('r')} = ${r}`, `|${V('r')}| &lt; 1, so ${V('S')} = ${F(An(1), `1 ${M} ${V('r')}`)} = ${F(d, `1 ${M} ${r}`)} = ${F(d, dc(1 - r, 2).replace(/0$/, ''))}`,
+        `≈ ${dc(d / (1 - r), 1).replace(/\.0$/, '')} cm`] }; }],
   [[3], 'Stadium rows', () => { const a1 = ri(15, 30), dd = ri(2, 4), n = ri(12, 30), S = n * (2 * a1 + (n - 1) * dd) / 2;
-    return { q: `A stadium section has ${a1} seats in the first row and ${dd} more in each row behind it, for ${S} seats in all. How many rows are there?`, a: `${n} rows` }; }],
+    return { q: `A stadium section has ${a1} seats in the first row and ${dd} more in each row behind it, for ${S} seats in all. How many rows are there?`, a: `${n} rows`, work: [`Arithmetic series: ${An(1)} = ${a1}, ${V('d')} = ${dd}, ${V('S')}<sub>${V('n')}</sub> = ${S}; let ${V('n')} = number of rows`, ...wkDsolveN(a1, dd, S, n), `There are ${n} rows`] }; }],
 ],
 trig: [
   [[3], 'Flagpole on a building', () => { const d = ri(60, 200), a = ri(25, 45), b = a + ri(4, 12);
