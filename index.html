@@ -153,6 +153,9 @@ label.f input { display: block; width: 100%; margin-top: 5px; padding: 8px 11px;
 .ch .l { font-weight: 600; flex: none; }
 .ch li.ok { color: #B8332A; font-weight: 600; }
 .ans { color: #B8332A; margin-top: 3px; }
+.wkst { margin: 4px 0 2px; padding-left: 20px; font-size: .86em; line-height: 1.4; color: #2B3340; }
+.wkst li { margin: 1px 0; padding-left: 2px; }
+.wkst li::marker { color: #8A93A0; font-size: .85em; }
 .ans b { font-family: var(--ui); font-size: .8em; }
 
 /* activities */
@@ -519,6 +522,7 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
       <div class="stepper" id="vers"><button type="button" aria-label="Fewer versions">−</button><input type="number" min="1" max="6" aria-labelledby="verL"><button type="button" aria-label="More versions">+</button></div>
       <div class="checks">
         <label><input type="checkbox" id="key"> Include answer key</label>
+        <label title="The answer key shows every problem worked out step by step (problems copied from your files show the answer only)"><input type="checkbox" id="work"> Worked-out solutions in the key</label>
         <label><input type="checkbox" id="meta"> Date and period lines</label>
         <label><input type="checkbox" id="box"> “Show all work” reminder box</label>
       </div>
@@ -809,11 +813,16 @@ function arcSvg(deg, rLab, aLab, sector) {
 const LINEAR = { id: 'lin', name: 'Linear equations & functions', subs: [
   { id: 'solve', n: 'Solve linear equations', dir: 'Solve each equation.', gen(d) {
     const x = rnz(-9, 9);
-    if (d === 1) { const a = ri(2, 9), b = rnz(-15, 15); return { q: `${poly([a, b])} = ${sn(a * x + b)}`, a: `${X} = ${sn(x)}` }; }
+    if (d === 1) { const a = ri(2, 9), b = rnz(-15, 15); return { q: `${poly([a, b])} = ${sn(a * x + b)}`, a: `${X} = ${sn(x)}`,
+      work: [`${b > 0 ? 'Subtract ' + b + ' from' : 'Add ' + -b + ' to'} both sides: ${poly([a, 0])} = ${sn(a * x)}`, `Divide both sides by ${a}: ${X} = ${sn(x)}`] }; }
     if (d === 2) {
       const a = ri(2, 6), b = rnz(-8, 8); let e; do { e = rnz(-6, 6); } while (e === a);
       const c = rnz(-10, 10), f = a * (x + b) + c - e * x;
-      return { q: `${a}(${poly([1, b])})${addConst(c)} = ${poly([e, f])}`, a: `${X} = ${sn(x)}` };
+      return { q: `${a}(${poly([1, b])})${addConst(c)} = ${poly([e, f])}`, a: `${X} = ${sn(x)}`,
+        work: [`Distribute ${a}: ${poly([a, a * b])}${addConst(c)} = ${poly([e, f])}`, ...(c ? [`Combine like terms: ${poly([a, a * b + c])} = ${poly([e, f])}`] : []),
+          `${e > 0 ? 'Subtract ' + poly([e, 0]) + ' from' : 'Add ' + poly([-e, 0]) + ' to'} both sides: ${poly([a - e, a * b + c])} = ${sn(f)}`,
+          ...(a * b + c ? [`${a * b + c > 0 ? 'Subtract ' + (a * b + c) + ' from' : 'Add ' + -(a * b + c) + ' to'} both sides: ${poly([a - e, 0])} = ${sn(f - a * b - c)}`] : []),
+          ...(a - e !== 1 ? [`Divide both sides by ${sn(a - e)}: ${X} = ${sn(x)}`] : [])] };
     }
     const m = pick([2, 3, 4, 5]); let n; do { n = pick([2, 3, 4, 6]); } while (n === m);
     const xx = lcm(m, n) * rnz(-2, 2); let A, Cc;
@@ -12422,7 +12431,7 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
     }
     if (!r) r = { q: 'Could not build this question. Try New questions.', a: '—' };
     const oo = subId === '*' ? { lv: o.lv } : o;
-    const base = { fig: r.fig || '', label: subId === '*' ? sub.n : '', word: !!sub.word };
+    const base = { fig: r.fig || '', label: subId === '*' ? sub.n : '', word: !!sub.word, work: Array.isArray(r.work) ? r.work : null };
     if (fmt === 'mc') return { ...base, mc: true, ...makeMC(r, sub, oo) };
     return { ...base, q: r.q, a: r.a, grid: !!sub.grid && oo.grid !== 'no' };
   }
@@ -12435,7 +12444,7 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   // ---------- your quizzes and tests ----------
   function mulb(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function seededShuffle(arr, sd) { const r = mulb(sd), a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  const exMk = (r, i) => ({ q: r.q || '', a: r.a ?? '', fig: r.fig || '', grid: !!r.grid, word: !!r.wide, label: '', ei: i });
+  const exMk = (r, i) => ({ q: r.q || '', a: r.a ?? '', fig: r.fig || '', grid: !!r.grid, word: !!r.wide, label: '', ei: i, work: Array.isArray(r.work) ? r.work : null });
   function exSim(src, used) {
     if (!src.g) return { ...src, same: true };
     const prevD = DIFF; DIFF = 1; let r = null;
@@ -12644,6 +12653,7 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
     if (it.grid && !key) b += `<div class="fig">${gridSvg()}</div>`;
     if (it.mc) b += `<ol class="ch">${it.choices.map((c, i) => `<li class="${key && i === it.correct ? 'ok' : ''}"><span class="l">${L[i]}.</span><span class="ct" data-k="${i}">${safe(c)}</span></li>`).join('')}</ol>`;
     if (key) b += `<div class="ans">${it.mc ? `<b>${L[it.correct]}</b> ` : ''}<span class="at">${safe(it.a)}</span></div>`;
+    if (key && S.work && it.work && it.work.length) b += `<ol class="wkst">${it.work.map(x => `<li>${safe(x)}</li>`).join('')}</ol>`;
     else if (!it.grid) b += '<div class="work"></div>';
     const spv = !key && it.sp ? it.sp * SP_STEP : 0;
     if (spv > 0 && it.grid) b += `<div class="xsp" style="height:${spv}px"></div>`;
@@ -13223,7 +13233,8 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
             if (pair) for (let i = 0; i < 4; i += 2) x += wP(ch[i] + TAB + ch[i + 1], `<w:tabs><w:tab w:val="left" w:pos="${half}"/></w:tabs><w:spacing w:before="40" w:after="0"/><w:ind w:left="360"/>`);
             else ch.forEach(c => { x += wP(c, '<w:spacing w:before="40" w:after="0"/><w:ind w:left="360"/>'); });
           }
-          if (key) { wColor = 'B8332A'; x += wP(wRun('Answer: ') + (it.mc ? wRun(L[it.correct] + '   ') : '') + wContent(it.a), '<w:ind w:left="360"/><w:spacing w:before="40" w:after="120"/>'); wColor = ''; }
+          if (key) { wColor = 'B8332A'; x += wP(wRun('Answer: ') + (it.mc ? wRun(L[it.correct] + '   ') : '') + wContent(it.a), '<w:ind w:left="360"/><w:spacing w:before="40" w:after="120"/>'); wColor = '';
+            if (S.work && it.work && it.work.length) it.work.forEach((st, k) => { x += wP(wRun(`${k + 1}. `) + wContent(st), '<w:ind w:left="720" w:hanging="300"/><w:spacing w:before="0" w:after="40"/>'); }); }
           return `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${x}</w:tc>`;
         };
         let rows = '';
@@ -13433,7 +13444,7 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   $('title').oninput = e => { S.title = e.target.value; save(); renderSheets(); };
   $('subtitle').oninput = e => { S.subtitle = e.target.value; save(); renderSheets(); };
   stepper($('vers'), 1, 6, () => S.versions, v => { S.versions = v; save(); renderSheets(); });
-  ['key', 'meta', 'box'].forEach(k => { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); renderSheets(); }; });
+  ['key', 'meta', 'box', 'work'].forEach(k => { $(k).checked = !!S[k]; $(k).onchange = e => { S[k] = e.target.checked; if (k === 'work' && S.work) { S.key = true; $('key').checked = true; tab = 'key'; } if (k === 'key' && !S.key) { S.work = false; $('work').checked = false; } save(); renderSheets(); }; });
 
   // ================= RED / WHITE COURSE CALENDAR =================
   // Seed data comes from the teacher's "Algebra 2A Year-Long Calendar" Word file (lessons sat on white days).
