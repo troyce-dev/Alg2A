@@ -5738,15 +5738,24 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   const APOLYQ = { id: 'apolyq', n: 'Identify polynomial functions', dir: 'Decide if each is a polynomial function. If it is not, explain why.', gen(d) {
     const pool = d === 1 ? [YES[2], NO[1], NO[3]] : d === 2 ? [YES[0], YES[1], YES[3], NO[2], NO[4]] : [YES[0], YES[1], YES[3], NO[0], NO[5], NO[2]];
     const T = pick(pool)(), yes = T.why === 'Yes';
-    return { q: `${Y} = ${T.h}`, a: T.why, w: yes ? ['No; it has a fraction or radical', 'No; it has a constant term that is not an integer'] : ['Yes', 'Yes; every term has a real coefficient'] };
+    const work = [`A polynomial function has only whole-number exponents on ${X} and real-number coefficients (fractions and radicals as coefficients are fine)`,
+      yes ? `Check each term of ${T.h}: every exponent on ${X} is a whole number and every coefficient is real, so it is a polynomial: Yes` : `Find the term that breaks the rule: ${T.why}`];
+    return { q: `${Y} = ${T.h}`, a: T.why, w: yes ? ['No; it has a fraction or radical', 'No; it has a constant term that is not an integer'] : ['Yes', 'Yes; every term has a real coefficient'], work };
   } };
   addTopic('poly', APOLYQ, { lv: ['Whole-number exponents?', 'Fractions & radicals', 'Imaginary coefficients & variable exponents'], key: ['decide whether a function is a polynomial function and explain why', 'A polynomial has only whole-number exponents on the variable and real-number coefficients; fractions or radicals as coefficients are fine.'], after: 'end', days: [1] });
 
   const AGRAPH = { id: 'agraph', n: 'Graph power functions & their transformations', dir: 'Graph each function by hand.', gen(d) {
     const n = ri(2, 5);
-    if (d === 1) { const a = pick([1, -1]), k = R() < 0.5 ? 0 : rnz(-5, 5); return powItem(a, 0, n, k); }
-    if (d === 2) return powItem(pick([1, -1]), rnz(-4, 4), n, ri(-5, 5));
-    return powItem(pick([2, -2, 3, new Q(1, 2), new Q(-1, 2)]), ri(-4, 4), n, rnz(-5, 5));
+    const wk = (a, h, k) => { a = q(a); const even = n % 2 === 0, aa = a.abs(), yv = x => a.mul(q(x - h).pow(n)).add(k), key = even ? 'vertex' : 'center';
+      const tr = [...(a.v < 0 ? [`reflect over the ${X}-axis`] : []), ...(!aa.eq(1) ? [`${aa.v > 1 ? 'stretch' : 'compress'} vertically by a factor of ${aa.h()}`] : [])];
+      return { ...powItem(a, h, n, k), work: [`Parent graph ${Y} = ${X}<sup>${n}</sup>: ${even ? 'even power, U-shaped with a vertex' : 'odd power, S-shaped with a center point'} at (0, 0)`,
+        `Compare with ${Y} = ${V('a')}(${X} − ${V('h')})<sup>${n}</sup> + ${V('k')}: ${V('a')} = ${a.h()}, ${V('h')} = ${sn(h)}, ${V('k')} = ${sn(k)}, so the ${key} is ${pt(h, k)}`,
+        tr.length ? `${V('a')} = ${a.h()}: ${tr.join(' and ')}` : `${V('a')} = 1: no stretch or reflection`,
+        `Table of points: ${[h - 2, h - 1, h + 1, h + 2].map(x => `${X} = ${sn(x)} → ${Y} = ${yv(x).h()}`).join('; ')}`,
+        `Plot the ${key} and the points, then sketch the curve: ${powAns(a, h, n, k)}`] }; };
+    if (d === 1) { const a = pick([1, -1]), k = R() < 0.5 ? 0 : rnz(-5, 5); return wk(a, 0, k); }
+    if (d === 2) return wk(pick([1, -1]), rnz(-4, 4), ri(-5, 5));
+    return wk(pick([2, -2, 3, new Q(1, 2), new Q(-1, 2)]), ri(-4, 4), rnz(-5, 5));
   } };
   addTopic('poly', AGRAPH, { lv: ['Reflections & vertical shifts', 'Horizontal & vertical shifts', 'Stretches & compressions'], key: ['graph y = a(x − h)ⁿ + k by transforming the parent graph y = xⁿ', 'Odd powers look like y = x³ (center point), even powers like y = x² (vertex); h shifts right, k shifts up, a stretches and a negative a reflects.'], after: 'end', days: [1] });
 
@@ -5841,7 +5850,48 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return { q: q0, a: U.map(u => `${V(u)} = ${sn(val[u])}`).join(', ') };
   });
   const ACOEF = { id: 'acoef', n: 'Find unknown coefficients (sums & differences)', dir: 'Find the value of each variable.', gen(d) {
-    return d === 1 ? acoefGen(2, '+', 2) : d === 2 ? acoefGen(3, pick(['+', '-']), 3) : acoefGen(4, '-', 4);
+    // same generator as acoefGen, plus the matching-coefficient steps
+    const gen = (nU, op, degT) => until(() => {
+      const U = ['a', 'b', 'c', 'd'].slice(0, nU), val = {}; U.forEach(u => { val[u] = R() < 0.07 ? 0 : rnz(-6, 12); });
+      const deg = degT || pick([3, 4]), P = Array(deg + 1).fill(null), Q2 = Array(deg + 1).fill(null), Rr = Array(deg + 1).fill(null), polys = [P, Q2, Rr];
+      for (const u of U) { const times = R() < 0.35 ? 2 : 1; for (let t = 0; t < times; t++) { let ok = false; for (let tr = 0; tr < 30 && !ok; tr++) { const w = pick([0, 1, 2]), i = ri(0, deg); if (polys[w][i] === null) { polys[w][i] = { m: pick([1, 1, 1, 2, 3, -1, -3]), u }; ok = true; } } } }
+      const sg = op === '+' ? 1 : -1;
+      const ev = s => s === null ? 0 : typeof s === 'number' ? s : s.m * val[s.u];
+      for (let i = 0; i <= deg; i++) {
+        if (P[i] === null) P[i] = R() < 0.2 ? 0 : rnz(-9, 9);
+        if (Q2[i] === null) Q2[i] = R() < 0.15 ? 0 : rnz(-9, 12);
+        if (Rr[i] === null) Rr[i] = ev(Q2[i]) + sg * ev(P[i]);
+        else {
+          const need = ev(Rr[i]);
+          if (typeof Q2[i] === 'number') Q2[i] = need - sg * ev(P[i]);
+          else if (typeof P[i] === 'number') P[i] = sg * (need - ev(Q2[i]));
+          else if (ev(Q2[i]) + sg * ev(P[i]) !== need) return null;
+        }
+        if ([P[i], Q2[i], Rr[i]].some(s => typeof s === 'number' && Math.abs(s) > 15)) return null;
+      }
+      if (P[0] === 0 && Q2[0] === 0) return null;
+      if (P.every(s => s === 0) || Q2.every(s => s === 0)) return null;
+      const eqs = []; for (let i = 0; i <= deg; i++) { const co = {}; const add = (s, k) => { if (s && typeof s === 'object') co[s.u] = (co[s.u] || 0) + k * s.m; }; add(Q2[i], 1); add(P[i], sg); add(Rr[i], -1); eqs.push(co); }
+      const known = new Set(), order = []; let prog = true;
+      while (prog) { prog = false; eqs.forEach((co, i) => { const unk = Object.keys(co).filter(u => co[u] !== 0 && !known.has(u)); if (unk.length === 1) { known.add(unk[0]); order.push([i, unk[0]]); prog = true; } }); }
+      if (known.size !== nU) return null;
+      if (eqs.every(co => Object.keys(co).filter(u => co[u]).length < 2) && nU > 2 && R() < 0.5) return null;
+      const pH = upoly(P), qH = upoly(Q2), rH = upoly(Rr);
+      const q0 = op === '+' ? `When ${pH} is added to ${qH}, the result is ${rH}.` : `When ${pH} is subtracted from ${qH}, the result is ${rH}.`;
+      // steps
+      const sE = s => typeof s === 'number' ? sn(s) : tsum([[s.m, V(s.u)]]), pw = i => deg - i === 0 ? 'constant' : `${xp('x', deg - i)}`;
+      const work = [`Write the equation: (${qH}) ${op === '+' ? '+' : M} (${pH}) = ${rH}; the coefficients of each power of ${X} must match`];
+      const kn = {};
+      for (const [i, u] of order) {
+        const lhs = `${sE(Q2[i])} ${sg > 0 ? '+' : M} ${typeof P[i] === 'number' && P[i] < 0 ? `(${sE(P[i])})` : typeof P[i] === 'object' && P[i].m < 0 ? `(${sE(P[i])})` : sE(P[i])}`;
+        const subs = Object.keys(eqs[i]).filter(w => eqs[i][w] && w !== u && kn[w] !== undefined);
+        work.push(`Match the ${pw(i)} ${deg - i === 0 ? 'terms' : 'coefficients'}: ${lhs} = ${sE(Rr[i])}${subs.length ? ` (use ${subs.map(w => `${V(w)} = ${sn(kn[w])}`).join(', ')})` : ''}, so ${V(u)} = ${sn(val[u])}`);
+        kn[u] = val[u];
+      }
+      work.push(`Answer: ${U.map(u => `${V(u)} = ${sn(val[u])}`).join(', ')}`);
+      return { q: q0, a: U.map(u => `${V(u)} = ${sn(val[u])}`).join(', '), work };
+    });
+    return d === 1 ? gen(2, '+', 2) : d === 2 ? gen(3, pick(['+', '-']), 3) : gen(4, '-', 4);
   } };
   addTopic('poly', ACOEF, { lv: ['Two unknowns, adding', 'Three unknowns', 'Four unknowns, subtracting'], key: ['find unknown coefficients by matching like terms after adding or subtracting polynomials', 'Two polynomials are equal only when the coefficients of each power of x match, so set up one equation per power.'], after: 'ops', days: [2] });
 
@@ -5913,9 +5963,47 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     ]); },
   };
   const AGROUP = { id: 'agroup', n: 'Factor by grouping & quadratic form', dir: 'Factor each expression completely.', gen(d) {
-    if (d === 1) return grpG(pick(['x', 'x', 'n', 'm', 'r']))();
-    if (d === 2) return pick([qf.gcfDiff, qf.diffSq, qf.prime2, qf.primeSq])(pick(['x', 'x', 'a', 'u']));
-    return pick(Object.values(ch))();
+    // same draws as grpG / qf / ch, with steps
+    const P2 = (cs, v) => `(${poly(cs, v)})`;
+    if (d === 1) { const v = pick(['x', 'x', 'n', 'm', 'r']); return until(() => {
+      const p = ri(1, 7), qq = rnz(-9, 9), r = ri(1, 8), s = rnz(-9, 9);
+      if (p * r === 1 || gcd(p, qq) !== 1 || gcd(r, s) !== 1 || (s < 0 && isSq(r) && isSq(-s))) return null;
+      if (pmul([p, qq], [r, 0, s]).some(c => Math.abs(c) > 60)) return null;
+      const it = grpFac(p, qq, r, s, v), L = P2([p, qq], v);
+      return { ...it, work: [`Group the first two terms and the last two terms: (${poly([p * r, qq * r, 0, 0], v)}) + (${poly([p * s, qq * s], v)})`, `Factor the GCF out of each group: ${tsum([[r, xp(v, 2) + L], [s, L]])}`, `Factor out the common binomial ${L}: ${it.a}`] };
+    }); }
+    if (d === 2) { const f = pick(['gcfDiff', 'diffSq', 'prime2', 'primeSq']), v = pick(['x', 'x', 'a', 'u']), u = V(v === 'u' ? 'w' : 'u'), vv = xp(v, 2);
+      const qu = (b, c, a = 1) => `Treat it as a quadratic in ${vv}: let ${u} = ${vv} to get ${tsum([[a, u + '<sup>2</sup>'], [b, u], [c, '']])}`;
+      if (f === 'gcfDiff') return until(() => { const g = ri(2, 5), m = pick([2, 3, 5, 6, 7]); const it = { q: poly([g, 0, 0, 0, -g * m * m], v), a: `${g}(${poly([1, 0, m], v)})(${poly([1, 0, -m], v)})` };
+        return { ...it, work: [`Factor out the GCF ${g}: ${g}(${poly([1, 0, 0, 0, -m * m], v)})`, `Difference of squares (${vv})<sup>2</sup> − ${m}<sup>2</sup>: ${it.a}`, `${poly([1, 0, m], v)} is a sum and ${poly([1, 0, -m], v)} has ${m} not a perfect square, so neither factors over the integers: ${it.a}`] }; });
+      if (f === 'diffSq') return until(() => { const p = pick(NSQ.slice(0, 10)), m = ri(1, 6); if (p === m * m) return null; const cs = pmul([1, 0, -p], [1, 0, -m * m]);
+        const it = { q: poly(cs, v), a: `(${poly([1, 0, -p], v)})(${poly([1, m], v)})(${poly([1, -m], v)})` };
+        return { ...it, work: [qu(cs[2], cs[4]), `Two numbers with product ${sn(cs[4])} and sum ${sn(cs[2])}: ${sn(-p)} and ${sn(-m * m)}, so (${u} − ${p})(${u} − ${m * m})`, `Replace ${u} with ${vv}: (${poly([1, 0, -p], v)})(${poly([1, 0, -m * m], v)})`, `Factor the difference of squares ${poly([1, 0, -m * m], v)}: ${it.a}`] }; });
+      if (f === 'prime2') return until(() => { const a = ri(2, 5), b = rnz(-12, 12), c = rnz(-9, 9); if (gcd(a, b) !== 1 || (b < 0 && isSq(a) && isSq(-b)) || (c < 0 && isSq(-c))) return null; const cs = pmul([a, 0, b], [1, 0, c]); if (!cs[2]) return null;
+        const it = { q: poly(cs, v), a: `(${poly([a, 0, b], v)})(${poly([1, 0, c], v)})` };
+        return { ...it, work: [qu(cs[2], cs[4], a), `${V('a')}·${V('c')} = ${sn(a * b * c)}; two numbers with product ${sn(a * b * c)} and sum ${sn(cs[2])}: ${sn(a * c)} and ${sn(b)}`, `Factor: (${tsum([[a, u], [b, '']])})(${tsum([[1, u], [c, '']])}), then replace ${u} with ${vv}`, `Neither factor is a difference of perfect squares, so it is factored completely: ${it.a}`] }; });
+      return until(() => { const a = ri(2, 5), b = ri(1, 9), m = ri(1, 4); if (gcd(a, b) !== 1) return null; const cs = pmul([a, 0, b], [1, 0, -m * m]); if (!cs[2]) return null;
+        const it = { q: poly(cs, v), a: `(${poly([a, 0, b], v)})(${poly([1, m], v)})(${poly([1, -m], v)})` };
+        return { ...it, work: [qu(cs[2], cs[4], a), `${V('a')}·${V('c')} = ${sn(a * cs[4])}; two numbers with product ${sn(a * cs[4])} and sum ${sn(cs[2])}: ${sn(-a * m * m)} and ${sn(b)}`, `Factor and replace ${u} with ${vv}: (${poly([a, 0, b], v)})(${poly([1, 0, -m * m], v)})`, `Factor the difference of squares ${poly([1, 0, -m * m], v)}: ${it.a}`] }; });
+    }
+    const A = V('a'), B = V('b'), Cv = V('c'), t = pick(['t13', 't14', 't15', 't16', 't17', 't18']);
+    if (t === 't13') { const k = ri(2, 9); return { q: `${k}${X} ${M} ${k}${Y} + ${X}<sup>2</sup> ${M} ${X}${Y}`, a: `(${k} + ${X})(${X} ${M} ${Y})`, work: [`Group: (${k}${X} ${M} ${k}${Y}) + (${X}<sup>2</sup> ${M} ${X}${Y})`, `Factor each group: ${k}(${X} ${M} ${Y}) + ${X}(${X} ${M} ${Y})`, `Factor out (${X} ${M} ${Y}): (${k} + ${X})(${X} ${M} ${Y})`] }; }
+    if (t === 't14') { const m = ri(1, 7), mm = m === 1 ? '' : m; return { q: `${A}<sup>2</sup> ${M} ${mm}${A} ${M} ${A}${Cv} + ${mm}${Cv}`, a: `(${A} ${M} ${Cv})(${A} ${M} ${m})`, work: [`Group: (${A}<sup>2</sup> ${M} ${mm}${A}) + (${M}${A}${Cv} + ${mm}${Cv})`, `Factor each group: ${A}(${A} ${M} ${m}) ${M} ${Cv}(${A} ${M} ${m})`, `Factor out (${A} ${M} ${m}): (${A} ${M} ${Cv})(${A} ${M} ${m})`] }; }
+    if (t === 't15') { const k = ri(2, 9), s = sgnPick(), sg = s > 0 ? '+' : M; return { q: `${A}<sup>2</sup> ${M} ${B}<sup>2</sup> ${s > 0 ? '+' : M} ${k}${A} ${s > 0 ? M : '+'} ${k}${B}`, a: `(${A} ${M} ${B})(${A} + ${B} ${s > 0 ? '+' : M} ${k})`,
+      work: [`Group: (${A}<sup>2</sup> ${M} ${B}<sup>2</sup>) ${sg} (${k}${A} ${M} ${k}${B})`, `Factor each group: (${A} ${M} ${B})(${A} + ${B}) ${sg} ${k}(${A} ${M} ${B})`, `Factor out (${A} ${M} ${B}): (${A} ${M} ${B})(${A} + ${B} ${sg} ${k})`] }; }
+    if (t === 't16') { const k = rnz(-5, 5), sg = k > 0 ? '+' : M, ak = Math.abs(k); return { q: `${X}<sup>2</sup> ${sg} ${2 * ak}${X} + ${k * k} ${M} ${Y}<sup>2</sup>`, a: `(${X} ${sg} ${ak} ${M} ${Y})(${X} ${sg} ${ak} + ${Y})`,
+      work: [`The first three terms are a perfect square trinomial: ${X}<sup>2</sup> ${sg} ${2 * ak}${X} + ${k * k} = (${X} ${sg} ${ak})<sup>2</sup>`, `Rewrite as a difference of squares: (${X} ${sg} ${ak})<sup>2</sup> ${M} ${Y}<sup>2</sup>`, `Factor: (${X} ${sg} ${ak} ${M} ${Y})(${X} ${sg} ${ak} + ${Y})`] }; }
+    if (t === 't17') { const k = ri(1, 7); return { q: `${X}<sup>2</sup> ${M} ${A}<sup>2</sup> ${M} ${2 * k}${A} ${M} ${k * k}`, a: `(${X} + ${A} + ${k})(${X} ${M} ${A} ${M} ${k})`,
+      work: [`Group the last three terms: ${X}<sup>2</sup> ${M} (${A}<sup>2</sup> + ${2 * k}${A} + ${k * k})`, `Perfect square trinomial: ${X}<sup>2</sup> ${M} (${A} + ${k})<sup>2</sup>`, `Difference of squares: (${X} + (${A} + ${k}))(${X} ${M} (${A} + ${k})) = (${X} + ${A} + ${k})(${X} ${M} ${A} ${M} ${k})`] }; }
+    const i18 = Math.floor(R() * 5); // same draw as pick() over the five forms
+    const F18 = [
+      { q: `${A}<sup>2</sup> ${M} ${B}<sup>2</sup> ${M} (${A} + ${B})<sup>2</sup>`, a: `(${A} + ${B})(${M}2${B})`, f: `(${A} + ${B})`, s1: `(${A} ${M} ${B})`, op: M, s2: `(${A} + ${B})`, r: `${M}2${B}` },
+      { q: `${A}<sup>2</sup> ${M} ${B}<sup>2</sup> + (${A} + ${B})<sup>2</sup>`, a: `(${A} + ${B})(2${A})`, f: `(${A} + ${B})`, s1: `(${A} ${M} ${B})`, op: '+', s2: `(${A} + ${B})`, r: `2${A}` },
+      { q: `(${A} ${M} ${B})<sup>2</sup> ${M} (${A}<sup>2</sup> ${M} ${B}<sup>2</sup>)`, a: `(${A} ${M} ${B})(${M}2${B})`, f: `(${A} ${M} ${B})`, s1: `(${A} ${M} ${B})`, op: M, s2: `(${A} + ${B})`, r: `${M}2${B}` },
+      { q: `${A}<sup>2</sup> ${M} ${B}<sup>2</sup> + (${A} ${M} ${B})<sup>2</sup>`, a: `(${A} ${M} ${B})(2${A})`, f: `(${A} ${M} ${B})`, s1: `(${A} + ${B})`, op: '+', s2: `(${A} ${M} ${B})`, r: `2${A}` },
+      { q: `${X}<sup>2</sup> ${M} ${Y}<sup>2</sup> ${M} (${X} ${M} ${Y})<sup>2</sup>`, a: `(${X} ${M} ${Y})(2${Y})`, f: `(${X} ${M} ${Y})`, s1: `(${X} + ${Y})`, op: M, s2: `(${X} ${M} ${Y})`, r: `2${Y}` },
+    ][i18];
+    return { q: F18.q, a: F18.a, work: [`Factor the difference of squares and write the square as a product: ${F18.f}${F18.s1} ${F18.op} ${F18.f}${F18.s2}`, `Factor out the common binomial ${F18.f}: ${F18.f}[${F18.s1} ${F18.op} ${F18.s2}]`, `Simplify the bracket: ${F18.a}`] };
   } };
   addTopic('poly', AGROUP, { lv: ['Grouping (4 terms)', 'Quadratic form (x⁴ terms)', 'Two variables (challenge)'], key: ['factor polynomials by grouping and by treating them as quadratics in x²', 'Group terms in pairs, pull out each pair’s GCF, then factor out the common binomial; for x⁴ + bx² + c, factor like a quadratic in x² and keep factoring.'], after: 'cubes', days: [5, 6] });
 
@@ -5935,9 +6023,26 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return r;
   });
   const AGCF = { id: 'agcf', n: 'Factor completely (GCF first)', dir: 'Factor each expression completely.', gen(d) {
-    if (d === 1) return pick([gcfG(1, 2, 'bin', 'x'), gcfG(2, 2, 'bin', 'x'), gcfG(2, 1, 'bin', 'x')])();
-    if (d === 2) return pick([gcfG(2, 0, 'tri1', 'x'), gcfG(1, 1, 'tri1', 'x')])();
-    return pick([gcfG(2, 2, 'tri2', 'r'), gcfG(2, 1, 'tri2', 'x')])();
+    // same draws as gcfG, with steps
+    const G = (g0, e, kind, v) => until(() => {
+      const g = g0 === 1 ? 1 : ri(2, 6);
+      let fs;
+      if (kind === 'bin') fs = [linP(e === 2 && g0 === 1 ? 2 : 1, g0 === 1 ? 7 : 1)];
+      else if (kind === 'tri1') fs = [linP(2, 7), linP(1, 1)];
+      else fs = [linP(2, 5), linP(2, 5)];
+      const r = gcfFac(g, e, fs, v), cs = pscale(pprod([...fs, [1, ...Array(e).fill(0)]]), g);
+      if (fs.length === 2 && (cs[1] === 0 || (fs[0][0] === fs[1][0] && fs[0][1] === fs[1][1]))) return null;
+      if (cs.some(c => Math.abs(c) > 200)) return null;
+      const gh = gcfH(g, e, v), inner = pprod(fs), work = [`GCF of the terms (largest number and lowest power of ${V(v)} in every term): ${gh}`, `Factor it out: ${gh}(${poly(inner, v)})`];
+      if (fs.length === 2) { const [A0, B0, C0] = inner, m1 = fs[0][0] * fs[1][1], m2 = fs[0][1] * fs[1][0];
+        work.push(A0 === 1 ? `Two numbers with product ${sn(C0)} and sum ${sn(B0)}: ${sn(fs[0][1])} and ${sn(fs[1][1])}` : `${V('a')}·${V('c')} = ${sn(A0 * C0)}; two numbers with product ${sn(A0 * C0)} and sum ${sn(B0)}: ${sn(m1)} and ${sn(m2)}`);
+        work.push(`Factor the trinomial: ${r.a}`); }
+      else work.push(`The binomial ${poly(inner, v)} has no common factor left, so it is factored completely: ${r.a}`);
+      return { ...r, work };
+    });
+    if (d === 1) return pick([() => G(1, 2, 'bin', 'x'), () => G(2, 2, 'bin', 'x'), () => G(2, 1, 'bin', 'x')])();
+    if (d === 2) return pick([() => G(2, 0, 'tri1', 'x'), () => G(1, 1, 'tri1', 'x')])();
+    return pick([() => G(2, 2, 'tri2', 'r'), () => G(2, 1, 'tri2', 'x')])();
   } };
   addTopic('poly', AGCF, { lv: ['GCF and a binomial', 'GCF, then a trinomial', 'Monomial GCF, then a ≠ 1 trinomial'], key: ['factor a polynomial completely by taking out the greatest common factor first', 'Always pull out the GCF (numbers and variables) first, then factor what is left.'], after: 'cubes', days: [3] });
 
@@ -6363,9 +6468,17 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   const cf4 = () => { const m = ri(2, 12), s = pick([1, 1, -1]); return { q: cfQ(1, 1, m * m, s), a: s > 0 ? `(${X} + ${m}${I})(${X} ${M} ${m}${I})` : `(${X} + ${m})(${X} ${M} ${m})` }; };
   const SUBCF = { id: 'bcfactor', n: 'Factor using irrational or imaginary terms', dir: 'Factor, using irrational or imaginary terms where needed.',
     gen(d) {
-      if (d === 1) { const s = pick([1, -1]); if (R() < 0.3) { const m = ri(2, 12); return { q: cfQ(1, 1, m * m, s), a: s > 0 ? `(${X} + ${m}${I})(${X} ${M} ${m}${I})` : `(${X} + ${m})(${X} ${M} ${m})`, w: [`(${X} + ${m})<sup>2</sup>`, `(${X} + ${m}${I})<sup>2</sup>`] }; } const b = nsq(); return { q: cfQ(1, 1, b, s), a: cfac(1, 1, b, s), w: [cfac(1, 1, b, -s), `(${X} + ${b})(${X} ${M} ${b})`] }; }
-      if (d === 2) { const s = pick([1, -1]); return until(() => { const k = ri(2, 6), b = ri(2, 15); if (isSq(b)) return null; return { q: cfQ(k, 1, b, s), a: cfac(k, 1, b, s), w: [cfac(1, 1, k * b, s), cfac(k, 1, b, -s)] }; }); }
-      return until(() => { const a = pick([2, 3, 5, 6, 7, 8, 10]), b = ri(2, 30), s = pick([1, -1]); if (gcd(a, b) !== 1) return null; return { q: cfQ(1, a, b, s), a: cfac(1, a, b, s), w: [cfac(1, a, b, -s), `${a}(${X} + ${b})(${X} ${M} ${b})`] }; });
+      // steps: k(a x² ± b) → difference of squares (√a x)² − (√b)² or (√a x)² − (i√b)²
+      const wk = (k, a, b, s) => { const [ao, ai] = sroot(a), [bo, bi] = sroot(b), rA = ai === 1 ? (ao === 1 ? X : `${ao}${X}`) : `${radT(ao, ai)}${X}`, rB = radT(bo, bi), cB = s > 0 ? (bi === 1 ? `${bo === 1 ? '' : bo}${I}` : `${bo === 1 ? '' : bo}${I}${rad(bi)}`) : rB;
+        const inner = poly([a, 0, s * b]), lead = a === 1 ? X : `${rad(a)}${X}`;
+        return [...(k > 1 ? [`Factor out the common factor ${k}: ${k}(${inner})`] : []),
+          s > 0 ? `A sum is a difference with ${V('i')}<sup>2</sup> = −1: ${inner} = (${lead})<sup>2</sup> − (${I}${rad(b)})<sup>2</sup>` : `Write as a difference of squares: ${inner} = (${lead})<sup>2</sup> − (${rad(b)})<sup>2</sup>`,
+          ...(ao > 1 || bo > 1 ? [`Simplify the radicals: ${[...(ao > 1 ? [`${rad(a)} = ${radT(ao, ai)}`] : []), ...(bo > 1 ? [s > 0 ? `${I}${rad(b)} = ${cB}` : `${rad(b)} = ${rB}`] : [])].join(', ')}`] : []),
+          `Use ${V('A')}<sup>2</sup> − ${V('B')}<sup>2</sup> = (${V('A')} + ${V('B')})(${V('A')} − ${V('B')}): ${cfac(k, a, b, s)}`]; };
+      if (d === 1) { const s = pick([1, -1]); if (R() < 0.3) { const m = ri(2, 12); return { q: cfQ(1, 1, m * m, s), a: s > 0 ? `(${X} + ${m}${I})(${X} ${M} ${m}${I})` : `(${X} + ${m})(${X} ${M} ${m})`, w: [`(${X} + ${m})<sup>2</sup>`, `(${X} + ${m}${I})<sup>2</sup>`],
+        work: [s > 0 ? `A sum is a difference with ${V('i')}<sup>2</sup> = −1: ${X}<sup>2</sup> + ${m * m} = ${X}<sup>2</sup> − (${m}${I})<sup>2</sup>` : `Difference of squares: ${X}<sup>2</sup> − ${m * m} = ${X}<sup>2</sup> − ${m}<sup>2</sup>`, `Use ${V('A')}<sup>2</sup> − ${V('B')}<sup>2</sup> = (${V('A')} + ${V('B')})(${V('A')} − ${V('B')}): ${s > 0 ? `(${X} + ${m}${I})(${X} ${M} ${m}${I})` : `(${X} + ${m})(${X} ${M} ${m})`}`] }; } const b = nsq(); return { q: cfQ(1, 1, b, s), a: cfac(1, 1, b, s), w: [cfac(1, 1, b, -s), `(${X} + ${b})(${X} ${M} ${b})`], work: wk(1, 1, b, s) }; }
+      if (d === 2) { const s = pick([1, -1]); return until(() => { const k = ri(2, 6), b = ri(2, 15); if (isSq(b)) return null; return { q: cfQ(k, 1, b, s), a: cfac(k, 1, b, s), w: [cfac(1, 1, k * b, s), cfac(k, 1, b, -s)], work: wk(k, 1, b, s) }; }); }
+      return until(() => { const a = pick([2, 3, 5, 6, 7, 8, 10]), b = ri(2, 30), s = pick([1, -1]); if (gcd(a, b) !== 1) return null; return { q: cfQ(1, a, b, s), a: cfac(1, a, b, s), w: [cfac(1, a, b, -s), `${a}(${X} + ${b})(${X} ${M} ${b})`], work: wk(1, a, b, s) }; });
     } };
   addTopic('poly', SUBCF, { lv: ['x² ± n', 'Common factor first', 'Leading coefficient not a perfect square'], key: ['factor expressions like x² + 12 or 3x² − 15 using irrational or imaginary terms', 'x² − n = (x + √n)(x − √n) and x² + n = (x + i√n)(x − i√n); take out any common factor first and simplify each radical.'], after: 'cubes', days: [8] });
 
@@ -6721,7 +6834,21 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return { q: `Find the equation of the line with slope ${new Q(n, d).h()} through point ${pt(x1, y1)}`, a: stdF(n, -d, n * x1 - d * y1), w: [stdF(n, d, n * x1 + d * y1), stdF(d, -n, d * x1 - n * y1)] }; });
   const linInt = () => { const m = rnz(-6, 6), b = rnz(-9, 9); return { q: `Find the equation of the line with slope ${sn(m)} and y-intercept ${pt(0, b)}.`, a: stdF(m, -1, -b), w: [stdF(m, -1, b), stdF(1, -m, b)] }; };
   const SUBLIN = { id: 'blinear', n: 'Write a linear equation in standard form', dir: 'Write the linear equation given each set of information. Write your answers in standard form (ax + by = c).',
-    gen(d) { return d === 1 ? linInt() : d === 2 ? linPt() : linTwo(); } };
+    gen(d) {
+      // same draws as linInt / linPt / linTwo, with steps
+      const ps = (n, dd, x1, y1) => { const m = new Q(n, dd), A = n, B = -dd, C = n * x1 - dd * y1;
+        return [`Point-slope form: ${shiftIn(y1, 'y')} = ${m.h()}(${shiftIn(x1)})`, ...(dd !== 1 ? [`Multiply both sides by ${dd}: ${dd}(${shiftIn(y1, 'y')}) = ${sn(n)}(${shiftIn(x1)})`] : []),
+          `Distribute: ${tsum([[dd, Y], [-dd * y1, '']])} = ${tsum([[n, X], [-n * x1, '']])}`, `Move the ${X}- and ${Y}-terms to the left and the constants to the right: ${tsum([[A, X], [B, Y]])} = ${sn(C)}`,
+          ...(`${tsum([[A, X], [B, Y]])} = ${sn(C)}` !== stdF(A, B, C) ? [`Standard form (integer coefficients, positive ${X}-coefficient): ${stdF(A, B, C)}`] : [])]; };
+      if (d === 1) { const m = rnz(-6, 6), b = rnz(-9, 9); return { q: `Find the equation of the line with slope ${sn(m)} and y-intercept ${pt(0, b)}.`, a: stdF(m, -1, -b), w: [stdF(m, -1, b), stdF(1, -m, b)],
+        work: [`Slope-intercept form: ${Y} = ${poly([m, b])}`, `Move the ${X}-term to the left: ${tsum([[-m, X], [1, Y]])} = ${sn(b)}`, ...(m > 0 ? [`Multiply by −1 so the ${X}-coefficient is positive: ${stdF(m, -1, -b)}`] : [`Standard form: ${stdF(m, -1, -b)}`])] }; }
+      if (d === 2) return until(() => { const n = rnz(-5, 5), dd = ri(1, 4), x1 = ri(-6, 6), y1 = ri(-6, 6); if (gcd(Math.abs(n), dd) !== 1) return null;
+        return { q: `Find the equation of the line with slope ${new Q(n, dd).h()} through point ${pt(x1, y1)}`, a: stdF(n, -dd, n * x1 - dd * y1), w: [stdF(n, dd, n * x1 + dd * y1), stdF(dd, -n, dd * x1 - n * y1)], work: ps(n, dd, x1, y1) }; });
+      return until(() => { const x1 = ri(-6, 6), y1 = ri(-6, 6), x2_ = ri(-6, 6), y2 = ri(-6, 6); if (x1 === x2_ || y1 === y2) return null;
+        const A = y2 - y1, B = -(x2_ - x1), C = A * x1 + B * y1, m = new Q(y2 - y1, x2_ - x1);
+        return { q: `Find the equation of the line through points ${pt(x1, y1)} and ${pt(x2_, y2)}`, a: stdF(A, B, C), w: [stdF(A, -B, C), stdF(B, A, C)],
+          work: [`Slope: ${V('m')} = ${F(`${sn(y2)} − ${par(y1)}`, `${sn(x2_)} − ${par(x1)}`)} = ${F(sn(y2 - y1), sn(x2_ - x1))} = ${m.h()}`, ...ps(m.n, m.d, x1, y1)] }; });
+    } };
   addTopic('poly', SUBLIN, { lv: ['Slope and y-intercept', 'Slope and a point', 'Two points'], key: ['write the equation of a line in standard form ax + by = c', 'Find the slope, use point-slope form y − y₁ = m(x − x₁), then clear fractions and move x and y to one side with a positive x-coefficient.'], after: 'write', days: [11] });
 
   EXAMS['poly.ws11a'] = { title: 'Worksheet 4.11: Writing specific poly equations', unit: 'poly', kind: 'ws', day: 11, file: '(11) Writing specific poly equations', secs: [
@@ -7486,13 +7613,34 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   // ===== New topics =====
   // =====================================================================
   const APOW = { id: 'apow', n: 'Solve xⁿ = k (real nth roots)', dir: 'Find the real solutions to each equation.',
-    gen(d) { const rs = d === 1 ? [p23, p25, p28] : d === 2 ? [p24, p26, p31, p38] : [p27, p29, p40, p30]; return pEq(...T(pick(rs))); } };
+    gen(d) { const rs = d === 1 ? [p23, p25, p28] : d === 2 ? [p24, p26, p31, p38] : [p27, p29, p40, p30], P = T(pick(rs)), r = pEq(...P);
+      const [a0, h, n, k, m] = P, a = q(a0), base = `${h === 0 ? X : `(${shiftIn(h)})`}<sup>${n}</sup>`, s = [];
+      if (k) s.push(`${k > 0 ? `Subtract ${k} from` : `Add ${-k} to`} both sides: ${coefPre(a)}${base} = ${a.mul(m).h()}`);
+      if (!a.eq(1)) s.push(`${a.n === 1 ? `Multiply both sides by ${a.d}` : `Divide both sides by ${a.h()}`}: ${base} = ${sn(m)}`);
+      if (!s.length) s.push(`The power is already isolated: ${base} = ${sn(m)}`);
+      if (m < 0 && n % 2 === 0) s.push(`An even power is never negative, so there is no real solution: ${r.a}`);
+      else { const ev = n % 2 === 0, inner = h === 0 ? X : shiftIn(h);
+        s.push(`Take the ${n === 2 ? 'square' : n === 3 ? 'cube' : n + 'th'} root${ev ? ' (± for an even root)' : ''}: ${inner} = ${[`${ev ? '±' : ''}${rad(sn(m), n)}`, powSol(0, n, m)].filter((z, i, A) => A.indexOf(z) === i).join(' = ')}`);
+        if (h !== 0) s.push(`${h > 0 ? `Add ${h} to` : `Subtract ${-h} from`} both sides: ${r.a}`); }
+      return { ...r, work: s }; } };
   addTopic('rad', APOW, { lv: ['xⁿ = k', 'axⁿ + c = d', 'a(x − h)ⁿ + c = d and fraction coefficients'], key: ['solve equations like a(x − h)ⁿ = k by taking nth roots', 'Isolate the power, then take the nth root: an even n gives ± two answers (none if k < 0), an odd n gives one answer with the same sign as k.'], after: 'simp', days: [1, 3] });
   const APART = { id: 'apartial', n: 'Simplify using partial roots (reduce the index)', dir: 'Simplify each using partial roots.',
     gen(d) {
-      if (d === 1) return eR(...T(pick([rP1, rP2, rP2])));
-      if (d === 2) { const t = R(); if (t < 0.4) return eR(...T(pick([rP3, rP5('x'), rP5('a'), rP9]))); if (t < 0.7) return eRF(...T(rP7)); return eN(...T(rP15)); }
-      const t = R(); if (t < 0.3) return eX(...T(rP4)); if (t < 0.55) return eX(...T(rP36)); if (t < 0.8) return eX(...T(rP37)); return eX(...T(rP34));
+      const fac = (n, vars = {}) => { const ps = Object.entries(factor(n)).map(([p, e]) => e === 1 ? p : `${p}<sup>${e}</sup>`); Object.entries(vars).forEach(([v, e]) => { if (e) ps.push(vp(v, e)); }); return ps.join(' · ') || '1'; };
+      const raw = (n, vars, k) => { const ps = Object.entries(factor(n)).map(([p, e]) => `${p}<sup>${e}/${k}</sup>`); Object.entries(vars).forEach(([v, e]) => { if (e) ps.push(`${V(v)}<sup>${e}/${k}</sup>`); }); return ps.join(' · ') || '1'; };
+      const ex = m => Object.entries(m).filter(([, e]) => e.n).map(([key, e]) => `${/^\d+$/.test(key) ? key : V(key)}${e.eq(1) ? '' : `<sup>${e.s()}</sup>`}`).join(' · ') || '1';
+      const eqs = (u, v) => u === v ? u : `${u} = ${v}`;
+      const wR = (k, n, vars = {}) => { const m = root(n, vars, k); return [`Write with prime factors: ${nv(n, vars)} = ${fac(n, vars)}`, `Rational exponents (divide each exponent by the index ${k}): ${eqs(raw(n, vars, k), ex(m))}`, `Back to radical form: ${show(m)}`]; };
+      const R1 = (k, n, vars = {}) => ({ ...eR(k, n, vars), work: wR(k, n, vars) });
+      const RF = (k, n1, v1, n2, v2) => { const m = mpow(mdiv(mono(n1, v1), mono(n2, v2)), new Q(1, k));
+        return { ...eRF(k, n1, v1, n2, v2), work: [`Write with prime factors: ${F(fac(n1, v1), fac(n2, v2))}`, `Rational exponents (divide each exponent by the index ${k}): ${F(eqs(raw(n1, v1, k), ex(mpow(mono(n1, v1), new Q(1, k)))), eqs(raw(n2, v2, k), ex(mpow(mono(n2, v2), new Q(1, k)))))}`, `Back to radical form and rationalize the denominator: ${show(m)}`] }; };
+      const RN = (k1, k2, n) => ({ ...eN(k1, k2, n), work: [`A root of a root multiplies the indexes: ${rad(rad(n, k2), k1)} = ${rad(n, k1 * k2)}`, ...wR(k1 * k2, n)] });
+      const RX = (op, A, B) => { const m1 = root(A[1], {}, A[0]), m2 = root(B[1], {}, B[0]), m = mmul(m1, mpow(m2, op === '/' ? -1 : 1));
+        return { ...eX(op, A, B), work: [`Rational exponents: ${rad(A[1], A[0])} = ${eqs(raw(A[1], {}, A[0]), ex(m1))} and ${rad(B[1], B[0])} = ${eqs(raw(B[1], {}, B[0]), ex(m2))}`,
+          `${op === '/' ? 'Subtract' : 'Add'} the exponents of each base: ${ex(m)}`, `Back to radical form: ${show(m)}`] }; };
+      if (d === 1) return R1(...T(pick([rP1, rP2, rP2])));
+      if (d === 2) { const t = R(); if (t < 0.4) return R1(...T(pick([rP3, rP5('x'), rP5('a'), rP9]))); if (t < 0.7) return RF(...T(rP7)); return RN(...T(rP15)); }
+      const t = R(); if (t < 0.3) return RX(...T(rP4)); if (t < 0.55) return RX(...T(rP36)); if (t < 0.8) return RX(...T(rP37)); return RX(...T(rP34));
     } };
   addTopic('rad', APART, { lv: ['Reduce the index (numbers)', 'Variables, fractions & nested roots', 'Products & quotients with different indexes'], key: ['simplify radicals by reducing the index (partial roots)', 'Write the radical as a rational exponent, reduce the fraction (⁶√9 = 3^(2/6) = 3^(1/3) = ∛3), then change back to a radical.'], after: 'simp', days: [3, 5] });
 })();
@@ -7576,21 +7724,30 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     id: 'bdomrng', n: 'Domain & range of common functions', dir: 'State the domain and range.',
     gen(d) {
       const h = rnz(-6, 6), k = rnz(-6, 6);
+      const allX = 'Every real number can be used for x: D: ℝ', vx = (a, what) => `${what} at ${pt(h, k)}; a ${a > 0 ? 'positive' : 'negative'} leading coefficient opens ${a > 0 ? `up, so ${Y} ≥ ${sn(k)}` : `down, so ${Y} ≤ ${sn(k)}`}`;
       if (d === 1) { const t = ri(0, 3);
-        if (t === 0) { const r = lin(); return { ...r, w: [DR(RR, ge('y', 0)), DR(ge('x', 0), RR), DR(RR, eqS('y', 0))] }; }
-        if (t === 1) return { q: `${Yq}${sn(k)}`, a: DR(RR, eqS('y', k)), w: [DR(RR, RR), DR(eqS('x', k), RR), DR(eqS('y', k), RR)] };
-        if (t === 2) return { q: `${Xq}${sn(h)}`, a: DR(eqS('x', h), RR), w: [DR(RR, eqS('y', h)), DR(RR, RR), DR(eqS('x', h), eqS('y', h))] };
+        if (t === 0) { const r = lin(); return { ...r, w: [DR(RR, ge('y', 0)), DR(ge('x', 0), RR), DR(RR, eqS('y', 0))], work: ['A non-vertical line with nonzero slope goes on forever left/right and up/down', `${allX}; R: ℝ`, r.a] }; }
+        if (t === 1) return { q: `${Yq}${sn(k)}`, a: DR(RR, eqS('y', k)), w: [DR(RR, RR), DR(eqS('x', k), RR), DR(eqS('y', k), RR)], work: [`A horizontal line: ${allX}`, `The only output is ${sn(k)}: R: ${eqS('y', k)}`, DR(RR, eqS('y', k))] };
+        if (t === 2) return { q: `${Xq}${sn(h)}`, a: DR(eqS('x', h), RR), w: [DR(RR, eqS('y', h)), DR(RR, RR), DR(eqS('x', h), eqS('y', h))], work: [`A vertical line uses only ${X} = ${sn(h)}: D: ${eqS('x', h)}`, `It goes through every ${Y}-value: R: ℝ`, DR(eqS('x', h), RR)] };
         const a = rnz(-4, 4), b = ri(1, 5), c = a * b * rnz(-3, 3); if (a === 0) return this.gen(d);
-        return { q: `${tsum([[a, X], [-b, Y]])} = ${sn(c)}`, a: DR(RR, RR), w: [DR(RR, ge('y', 0)), DR(ge('x', 0), RR), DR(eqS('x', c / a), RR)] }; }
-      if (d === 2) { const s = pick([1, -1]), t = ri(0, 2);
-        if (t === 0) return { q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(shiftIn(h))}`, a: DR(ge('x', h), s > 0 ? ge('y', k) : le('y', k)), w: [DR(ge('x', k), ge('y', h)), DR(ge('x', -h), s > 0 ? ge('y', k) : le('y', k)), DR(RR, s > 0 ? ge('y', k) : le('y', k))] };
-        if (t === 1) return { q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(`${sn(h)} ${M} ${X}`)}`, a: DR(le('x', h), s > 0 ? ge('y', k) : le('y', k)), w: [DR(ge('x', h), s > 0 ? ge('y', k) : le('y', k)), DR(le('x', h), RR), DR(ge('x', -h), ge('y', k))] };
-        const a = pick([1, 2, 3, -1, -2, -3]); return { q: absF(a, shiftIn(h), k), a: DR(RR, a > 0 ? ge('y', k) : le('y', k)), w: [DR(RR, a > 0 ? le('y', k) : ge('y', k)), DR(ge('x', h), ge('y', k)), DR(RR, RR)] }; }
+        return { q: `${tsum([[a, X], [-b, Y]])} = ${sn(c)}`, a: DR(RR, RR), w: [DR(RR, ge('y', 0)), DR(ge('x', 0), RR), DR(eqS('x', c / a), RR)],
+          work: [`Solve for ${Y}: ${Yq}${poly([new Q(a, b), new Q(-c, b)])}, a line with nonzero slope`, `${allX}; every ${Y}-value is reached: R: ℝ`, DR(RR, RR)] }; }
+      if (d === 2) { const s = pick([1, -1]), t = ri(0, 2), rg = `Starting point ${pt(h, k)}; the root is ${s > 0 ? `added, so ${Y} ≥ ${sn(k)}` : `subtracted, so ${Y} ≤ ${sn(k)}`}`;
+        if (t === 0) return { q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(shiftIn(h))}`, a: DR(ge('x', h), s > 0 ? ge('y', k) : le('y', k)), w: [DR(ge('x', k), ge('y', h)), DR(ge('x', -h), s > 0 ? ge('y', k) : le('y', k)), DR(RR, s > 0 ? ge('y', k) : le('y', k))],
+          work: [`The inside of the square root must be ≥ 0: ${shiftIn(h)} ≥ 0, so ${X} ≥ ${sn(h)}`, rg, DR(ge('x', h), s > 0 ? ge('y', k) : le('y', k))] };
+        if (t === 1) return { q: `${Yq}${sn(k)} ${sgnOp(s)} ${rad(`${sn(h)} ${M} ${X}`)}`, a: DR(le('x', h), s > 0 ? ge('y', k) : le('y', k)), w: [DR(ge('x', h), s > 0 ? ge('y', k) : le('y', k)), DR(le('x', h), RR), DR(ge('x', -h), ge('y', k))],
+          work: [`The inside of the square root must be ≥ 0: ${sn(h)} ${M} ${X} ≥ 0, so ${X} ≤ ${sn(h)}`, rg, DR(le('x', h), s > 0 ? ge('y', k) : le('y', k))] };
+        const a = pick([1, 2, 3, -1, -2, -3]); return { q: absF(a, shiftIn(h), k), a: DR(RR, a > 0 ? ge('y', k) : le('y', k)), w: [DR(RR, a > 0 ? le('y', k) : ge('y', k)), DR(ge('x', h), ge('y', k)), DR(RR, RR)],
+          work: [`Absolute value accepts any input: D: ℝ`, vx(a, 'Vertex'), DR(RR, a > 0 ? ge('y', k) : le('y', k))] }; }
       const t = ri(0, 3);
-      if (t === 0) { const a = pick([2, 3, -1, -2, -3, 1]); return { q: `${Yq}${vform(a, h, k)}`, a: DR(RR, a > 0 ? ge('y', k) : le('y', k)), w: [DR(RR, a > 0 ? le('y', k) : ge('y', k)), DR(ge('x', h), ge('y', k)), DR(RR, RR)] }; }
-      if (t === 1) { const b = 2 * rnz(-4, 4), c = rnz(-9, 9), m = c - b * b / 4; return { q: `${Yq}${poly([1, b, c])}`, a: DR(RR, ge('y', m)), w: [DR(RR, ge('y', c)), DR(RR, le('y', m)), DR(RR, RR)] }; }
-      if (t === 2) { const n = pick([3, 5]), cs = [1, rnz(-5, 5), ri(-6, 6), rnz(-9, 9)]; while (cs.length < n + 1) cs.splice(1, 0, ri(-3, 3)); return { q: `${Yq}${poly(cs)}`, a: DR(RR, RR), w: [DR(RR, ge('y', cs[cs.length - 1])), DR(ge('x', 0), RR), DR(RR, ge('y', 0))] }; }
-      const a = pick([2, 3, -1, -2]); return { q: `${Yq}${coefPre(a)}(${shiftIn(h)})<sup>4</sup>${addConst(k)}`, a: DR(RR, a > 0 ? ge('y', k) : le('y', k)), w: [DR(RR, RR), DR(RR, a > 0 ? le('y', k) : ge('y', k)), DR(ge('x', h), ge('y', k))] };
+      if (t === 0) { const a = pick([2, 3, -1, -2, -3, 1]); return { q: `${Yq}${vform(a, h, k)}`, a: DR(RR, a > 0 ? ge('y', k) : le('y', k)), w: [DR(RR, a > 0 ? le('y', k) : ge('y', k)), DR(ge('x', h), ge('y', k)), DR(RR, RR)],
+        work: [`A quadratic accepts any input: D: ℝ`, vx(a, 'Vertex'), DR(RR, a > 0 ? ge('y', k) : le('y', k))] }; }
+      if (t === 1) { const b = 2 * rnz(-4, 4), c = rnz(-9, 9), m = c - b * b / 4; return { q: `${Yq}${poly([1, b, c])}`, a: DR(RR, ge('y', m)), w: [DR(RR, ge('y', c)), DR(RR, le('y', m)), DR(RR, RR)],
+        work: [`A quadratic accepts any input: D: ℝ`, `Vertex: ${X} = ${F(`${M}${V('b')}`, `2${V('a')}`)} = ${sn(-b / 2)}, ${Y} = ${sn((b / 2) ** 2)} ${b * -b / 2 < 0 ? M : '+'} ${Math.abs(b * b / 2)} ${c < 0 ? M : '+'} ${Math.abs(c)} = ${sn(m)}`, `It opens up (leading coefficient 1 > 0), so ${Y} ≥ ${sn(m)}`, DR(RR, ge('y', m))] }; }
+      if (t === 2) { const n = pick([3, 5]), cs = [1, rnz(-5, 5), ri(-6, 6), rnz(-9, 9)]; while (cs.length < n + 1) cs.splice(1, 0, ri(-3, 3)); return { q: `${Yq}${poly(cs)}`, a: DR(RR, RR), w: [DR(RR, ge('y', cs[cs.length - 1])), DR(ge('x', 0), RR), DR(RR, ge('y', 0))],
+        work: [`A polynomial accepts any input: D: ℝ`, `Odd degree (${n}): one end goes down to ${M}∞ and the other up to ∞, so every ${Y}-value is reached: R: ℝ`, DR(RR, RR)] }; }
+      const a = pick([2, 3, -1, -2]); return { q: `${Yq}${coefPre(a)}(${shiftIn(h)})<sup>4</sup>${addConst(k)}`, a: DR(RR, a > 0 ? ge('y', k) : le('y', k)), w: [DR(RR, RR), DR(RR, a > 0 ? le('y', k) : ge('y', k)), DR(ge('x', h), ge('y', k))],
+        work: [`A polynomial accepts any input: D: ℝ`, `(${shiftIn(h)})<sup>4</sup> ≥ 0 with its minimum at ${X} = ${sn(h)}; ` + vx(a, 'Turning point'), DR(RR, a > 0 ? ge('y', k) : le('y', k))] };
     },
   };
   const cleanW = sub => { const g0 = sub.gen; sub.gen = function (d, o) { const r = g0.call(this, d, o); if (r.w) r.w = [...new Set(r.w)].filter(w => w !== r.a); return r; }; };
@@ -7601,12 +7758,16 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     id: 'bmixidx', n: 'Multiply & divide radicals with different indices', dir: 'Simplify.',
     gen(d) {
       const wr = (r) => { const e = r.a.split(' = ')[1]; return e; };
-      let r;
-      if (d === 1) r = mProd(...T(mProdR));
-      else if (d === 2) r = mQuot(...T(mQuotR));
-      else r = R() < 0.6 ? m3(...T(m3R)) : nest(...nestR());
+      let r, work;
+      const fe = (a, n) => `${a}/${n}`, ex = (p, a, n) => `${rt(p, a, n)} = ${p}<sup>${fe(a, n)}</sup>`;
+      const comb = (ts, E, p) => { const L = ts.reduce((s, [, , n]) => lcm(s, n), 1), tot = ts.reduce((s, [sg, a, n]) => s + sg * a * L / n, 0);
+        return [`Combine the exponents with common denominator ${L}: ${ts.map(([sg, a, n], i) => `${i ? (sg > 0 ? ' + ' : ` ${M} `) : ''}${a * L / n}/${L}`).join('')} = ${sn(tot)}/${L}${E.d === L ? '' : ` = ${E.s()}`}`, `Back to radical form: ${powAns(p, E)}`]; };
+      if (d === 1) { const [p, a, n, b, m] = T(mProdR); r = mProd(p, a, n, b, m); work = [`Rational exponents: ${ex(p, a, n)} and ${ex(p, b, m)}`, `Multiplying, add the exponents: ${p}<sup>${fe(a, n)} + ${fe(b, m)}</sup>`, ...comb([[1, a, n], [1, b, m]], new Q(a, n).add(new Q(b, m)), p)]; }
+      else if (d === 2) { const [p, a, n, b, m] = T(mQuotR); r = mQuot(p, a, n, b, m); work = [`Rational exponents: ${ex(p, a, n)} and ${ex(p, b, m)}`, `Dividing, subtract the exponents: ${p}<sup>${fe(a, n)} ${M} ${fe(b, m)}</sup>`, ...comb([[1, a, n], [-1, b, m]], new Q(a, n).sub(new Q(b, m)), p)]; }
+      else if (R() < 0.6) { const [p, a, n, b, m, c, k] = T(m3R); r = m3(p, a, n, b, m, c, k); work = [`Rational exponents: ${ex(p, a, n)}, ${ex(p, b, m)}, ${ex(p, c, k)}`, `Add the exponents on top and subtract the one on the bottom: ${p}<sup>${fe(a, n)} + ${fe(b, m)} ${M} ${fe(c, k)}</sup>`, ...comb([[1, a, n], [1, b, m], [-1, c, k]], new Q(a, n).add(new Q(b, m)).sub(new Q(c, k)), p)]; }
+      else { const [c, n] = nestR(); r = nest(c, n); work = [`Inside: ${c} · ${rad(c, n - 1)} = ${c}<sup>1</sup> · ${c}<sup>1/${n - 1}</sup> = ${c}<sup>${n}/${n - 1}</sup>`, `Take the ${n === 3 ? 'cube' : n + 'th'} root (multiply by 1/${n}): (${c}<sup>${n}/${n - 1}</sup>)<sup>1/${n}</sup> = ${c}<sup>1/${n - 1}</sup>`, `Back to radical form: ${rad(c, n - 1)}`]; }
       const ans = wr(r), p = /^(\d+)<sup>/.exec(r.a);
-      return { q: r.q, a: r.a, w: [ans.replace(/class="ix">(\d+)</, (m0, g1) => `class="ix">${+g1 + 1}<`), p ? `${p[1]}` : '1', ans.replace(/^(\d+)/, m0 => String(+m0 + 1))].filter(x => x !== ans) };
+      return { q: r.q, a: r.a, w: [ans.replace(/class="ix">(\d+)</, (m0, g1) => `class="ix">${+g1 + 1}<`), p ? `${p[1]}` : '1', ans.replace(/^(\d+)/, m0 => String(+m0 + 1))].filter(x => x !== ans), work };
     },
   };
   cleanW(SUBMIX);
@@ -8543,7 +8704,8 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   const fracL = vs => vs.map(v => v.h()).join(', ');
   function identArith(yes) {
     if (yes) { const a1 = ri(-15, 40), d = rnz(-9, 9), ts = [0, 1, 2, 3, 4].map(i => a1 + i * d);
-      return { q: `${list(ts)}, …`, a: `Yes; the common difference is ${sn(d)} (each term ${d > 0 ? 'adds' : 'subtracts'} ${Math.abs(d)})`, w: ['No; the terms do not change by the same amount', `Yes; the common ratio is ${sn(d)}`] }; }
+      return { q: `${list(ts)}, …`, a: `Yes; the common difference is ${sn(d)} (each term ${d > 0 ? 'adds' : 'subtracts'} ${Math.abs(d)})`, w: ['No; the terms do not change by the same amount', `Yes; the common ratio is ${sn(d)}`],
+        work: [`Subtract consecutive terms: ${ts.slice(1).map((v, i) => `${sn(v)} ${M} ${ts[i] < 0 ? `(${sn(ts[i])})` : ts[i]} = ${sn(d)}`).join('; ')}`, `The difference is always ${sn(d)}, so the sequence is arithmetic with ${d_} = ${sn(d)}`] }; }
     return until(() => {
       const kind = ri(1, 4); let ts;
       if (kind === 1) { const a = ri(1, 5), r = pick([2, 3, 3, 4, -2, -3]); ts = [0, 1, 2, 3, 4].map(i => a * r ** i); }
@@ -8551,23 +8713,30 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       else if (kind === 3) { const a = ri(1, 9), s = ri(1, 3); ts = [a]; for (let i = 1; i < 5; i++) ts.push(ts[i - 1] + s * i); }
       else { const a = ri(2, 9), b = ri(1, 4); ts = [a, a + b, a, a + b, a].map((v, i) => (i % 2 ? v : v)); ts = [a, a + b, a + 2 * b, a + b, a]; }
       const df = ts.slice(1).map((v, i) => v - ts[i]); if (df.every(x => x === df[0])) return null;
-      return { q: `${list(ts)}, …`, a: `No; the differences ${list(df)} are not all the same`, w: [`Yes; the common difference is ${sn(df[0])}`, 'Yes; the terms follow a pattern'] };
+      return { q: `${list(ts)}, …`, a: `No; the differences ${list(df)} are not all the same`, w: [`Yes; the common difference is ${sn(df[0])}`, 'Yes; the terms follow a pattern'],
+        work: [`Subtract consecutive terms: the differences are ${list(df)}`, `The differences are not all the same, so the sequence is not arithmetic`] };
     });
   }
   const IDENT = { id: 'identify', n: 'Is it arithmetic? (identify sequences)', dir: 'Decide if each sequence is arithmetic. Explain why or why not.', gen(d) {
     if (d === 1) return identArith(R() < 0.5);
     const kind = pick(['A', 'G', 'N']);
     if (d === 2) {
-      if (kind === 'A') { const a1 = ri(-12, 30), dd = rnz(-9, 9); return { q: `Arithmetic, geometric, or neither? ${list([0, 1, 2, 3].map(i => a1 + i * dd))}, …`, a: `Arithmetic; ${d_} = ${sn(dd)}`, w: [`Geometric; ${r_} = ${sn(dd)}`, 'Neither'] }; }
-      if (kind === 'G') { const a1 = rnz(-6, 9), r = pick([2, 3, 4, 5, -2, -3]); return { q: `Arithmetic, geometric, or neither? ${list([0, 1, 2, 3].map(i => a1 * r ** i))}, …`, a: `Geometric; ${r_} = ${sn(r)}`, w: [`Arithmetic; ${d_} = ${sn(a1 * r - a1)}`, 'Neither'] }; }
-      const c = ri(-2, 6), p = pick([2, 3]); const ts = [1, 2, 3, 4].map(i => i ** p + c); return { q: `Arithmetic, geometric, or neither? ${list(ts)}, …`, a: `Neither; the differences ${list(ts.slice(1).map((v, i) => v - ts[i]))} change and the ratios change`, w: [`Arithmetic; ${d_} = ${sn(ts[1] - ts[0])}`, `Geometric; ${r_} = ${new Q(ts[1], ts[0]).h()}`] };
+      if (kind === 'A') { const a1 = ri(-12, 30), dd = rnz(-9, 9); return { q: `Arithmetic, geometric, or neither? ${list([0, 1, 2, 3].map(i => a1 + i * dd))}, …`, a: `Arithmetic; ${d_} = ${sn(dd)}`, w: [`Geometric; ${r_} = ${sn(dd)}`, 'Neither'],
+        work: [`Differences: ${list([dd, dd, dd])} — the same every time`, `So it is arithmetic with ${d_} = ${sn(dd)}`] }; }
+      if (kind === 'G') { const a1 = rnz(-6, 9), r = pick([2, 3, 4, 5, -2, -3]); const ts = [0, 1, 2, 3].map(i => a1 * r ** i); return { q: `Arithmetic, geometric, or neither? ${list(ts)}, …`, a: `Geometric; ${r_} = ${sn(r)}`, w: [`Arithmetic; ${d_} = ${sn(a1 * r - a1)}`, 'Neither'],
+        work: [`Differences: ${list(ts.slice(1).map((v, i) => v - ts[i]))} — not constant, so not arithmetic`, `Ratios: ${ts.slice(1).map((v, i) => `${sn(v)} ÷ ${ts[i] < 0 ? `(${sn(ts[i])})` : ts[i]}`).join(', ')} all equal ${sn(r)}`, `So it is geometric with ${r_} = ${sn(r)}`] }; }
+      const c = ri(-2, 6), p = pick([2, 3]); const ts = [1, 2, 3, 4].map(i => i ** p + c); return { q: `Arithmetic, geometric, or neither? ${list(ts)}, …`, a: `Neither; the differences ${list(ts.slice(1).map((v, i) => v - ts[i]))} change and the ratios change`, w: [`Arithmetic; ${d_} = ${sn(ts[1] - ts[0])}`, `Geometric; ${r_} = ${new Q(ts[1], ts[0]).h()}`],
+        work: [`Differences: ${list(ts.slice(1).map((v, i) => v - ts[i]))} — not constant, so not arithmetic`, ts.includes(0) ? 'A geometric sequence cannot contain 0, so it is not geometric' : `Ratios: ${ts.slice(1).map((v, i) => new Q(v, ts[i]).h()).join(', ')} — not constant, so not geometric`, 'So it is neither'] };
     }
     if (kind === 'A') { const a1 = new Q(ri(-6, 12), pick([2, 4, 3])), dd = new Q(rnz(-3, 3), pick([2, 3, 4])); const ts = [0, 1, 2, 3].map(i => a1.add(dd.mul(i)));
-      return { q: `Arithmetic, geometric, or neither? ${fracL(ts)}, …`, a: `Arithmetic; ${d_} = ${dd.h()}`, w: [`Geometric; ${r_} = ${dd.h()}`, 'Neither'] }; }
+      return { q: `Arithmetic, geometric, or neither? ${fracL(ts)}, …`, a: `Arithmetic; ${d_} = ${dd.h()}`, w: [`Geometric; ${r_} = ${dd.h()}`, 'Neither'],
+        work: [`Differences (use a common denominator): ${fracL(ts.slice(1).map((v, i) => v.sub(ts[i])))} — the same every time`, `So it is arithmetic with ${d_} = ${dd.h()}`] }; }
     if (kind === 'G') { const a1 = q(pick([1, 2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27]) * pick([1, -1])), r = new Q(pick([1, -1, 2, -2]), pick([3, 5])); const rr = r.n === 2 || r.n === -2 ? r : new Q(r.n, pick([2, 3])); const ts = [0, 1, 2, 3].map(i => a1.mul(rr.pow(i)));
-      return { q: `Arithmetic, geometric, or neither? ${fracL(ts)}, …`, a: `Geometric; ${r_} = ${rr.h()}`, w: [`Arithmetic; ${d_} = ${ts[1].sub(ts[0]).h()}`, 'Neither'] }; }
+      return { q: `Arithmetic, geometric, or neither? ${fracL(ts)}, …`, a: `Geometric; ${r_} = ${rr.h()}`, w: [`Arithmetic; ${d_} = ${ts[1].sub(ts[0]).h()}`, 'Neither'],
+        work: [`Differences: ${fracL(ts.slice(1).map((v, i) => v.sub(ts[i])))} — not constant, so not arithmetic`, `Ratios (divide each term by the one before): ${fracL(ts.slice(1).map((v, i) => v.div(ts[i])))} — all equal`, `So it is geometric with ${r_} = ${rr.h()}`] }; }
     const s = ri(1, 3); const ts = [1, 2, 3, 4].map(i => new Q(s, i + ri(0, 0)));
-    return { q: `Arithmetic, geometric, or neither? ${fracL(ts)}, …`, a: `Neither; the differences change (${fracL(ts.slice(1).map((v, i) => v.sub(ts[i])))}) and the ratios change (${fracL(ts.slice(1).map((v, i) => v.div(ts[i])))})`, w: [`Arithmetic; ${d_} = ${ts[1].sub(ts[0]).h()}`, `Geometric; ${r_} = ${ts[1].div(ts[0]).h()}`] };
+    return { q: `Arithmetic, geometric, or neither? ${fracL(ts)}, …`, a: `Neither; the differences change (${fracL(ts.slice(1).map((v, i) => v.sub(ts[i])))}) and the ratios change (${fracL(ts.slice(1).map((v, i) => v.div(ts[i])))})`, w: [`Arithmetic; ${d_} = ${ts[1].sub(ts[0]).h()}`, `Geometric; ${r_} = ${ts[1].div(ts[0]).h()}`],
+      work: [`Differences: ${fracL(ts.slice(1).map((v, i) => v.sub(ts[i])))} — not constant, so not arithmetic`, `Ratios: ${fracL(ts.slice(1).map((v, i) => v.div(ts[i])))} — not constant, so not geometric`, 'So it is neither'] };
   } };
   addTopic('seq', IDENT, { lv: ['Arithmetic or not', 'Arithmetic, geometric, or neither', 'Fractions'], key: ['decide whether a sequence is arithmetic and explain why', 'A sequence is arithmetic when the difference between consecutive terms is always the same (the common difference d).'], after: 'arith', days: [1] });
 
@@ -8575,15 +8744,18 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   function multCount(m, a, b) { const f = Math.floor(a / m) + 1, l = Math.ceil(b / m) - 1; return { f: f * m, l: l * m, n: l - f + 1 }; }
   function multQ(kind, m, a, b) {
     const { f, l, n } = multCount(m, a, b), S = n * (f + l) / 2;
-    if (kind === 'count') return { q: `How many multiples of ${m} are between ${a} and ${b}?`, a: `${n} (${f}, ${f + m}, …, ${l})`, w: [String(n + 1), String(n - 1)] };
-    if (kind === 'sum') return { q: `Find the sum of all the multiples of ${m} between ${a} and ${b}.`, a: `${n} terms from ${f} to ${l}: ${Sx(n)} = ${F(n, 2)}(${f} + ${l}) = ${num(S)}`, w: [num(S + l), num(S - f)] };
-    return { q: `How many multiples of ${m} are between ${a} and ${b}, and what is their sum?`, a: `${n} multiples (${f} to ${l}); sum = ${num(S)}`, w: [`${n + 1} multiples; sum = ${num(S + l + m)}`, `${n} multiples; sum = ${num(S - f)}`] };
+    const wk = [`First multiple of ${m} above ${a}: ${a} ÷ ${m} ≈ ${num(a / m)}, so ${m} · ${f / m} = ${f}`, `Last multiple of ${m} below ${b}: ${b} ÷ ${m} ≈ ${num(b / m)}, so ${m} · ${l / m} = ${l}`,
+      `Arithmetic sequence ${f}, ${f + m}, …, ${l} with ${d_} = ${m}: ${n_} = ${F(`${l} ${M} ${f}`, m)} + 1 = ${(l - f) / m} + 1 = ${n}`], ws = `${Sx(n)} = ${F(n, 2)}(${f} + ${l}) = ${num(S)}`;
+    if (kind === 'count') return { q: `How many multiples of ${m} are between ${a} and ${b}?`, a: `${n} (${f}, ${f + m}, …, ${l})`, w: [String(n + 1), String(n - 1)], work: wk };
+    if (kind === 'sum') return { q: `Find the sum of all the multiples of ${m} between ${a} and ${b}.`, a: `${n} terms from ${f} to ${l}: ${Sx(n)} = ${F(n, 2)}(${f} + ${l}) = ${num(S)}`, w: [num(S + l), num(S - f)], work: [...wk, `Sum: ${ws}`] };
+    return { q: `How many multiples of ${m} are between ${a} and ${b}, and what is their sum?`, a: `${n} multiples (${f} to ${l}); sum = ${num(S)}`, w: [`${n + 1} multiples; sum = ${num(S + l + m)}`, `${n} multiples; sum = ${num(S - f)}`], work: [...wk, `Sum: ${ws}`] };
   }
   const endsFor = (m, lo, hi) => { let a, b; do { a = ri(lo[0], lo[1]); } while (a % m === 0); do { b = ri(hi[0], hi[1]); } while (b % m === 0); return [a, b]; };
   const MULT = { id: 'multiples', n: 'Multiples between two numbers (count & sum)', dir: 'Use arithmetic sequences and series to answer each question.', gen(d) {
     const m = ri(3, 12);
     if (d === 1) { const [a, b] = endsFor(m, [5, 40], [150, 400]); return multQ('count', m, a, b); }
-    if (d === 2) { if (R() < 0.3) { const N = pick([20, 25, 30, 40, 50, 100]), S = m * N * (N + 1) / 2; return { q: `Find the sum of the first ${N} multiples of ${m} beginning with ${m}.`, a: `${Sx(N)} = ${F(N, 2)}(${m} + ${m * N}) = ${num(S)}`, w: [num(S - m * N), num(m * N * N / 2)] }; }
+    if (d === 2) { if (R() < 0.3) { const N = pick([20, 25, 30, 40, 50, 100]), S = m * N * (N + 1) / 2; return { q: `Find the sum of the first ${N} multiples of ${m} beginning with ${m}.`, a: `${Sx(N)} = ${F(N, 2)}(${m} + ${m * N}) = ${num(S)}`, w: [num(S - m * N), num(m * N * N / 2)],
+      work: [`The multiples ${m}, ${2 * m}, ${3 * m}, … are arithmetic with ${An(1)} = ${m}, ${d_} = ${m}`, `The ${ord(N)} multiple is ${An(N)} = ${m} · ${N} = ${m * N}`, `${Sx(N)} = ${F(N, 2)}(${An(1)} + ${An(N)}) = ${F(N, 2)}(${m} + ${m * N}) = ${num(S)}`] }; }
       const [a, b] = endsFor(m, [5, 40], [100, 250]); return multQ('sum', m, a, b); }
     const mm = ri(7, 19), [a, b] = endsFor(mm, [100, 250], [600, 999]); return multQ('both', mm, a, b);
   } };
@@ -8591,13 +8763,25 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
 
   // ---------- new topic: geometric — find n ----------
   function geoCount() { return until(() => { const a = ri(1, 6), r = pick([2, 3, 3, 4, 5]), n = ri(5, 8), last = a * r ** (n - 1); if (last > 20000) return null;
-    return { q: `How many terms are in the sequence ${a}, ${a * r}, ${a * r * r}, … ${num(last)}?`, a: `${a}(${r})<sup>${n_} − 1</sup> = ${num(last)} → ${r}<sup>${n_} − 1</sup> = ${num(r ** (n - 1))} → ${n_} = ${n}`, w: [String(n - 1), String(n + 1)], n }; }); }
+    return { q: `How many terms are in the sequence ${a}, ${a * r}, ${a * r * r}, … ${num(last)}?`, a: `${a}(${r})<sup>${n_} − 1</sup> = ${num(last)} → ${r}<sup>${n_} − 1</sup> = ${num(r ** (n - 1))} → ${n_} = ${n}`, w: [String(n - 1), String(n + 1)], n,
+      work: [`Geometric: ${An(1)} = ${a}, ${r_} = ${a * r} ÷ ${a} = ${r}`, `Set ${An()} = ${An(1)}${r_}<sup>${n_} − 1</sup> equal to the last term: ${a}(${r})<sup>${n_} − 1</sup> = ${num(last)}`,
+        ...(a !== 1 ? [`Divide by ${a}: ${r}<sup>${n_} − 1</sup> = ${num(r ** (n - 1))}`] : []), `${num(r ** (n - 1))} = ${r}<sup>${n - 1}</sup>, so ${n_} − 1 = ${n - 1}`, `${n_} = ${n}`] }; }); }
   function geoRN() { return until(() => { const k = pick([2, 3, 4, 5]), m = ri(1, 2 * k), n = ri(4, 7); if (gcd(m, k) !== 1 || m === k) return null; const a1 = new Q(m, k), a3 = a1.mul(k * k), an = a1.mul(k ** (n - 1)); if (an.v > 50000) return null;
-    return { q: `Given that ${An(1)} = ${a1.h()}, ${An(3)} = ${a3.h()}, ${An()} = ${num(an.v)}, find ${r_} and ${n_}.`, a: `${r_}<sup>2</sup> = ${k * k} → ${r_} = ±${k}; ${a1.h()}(${k})<sup>${n_} − 1</sup> = ${num(an.v)} → ${n_} = ${n}`, w: [`${r_} = ${k}, ${n_} = ${n - 1}`, `${r_} = ${k * k}, ${n_} = ${n}`], k, n }; }); }
+    return { q: `Given that ${An(1)} = ${a1.h()}, ${An(3)} = ${a3.h()}, ${An()} = ${num(an.v)}, find ${r_} and ${n_}.`, a: `${r_}<sup>2</sup> = ${k * k} → ${r_} = ±${k}; ${a1.h()}(${k})<sup>${n_} − 1</sup> = ${num(an.v)} → ${n_} = ${n}`, w: [`${r_} = ${k}, ${n_} = ${n - 1}`, `${r_} = ${k * k}, ${n_} = ${n}`], k, n,
+      work: [`${An(3)} = ${An(1)}${r_}<sup>2</sup>, so ${r_}<sup>2</sup> = ${a3.h()} ÷ ${a1.h()} = ${k * k}`, `${r_} = ±${k}`, `Set ${An()} = ${num(an.v)}: ${a1.h()}(${k})<sup>${n_} − 1</sup> = ${num(an.v)}`,
+        `Divide by ${a1.h()}: ${k}<sup>${n_} − 1</sup> = ${num(an.v)} ÷ ${a1.h()} = ${num(k ** (n - 1))} = ${k}<sup>${n - 1}</sup>`, `${n_} − 1 = ${n - 1}, so ${n_} = ${n}`] }; }); }
   function geoSumN() { return until(() => { const a = ri(1, 6), r = pick([2, 3, 4]), n = ri(5, 10), S = a * (r ** n - 1) / (r - 1); if (S > 70000) return null;
-    return { q: `The sum of the terms of a geometric series is ${num(S)}. The first three terms of the series are ${a} + ${a * r} + ${a * r * r}. How many terms are there?`, a: `${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)} = ${num(S)} → ${r}<sup>${n_}</sup> = ${num(r ** n)} → ${n_} = ${n}`, w: [String(n - 1), String(n + 1)], n }; }); }
+    return { q: `The sum of the terms of a geometric series is ${num(S)}. The first three terms of the series are ${a} + ${a * r} + ${a * r * r}. How many terms are there?`, a: `${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)} = ${num(S)} → ${r}<sup>${n_}</sup> = ${num(r ** n)} → ${n_} = ${n}`, w: [String(n - 1), String(n + 1)], n,
+      work: [`${An(1)} = ${a}, ${r_} = ${r}: ${Sx(n_)} = ${F(`${An(1)}(${r_}<sup>${n_}</sup> ${M} 1)`, `${r_} ${M} 1`)} = ${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)}`,
+        `Set it equal to the sum: ${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)} = ${num(S)}`,
+        `${a === r - 1 ? (r === 2 ? 'Simplify' : `The factors ${a} cancel`) : `${r === 2 ? '' : `Multiply by ${r - 1}${a === 1 ? '' : ' and '}`}${a === 1 ? '' : `${r === 2 ? 'D' : 'd'}ivide by ${a}`}`}: ${r}<sup>${n_}</sup> ${M} 1 = ${num(r ** n - 1)}`,
+        `Add 1: ${r}<sup>${n_}</sup> = ${num(r ** n)} = ${r}<sup>${n}</sup>, so ${n_} = ${n}`] }; }); }
   function geoSnN() { return until(() => { const a = ri(1, 7), r = pick([2, 3]), n = ri(6, 10), S = a * (r ** n - 1) / (r - 1); if (S > 30000) return null;
-    return { q: `If ${Sx(n_)} = ${num(S)}, ${An(1)} = ${a}, and ${r_} = ${r}, find ${n_}.`, a: `${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)} = ${num(S)} → ${r}<sup>${n_}</sup> = ${num(r ** n)} → ${n_} = ${n}`, w: [String(n - 1), String(n + 1)], n }; }); }
+    return { q: `If ${Sx(n_)} = ${num(S)}, ${An(1)} = ${a}, and ${r_} = ${r}, find ${n_}.`, a: `${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)} = ${num(S)} → ${r}<sup>${n_}</sup> = ${num(r ** n)} → ${n_} = ${n}`, w: [String(n - 1), String(n + 1)], n,
+      work: [`${An(1)} = ${a}, ${r_} = ${r}: ${Sx(n_)} = ${F(`${An(1)}(${r_}<sup>${n_}</sup> ${M} 1)`, `${r_} ${M} 1`)} = ${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)}`,
+        `Set it equal to the sum: ${r === 2 ? `${a}(${r}<sup>${n_}</sup> ${M} 1)` : F(`${a}(${r}<sup>${n_}</sup> ${M} 1)`, r - 1)} = ${num(S)}`,
+        `${a === r - 1 ? (r === 2 ? 'Simplify' : `The factors ${a} cancel`) : `${r === 2 ? '' : `Multiply by ${r - 1}${a === 1 ? '' : ' and '}`}${a === 1 ? '' : `${r === 2 ? 'D' : 'd'}ivide by ${a}`}`}: ${r}<sup>${n_}</sup> ${M} 1 = ${num(r ** n - 1)}`,
+        `Add 1: ${r}<sup>${n_}</sup> = ${num(r ** n)} = ${r}<sup>${n}</sup>, so ${n_} = ${n}`] }; }); }
   const GEON = { id: 'geon', n: 'Geometric: find the number of terms', dir: 'Find the number of terms.', gen(d) {
     if (d === 1) return geoCount();
     if (d === 2) return geoRN();
@@ -9130,7 +9314,33 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     fracSq: () => { const k = ri(2, 5), c = ri(2, 5), m = ri(1, 3); return { q: `(${F(eP(k, 0), co(c, eP(0, m)))})<sup>2</sup>`, a: eAns(new Q(1, c * c), 2 * k, -2 * m) }; },
   };
   const AESIMP = { id: 'aesimp', n: 'Simplify expressions with e', dir: 'Simplify each expression.', gen(d) {
-    const L = d === 1 ? [ES.prod, ES.negProd, ES.quot, ES.negPlus, ES.cNegQuot, ES.divNeg] : d === 2 ? [ES.sqX, ES.cubeNeg, ES.fracPow(4), ES.sqrt, ES.cbrt, ES.recip, ES.cube] : [ES.threeProd, ES.halfX, ES.linProd, ES.overCe, ES.fracCoefX, ES.timesPow, ES.fracSq, ES.cancelX];
+    // same types (and random draws) as ES above, with worked steps
+    const add = 'Same base, so add the exponents', sub = 'Same base, so subtract the exponents', pw = 'Raise each factor to the power (multiply the exponents)';
+    const W = (q, a, ...work) => ({ q, a, work: [...work, `Simplify: ${a}`] });
+    const K = {
+      prod: () => { const [m, n] = dist2(2, 9); return W(`${eP(0, m)} · ${eP(0, n)}`, eAns(1, 0, m + n), `${add}: ${E(`${m} + ${n}`)}`); },
+      negProd: () => { const m = ri(1, 5), n = m + ri(2, 6), c = ri(2, 7); return W(`${eP(0, -m)} · ${c}${eP(0, n)}`, eAns(c, 0, n - m), `Keep the coefficient ${c}; ${add.toLowerCase()}: ${c}${E(`${M}${m} + ${n}`)}`); },
+      sqX: () => { const c = ri(2, 6), k = ri(2, 6); return W(`(${c}${eP(k, 0)})<sup>2</sup>`, eAns(c * c, 2 * k, 0), `${pw}: ${c}<sup>2</sup>${E(`${ex(k, 0)} · 2`)}`); },
+      cubeNeg: () => { const c = ri(2, 5), m = ri(2, 5); return W(`(${c}${eP(0, -m)})<sup>3</sup>`, eAns(c ** 3, 0, -3 * m), `${pw}: ${c}<sup>3</sup>${E(`${M}${m} · 3`)}`); },
+      fracPow: p => () => { const c = p === 4 ? pick([2, 3]) : ri(2, 4), m = ri(2, 4); return W(`(${F(1, c)}${eP(0, -m)})<sup>${p}</sup>`, eAns(new Q(1, c ** p), 0, -p * m), `${pw}: (${F(1, c)})<sup>${p}</sup>${E(`${M}${m} · ${p}`)} = ${F(1, c ** p)}${E(-p * m)}`); },
+      sqrt: () => { const a = ri(2, 9), k = ri(1, 5); return W(rad(`${a * a}${eP(2 * k, 0)}`), eAns(a, k, 0), `Square root of each factor: ${rad(a * a)} = ${a} and ${rad(eP(2 * k, 0))} = ${E(`${ex(2 * k, 0)} ÷ 2`)}`); },
+      cbrt: () => { const a = ri(2, 5), k = ri(1, 4); return W(rad(`${a ** 3}${eP(3 * k, 0)}`, 3), eAns(a, k, 0), `Cube root of each factor: ${rad(a ** 3, 3)} = ${a} and ${rad(eP(3 * k, 0), 3)} = ${E(`${ex(3 * k, 0)} ÷ 3`)}`); },
+      divNeg: () => { const [p, r] = fracPair(), k = ri(2, 6), m = ri(2, 6), n = ri(1, 4); return W(F(`${p * k}${eP(0, m)}`, `${r * k}${eP(0, -n)}`), eAns(new Q(p, r), 0, m + n), `Reduce the coefficients: ${F(p * k, r * k)} = ${new Q(p, r).h()}`, `${sub}: ${E(`${m} ${M} (${M}${n})`)} = ${E(m + n)}`); },
+      recip: () => { const c = ri(2, 6), k = ri(1, 5); return W(`(${c}${eP(-k, 0)})<sup>${M}1</sup>`, eAns(new Q(1, c), k, 0), `${pw}: ${c}<sup>${M}1</sup>${E(`${ex(-k, 0)} · (${M}1)`)} = ${F(1, c)}${E(ex(k, 0))}`); },
+      threeProd: () => { const a1 = ri(1, 3), a2 = a1 + ri(1, 3), c = ri(2, 7); return W(`${eP(a1, 0)} · ${eP(-a2, 0)} · ${eP(0, c)}`, eAns(1, a1 - a2, c), `${add}: ${E(`${ex(a1, 0)} ${M} ${ex(a2, 0)} + ${c}`)} = ${eP(a1 - a2, c)}`); },
+      halfX: () => { const c = pick([10, 20, 100]), k = pick([0.5, 1.5]); return W(`(${c}${eP(k, 0)})<sup>${M}2</sup>`, eAns(new Q(1, c * c), -2 * k, 0), `${pw}: ${c}<sup>${M}2</sup>${E(`${ex(k, 0)} · (${M}2)`)} = ${F(1, c * c)}${eP(-2 * k, 0)}`); },
+      linProd: () => { const a = ri(1, 3), c = ri(2, 7), b = ri(1, 4), dd = rnz(-5, 5); return W(`${eP(a, 0)} · ${c}${eP(b, dd)}`, eAns(c, a + b, dd), `Keep the coefficient ${c}; ${add.toLowerCase()}: ${c}${E(`${ex(a, 0)} + ${ex(b, dd)}`)}`); },
+      overCe: () => { const c = ri(2, 9), m = ri(1, 3); return W(F(eP(1, 0), co(c, eP(0, m))), eAns(new Q(1, c), 1, -m), `The coefficient ${c} stays in the denominator; ${sub.toLowerCase()}: ${F(1, c)}${E(`${X} ${M} ${m}`)}`); },
+      fracCoefX: () => { const [p, r] = until(() => { const x = fracPair(); return x[0] > 1 ? x : null; }), k = ri(2, 3), a = ri(1, 5), m = ri(1, 3); return W(F(`${p * k}${eP(a, 0)}`, `${r * k}${eP(0, m)}`), eAns(new Q(p, r), a, -m), `Reduce the coefficients: ${F(p * k, r * k)} = ${new Q(p, r).h()}`, `${sub}: ${E(`${ex(a, 0)} ${M} ${m}`)}`); },
+      negPlus: () => { const m = ri(1, 5), n = m + ri(1, 6); return W(`${eP(0, -m)} · ${eP(0, n)}`, eAns(1, 0, n - m), `${add}: ${E(`${M}${m} + ${n}`)}`); },
+      quot: () => { const n = ri(2, 6), m = n + ri(1, 5); return W(F(eP(0, m), eP(0, n)), eAns(1, 0, m - n), `${sub}: ${E(`${m} ${M} ${n}`)}`); },
+      cNegQuot: () => { const c = ri(2, 9), m = ri(1, 5), n = ri(1, 5); return W(F(`${c}${eP(0, -m)}`, eP(0, n)), eAns(c, 0, -m - n), `${sub}: ${c}${E(`${M}${m} ${M} ${n}`)} = ${c}${E(-m - n)}`, `A negative exponent moves the power to the denominator`); },
+      cube: () => { const c = ri(2, 4), m = ri(2, 5); return W(`(${c}${eP(0, m)})<sup>3</sup>`, eAns(c ** 3, 0, 3 * m), `${pw}: ${c}<sup>3</sup>${E(`${m} · 3`)}`); },
+      cancelX: () => { const k = ri(2, 5), m = ri(1, 5); return W(`${eP(k, 0)} · ${eP(-k, m)}`, eAns(1, 0, m), `${add}: ${E(`${ex(k, 0)} + (${ex(-k, m)})`)}`, `The ${X}-terms cancel: ${E(m)}`); },
+      timesPow: () => { const m = ri(1, 5), c = ri(2, 3), n = ri(2, 5), p = pick([2, 3]); return W(`${eP(0, m)}(${c}${eP(0, n)})<sup>${p}</sup>`, eAns(c ** p, 0, m + p * n), `Power first: (${c}${eP(0, n)})<sup>${p}</sup> = ${c ** p}${E(n * p)}`, `Multiply (add exponents): ${c ** p}${E(`${m} + ${n * p}`)}`); },
+      fracSq: () => { const k = ri(2, 5), c = ri(2, 5), m = ri(1, 3); return W(`(${F(eP(k, 0), co(c, eP(0, m)))})<sup>2</sup>`, eAns(new Q(1, c * c), 2 * k, -2 * m), `Square the top and bottom: ${F(eP(2 * k, 0), `${c * c}${E(2 * m)}`)}`, `${sub}: ${F(1, c * c)}${E(`${ex(2 * k, 0)} ${M} ${2 * m}`)}`); },
+    };
+    const L = d === 1 ? [K.prod, K.negProd, K.quot, K.negPlus, K.cNegQuot, K.divNeg] : d === 2 ? [K.sqX, K.cubeNeg, K.fracPow(4), K.sqrt, K.cbrt, K.recip, K.cube] : [K.threeProd, K.halfX, K.linProd, K.overCe, K.fracCoefX, K.timesPow, K.fracSq, K.cancelX];
     return pick(L)(); } };
   addTopic('exp', AESIMP, { lv: ['Products & quotients', 'Powers & roots', 'Variable exponents & mixed'], key: ['simplify expressions with base e using the properties of exponents', 'e is just a number, so multiply by adding exponents, divide by subtracting, and raise a power to a power by multiplying.'], after: 'rules', days: [2, 3] });
 
@@ -9147,7 +9357,19 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     negDecFrac: () => { const c = ri(510, 999) / 100, r = ri(3, 6); return { q: `${M}${c}${E(F(1, r))}`, a: `≈ ${dc(-c * Math.exp(1 / r), 3)}` }; },
   };
   const AECALC = { id: 'aecalc', n: 'Evaluate powers of e with a calculator', dir: 'Use a calculator to evaluate each expression. Round to three decimal places.', gen(d) {
-    return pick(d === 1 ? [ECALC.int, ECALC.dec] : d === 2 ? [ECALC.negFrac, ECALC.cFrac, ECALC.small] : [ECALC.negC, ECALC.negDecFrac, ECALC.small])(); } };
+    // same types (and random draws) as ECALC above, with worked steps
+    const six = v => dc(v, 6);
+    const W = (q, a, ...work) => ({ q, a, work: [...work, `Round to three decimal places: ${a}`] });
+    const K = {
+      int: () => { const n = ri(2, 7); return W(E(n), `≈ ${dc(Math.exp(n), 3)}`, `Enter ${e_}^${n} with the ${e_}<sup>${X}</sup> key: ${E(n)} ≈ ${six(Math.exp(n))}`); },
+      negFrac: () => { const [p, r] = until(() => { const x = fracPair(); return x[0] < x[1] ? x : null; }); return W(E(`${M}${F(p, r)}`), `≈ ${dc(Math.exp(-p / r), 3)}`, `Put the whole exponent in parentheses: ${e_}^(${M}${p}/${r}) ≈ ${six(Math.exp(-p / r))}`); },
+      dec: () => { const dd = ri(11, 29) / 10; if (dd % 1 === 0) return K.dec(); return W(E(dd), `≈ ${dc(Math.exp(dd), 3)}`, `Enter ${e_}^${dd} with the ${e_}<sup>${X}</sup> key: ${E(dd)} ≈ ${six(Math.exp(dd))}`); },
+      cFrac: () => { const c = ri(2, 9), r = ri(2, 5); return W(`${c}${E(F(1, r))}`, `≈ ${dc(c * Math.exp(1 / r), 3)}`, `Evaluate the power first: ${e_}^(1/${r}) ≈ ${six(Math.exp(1 / r))}`, `Multiply by ${c}: ≈ ${six(c * Math.exp(1 / r))}`); },
+      negC: () => { const c = ri(11, 29) / 10, n = ri(3, 6); return W(`${M}${c}${E(n)}`, `≈ ${dc(-c * Math.exp(n), 3)}`, `Evaluate the power first: ${E(n)} ≈ ${six(Math.exp(n))}`, `Multiply by ${M}${c}: ≈ ${six(-c * Math.exp(n))}`); },
+      small: () => { const c = ri(2, 9) / 100, dd = ri(1, 9) / 10; return W(`${c}${E(M + dd)}`, `≈ ${dc(c * Math.exp(-dd), 3)}`, `Evaluate the power first: ${E(M + dd)} ≈ ${six(Math.exp(-dd))}`, `Multiply by ${c}: ≈ ${six(c * Math.exp(-dd))}`); },
+      negDecFrac: () => { const c = ri(510, 999) / 100, r = ri(3, 6); return W(`${M}${c}${E(F(1, r))}`, `≈ ${dc(-c * Math.exp(1 / r), 3)}`, `Evaluate the power first: ${e_}^(1/${r}) ≈ ${six(Math.exp(1 / r))}`, `Multiply by ${M}${c}: ≈ ${six(-c * Math.exp(1 / r))}`); },
+    };
+    return pick(d === 1 ? [K.int, K.dec] : d === 2 ? [K.negFrac, K.cFrac, K.small] : [K.negC, K.negDecFrac, K.small])(); } };
   addTopic('exp', AECALC, { lv: ['Whole-number & decimal exponents', 'Fractional or negative exponents', 'Coefficients & negatives'], key: ['evaluate expressions with e on a calculator and round correctly', 'e ≈ 2.718; type the whole exponent in parentheses, multiply by the coefficient, then round.'], after: 'aesimp', days: [2] });
 
   // ---------- exponential ↔ log form ----------
@@ -9220,7 +9442,28 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     sqrtAns: () => { const c = pick([2, 3]); const N = pick([2, 3, 5, 6, 7, 10, 11].filter(n => n !== c)); return { q: `${c}<sup>${LG(c * c, N)}</sup>`, a: rad(N) }; },
   };
   const ALOGPROP = { id: 'alogprop', n: 'Evaluate logs using inverse & power properties', dir: 'Evaluate.', gen(d) {
-    return pick(d === 1 ? [LP.inv, LP.shown, LP.prod1np, LP.powOfPow] : d === 2 ? [LP.sqBase, LP.downPow, LP.tenPow, LP.halfPow, LP.sqOfLog, LP.nested] : [LP.twoLogSq, LP.sumExp, LP.thirdLog, LP.prodPows, LP.coefProd, LP.sqrtAns, LP.kPow])(); } };
+    // same types (and random draws) as LP above, with worked steps
+    const inv = (b, N) => `Inverse property ${b_}<sup>log<sub>${b_}</sub> ${X}</sup> = ${X}: ${b}<sup>${LG(b, N)}</sup> = ${N}`, cob = (u, v) => `Change of base: ${LG(u, v)} · ${LG(v, u)} = ${F(`log ${v}`, `log ${u}`)} · ${F(`log ${u}`, `log ${v}`)} = 1`;
+    const K = {
+      inv: () => { const b = ri(2, 9); let N; do { N = ri(2, 15); } while (N === b); return { q: `${b}<sup>${LG(b, N)}</sup>`, a: String(N), work: [`The base ${b} matches the log's base`, inv(b, N)] }; },
+      shown: () => { const b = ri(2, 9), k = ri(5, 12); return { q: LG(b, `${b}<sup>${k}</sup>`), a: String(k), work: [`The argument is a power of the base`, `Inverse property log<sub>${b_}</sub> ${b_}<sup>${X}</sup> = ${X}: ${LG(b, `${b}<sup>${k}</sup>`)} = ${k}`] }; },
+      prod1np: () => { const [u, v] = distNP(); return { q: `${LG(u, v)} · ${LG(v, u)}`, a: '1', work: [cob(u, v), 'The value is 1'] }; },
+      powOfPow: () => { const c = pick([2, 3, 5, 7]), p = 2, k = ri(2, 9); return { q: LG(c, `${c ** p}<sup>${k}</sup>`), a: String(p * k), work: [`Write ${c ** p} = ${c}<sup>2</sup>: (${c}<sup>2</sup>)<sup>${k}</sup> = ${c}<sup>${p * k}</sup>`, `${LG(c, `${c}<sup>${p * k}</sup>`)} = ${p * k}`] }; },
+      sqBase: () => { const b = ri(2, 7); let N; do { N = ri(2, 9); } while (N === b); return { q: `${b * b}<sup>${LG(b, N)}</sup>`, a: String(N * N), work: [`Write ${b * b} = ${b}<sup>2</sup>: ${b}<sup>2${LG(b, N)}</sup>`, `Power rule: 2${LG(b, N)} = ${LG(b, `${N}<sup>2</sup>`)} = ${LG(b, N * N)}`, inv(b, N * N)] }; },
+      downPow: () => until(() => { const c = pick([2, 3]), p = pick([2, 3]), k = p * ri(2, 4); return { q: LG(c ** p, `${c}<sup>${k}</sup>`), a: String(k / p), work: [`Write the argument as a power of the base ${c ** p} = ${c}<sup>${p}</sup>: ${c}<sup>${k}</sup> = (${c}<sup>${p}</sup>)<sup>${k / p}</sup> = ${c ** p}<sup>${k / p}</sup>`, `${LG(c ** p, `${c ** p}<sup>${k / p}</sup>`)} = ${k / p}`] }; }),
+      tenPow: () => { const p = pick([2, 3]), k = ri(2, 4); return { q: LG(10 ** p, `10<sup>${p * k}</sup>`), a: String(k), work: [`Write the argument as a power of ${10 ** p}: 10<sup>${p * k}</sup> = (10<sup>${p}</sup>)<sup>${k}</sup> = ${10 ** p}<sup>${k}</sup>`, `${LG(10 ** p, `${10 ** p}<sup>${k}</sup>`)} = ${k}`] }; },
+      halfPow: () => { const c = pick([3, 5, 7, 2]), k = 2 * ri(1, 4) + 1; return { q: LG(c * c, `${c}<sup>${k}</sup>`), a: F(k, 2), work: [`Write ${c} = (${c * c})<sup>1/2</sup>: ${c}<sup>${k}</sup> = (${c * c})<sup>${k}/2</sup>`, `${LG(c * c, `${c * c}<sup>${k}/2</sup>`)} = ${F(k, 2)}`] }; },
+      sqOfLog: () => { const b = pick([2, 3, 5]), p = ri(2, 4); if (b ** p > 250) return K.sqOfLog(); return { q: `(${LG(b, b ** p)})<sup>2</sup>`, a: String(p * p), work: [`Inside first: ${b ** p} = ${b}<sup>${p}</sup>, so ${LG(b, b ** p)} = ${p}`, `Square: ${p}<sup>2</sup> = ${p * p}`] }; },
+      nested: () => until(() => { const a = pick([2, 3]), k = ri(1, 2), b = pick([2, 3, 4, 5]), inner = a ** k; if (b ** inner > 1000 || b === a) return null; return { q: `${LOG(a, `${LG(b, b ** inner)}`, true)}`, a: `${LG(a, inner)} = ${k}`, work: [`Inside first: ${b ** inner} = ${b}<sup>${inner}</sup>, so ${LG(b, b ** inner)} = ${inner}`, `Then ${LG(a, inner)} = ${k} because ${a}<sup>${k}</sup> = ${inner}`] }; }),
+      twoLogSq: () => { const c = pick([2, 3, 4, 5]); let N; do { N = ri(2, 9); } while (N === c); return { q: `${c}<sup>2${LG(c * c, N)}</sup>`, a: String(N), work: [`Change the base: ${LG(c * c, N)} = ${F(`log ${N}`, `log ${c * c}`)} = ${F(`log ${N}`, `2 log ${c}`)} = ${F(1, 2)}${LG(c, N)}`, `So 2${LG(c * c, N)} = ${LG(c, N)}`, inv(c, N)] }; },
+      sumExp: () => { const b = ri(2, 9); let m, n; do { m = ri(2, 7); n = ri(2, 7); } while (m === n || m === b || n === b); return { q: `${b}<sup>${LG(b, m)} + ${LG(b, n)}</sup>`, a: String(m * n), work: [`Product rule: ${LG(b, m)} + ${LG(b, n)} = ${LG(b, m * n)}`, inv(b, m * n)] }; },
+      thirdLog: () => { const b = pick([2, 3, 5]); let N; do { N = ri(2, 5); } while (N === b); const p = 3; return { q: `${b}<sup>${F(1, p)}${LG(b, N ** p)}</sup>`, a: String(N), work: [`Power rule: ${F(1, 3)}${LG(b, N ** p)} = ${LG(b, `${N ** p}<sup>1/3</sup>`)} = ${LG(b, N)} (since ${rad(N ** p, 3)} = ${N})`, inv(b, N)] }; },
+      prodPows: () => until(() => { const [u, v] = [pick([2, 3, 5, 6]), pick([2, 3, 5, 6])]; const a = ri(2, 3), c = ri(2, 3); if (u === v || v ** a > 250 || u ** c > 250) return null; return { q: `${LG(u, v ** a)} · ${LG(v, u ** c)}`, a: `${a} · ${c} = ${a * c}`, work: [`Power rule: ${LG(u, v ** a)} = ${a}${LG(u, v)} and ${LG(v, u ** c)} = ${c}${LG(v, u)}`, cob(u, v), `So the product is ${a} · ${c} = ${a * c}`] }; }),
+      coefProd: () => { const [u, v] = distNP(), m = ri(2, 5), n = ri(2, 5); return { q: `${m}${LG(u, v)} · ${n}${LG(v, u)}`, a: `${m * n}`, work: [`Multiply the coefficients: ${m} · ${n} = ${m * n}`, cob(u, v), `So the product is ${m * n} · 1 = ${m * n}`] }; },
+      sqrtAns: () => { const c = pick([2, 3]); const N = pick([2, 3, 5, 6, 7, 10, 11].filter(n => n !== c)); return { q: `${c}<sup>${LG(c * c, N)}</sup>`, a: rad(N), work: [`Change the base: ${LG(c * c, N)} = ${F(1, 2)}${LG(c, N)} = ${LG(c, rad(N))} (power rule)`, inv(c, rad(N))] }; },
+      kPow: () => { const b = pick([2, 3, 5]), k = 2; let N; do { N = ri(2, 9); } while (N === b); return { q: `${b}<sup>${k}${LG(b, N)}</sup>`, a: String(N ** k), work: [`Power rule: ${k}${LG(b, N)} = ${LG(b, `${N}<sup>${k}</sup>`)} = ${LG(b, N ** k)}`, inv(b, N ** k)] }; },
+    };
+    return pick(d === 1 ? [K.inv, K.shown, K.prod1np, K.powOfPow] : d === 2 ? [K.sqBase, K.downPow, K.tenPow, K.halfPow, K.sqOfLog, K.nested] : [K.twoLogSq, K.sumExp, K.thirdLog, K.prodPows, K.coefProd, K.sqrtAns, K.kPow])(); } };
   addTopic('exp', ALOGPROP, { lv: ['b^(log_b x) and log_b b^x', 'Bases that are powers', 'Coefficients, sums & products of logs'], key: ['evaluate logarithmic expressions using the inverse properties and the power rule', 'b^(log_b x) = x and log_b b^x = x; first move coefficients into the argument and rewrite bases as powers of the same number.'], after: 'evaluate', days: [5, 6] });
 
   // ---------- expand (worksheet 6.5) ----------
@@ -10863,7 +11106,27 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     if (type === 'sq' && args[i] > 12) return null;
     const r = givenProb(b, args, type, i, j); return r.val === 0 ? null : r; });
   const BGIVEN = { id: 'bgiven', n: 'Find logs from given log values', dir: 'Use the properties of logarithms and the values listed to find the logarithm indicated. Do not use a calculator.',
-    gen(d) { const t = d === 1 ? pick(['mul', 'recip']) : d === 2 ? pick(['div', 'sq']) : pick(['divR', 'divb']); const r = t === 'divR' ? givenR('div', { reduced: true }) : givenR(t); return { q: r.q, a: r.a, w: r.w.length >= 2 ? r.w : undefined }; } };
+    gen(d) { const t = d === 1 ? pick(['mul', 'recip']) : d === 2 ? pick(['div', 'sq']) : pick(['divR', 'divb']);
+      // same draws as givenR, keeping the numbers for the worked steps
+      const type = t === 'divR' ? 'div' : t, o = t === 'divR' ? { reduced: true } : {};
+      const r = until(() => {
+        const b = ri(2, 9), args = []; while (args.length < 3) { const a = ri(2, 15); if (a === b || related(a, b) || args.includes(a)) continue; args.push(a); }
+        const v = args.map(a => Math.round(10 * Math.log(a) / Math.log(b))); if (v.some(x => x === 0 || x === 10)) return null;
+        const i = ri(0, 2); let j; do { j = ri(0, 2); } while (j === i);
+        if (type === 'mul' && args[i] * args[j] > 200) return null;
+        if (type === 'div') { const g = gcd(args[i], args[j]); if (o.reduced ? g === 1 : g !== 1) return null; if (args[i] % args[j] === 0) return null; }
+        if (type === 'divb' && args[i] % b === 0) return null;
+        if (type === 'divb' && o.reduced && gcd(args[i], b) === 1) return null;
+        if (type === 'sq' && args[i] > 12) return null;
+        const g = givenProb(b, args, type, i, j); return g.val === 0 ? null : { ...g, b, ai: args[i], aj: args[j], vi: v[i], vj: v[j] }; });
+      const { b, ai, aj, vi, vj, val } = r, t1 = x => dc(x / 10, 1);
+      let work;
+      if (type === 'mul') work = [`Write ${ai * aj} with the given numbers: ${ai * aj} = ${ai} · ${aj}`, `Product rule: ${LG(b, ai * aj)} = ${LG(b, ai)} + ${LG(b, aj)}`, `Substitute: ≈ ${t1(vi)} + ${t1(vj)} = ${t1(val)}`];
+      else if (type === 'div') { const Qv = new Q(ai, aj); work = [Qv.n === ai ? `The argument is the quotient of two given numbers: ${F(ai, aj)}` : `Write ${Qv.h()} with the given numbers: ${Qv.h()} = ${F(ai, aj)}`, `Quotient rule: ${LG(b, F(ai, aj))} = ${LG(b, ai)} ${M} ${LG(b, aj)}`, `Substitute: ≈ ${t1(vi)} ${M} ${t1(vj)} = ${t1(val)}`]; }
+      else if (type === 'recip') work = [`${F(1, ai)} = 1 ÷ ${ai}, and ${LG(b, 1)} = 0`, `Quotient rule: ${LG(b, F(1, ai))} = ${LG(b, 1)} ${M} ${LG(b, ai)}`, `Substitute: ≈ 0 ${M} ${t1(vi)} = ${t1(val)}`];
+      else if (type === 'divb') { const Qv = new Q(ai, b); work = [`Write ${Qv.h()} = ${F(ai, b)} and use ${LG(b, b)} = 1`, `Quotient rule: ${LG(b, F(ai, b))} = ${LG(b, ai)} ${M} ${LG(b, b)}`, `Substitute: ≈ ${t1(vi)} ${M} 1 = ${t1(val)}`]; }
+      else work = [`Write ${ai * ai} = ${ai}<sup>2</sup>`, `Power rule: ${LG(b, `${ai}<sup>2</sup>`)} = 2${LG(b, ai)}`, `Substitute: ≈ 2(${t1(vi)}) = ${t1(val)}`];
+      return { q: r.q, a: r.a, w: r.w.length >= 2 ? r.w : undefined, work }; } };
   addTopic('exp', BGIVEN, { lv: ['Products & reciprocals', 'Quotients & squares', 'Reduced fractions & the base'], key: ['use given values of logarithms and the log properties to find other logarithms', 'Write the new argument as a product or quotient of the given numbers (or the base), then add or subtract their logs.'], after: 'expand', days: [10, 14] });
   // ---------- NEW TOPIC: logarithmic models (evaluate / solve a given log formula) ----------
   const sci = (v, p = 1) => { const e = Math.floor(Math.log10(v)); let m = +(v / 10 ** e).toFixed(p), ee = e; if (m >= 10) { m = +(m / 10).toFixed(p); ee++; } return `${m} × 10<sup>${sn(ee)}</sup>`; };
@@ -10918,7 +11181,12 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   };
   const lmG = (parts, avoid) => () => { const S = pick(LM.filter(s => s.id !== avoid || R() < 0.15)); return lmProb(S, parts); };
   const LMT = { id: 'blogmodel', n: 'Logarithmic models (pH, Richter, …)', dir: 'Use the logarithmic model to answer each question.',
-    gen(d) { const S = pick(LM); const r = lmProb(S, d === 1 ? ['e'] : d === 2 ? ['s'] : ['e', 's']); return { q: r.q, a: r.a }; } };
+    gen(d) { const S = pick(LM), parts = d === 1 ? ['e'] : d === 2 ? ['s'] : ['e', 's'], vals = parts.map(k => lmNum(S, k)), r = lmProb(S, parts, vals);
+      const Lv = S.Lv.length > 2 ? S.Lv : V(S.Lv), Xv = S.Xv.length > 2 ? S.Xv : V(S.Xv), pre = i => parts.length > 1 ? `(${'ab'[i]}) ` : '';
+      const work = parts.flatMap((k, i) => { const x = vals[i];
+        if (k === 'e') return [`${pre(i)}Substitute ${Xv} = ${S.xs(x)}: ${Lv} = ${S.fm(S.xs(x))}`, `${pre(i)}Evaluate with the calculator: ${Lv} ≈ ${S.eR(S.f(x))}`];
+        return [`${pre(i)}${S.sPre ? S.sPre(x) : ''}Set ${Lv} = ${x}: ${x} = ${S.fm(Xv)}`, `${pre(i)}Isolate the ${/ln/.test(S.fm('')) ? 'ln' : 'log'}, then rewrite in exponential form (base ${/ln/.test(S.fm('')) ? V('e') : 10}): ${Xv} = ${S.invH(x)}`, `${pre(i)}Evaluate: ${Xv} ≈ ${S.sR(S.inv(x))}`]; });
+      return { q: r.q, a: r.a, work }; } };
   addTopic('exp', LMT, { lv: ['Evaluate the model', 'Solve for the input', 'Evaluate and solve'], key: ['use a logarithmic model to answer real-world questions', 'To evaluate, substitute and use the calculator; to solve, isolate the log and rewrite it in exponential form (10 for log, e for ln).'], after: 'word', days: [14, 16] });
   // ---------- exponential word problems: story pools ----------
   const $ = (x, c = false) => money(x, c);
@@ -12084,10 +12352,32 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return { q: poly([k, k * (p + r), k * p * r], v), a: facAns(k, 1, p, 1, r, v), w: [facAns(1, k, k * p, 1, r, v), facAns(k, 1, -p, 1, -r, v)] }; });
   const BFAC = {
     id: 'bfactor', n: 'Factor quadratic trinomials', dir: 'Factor each expression completely.',
-    gen(d) { const v = pick(LETS);
-      if (d === 1) return facMonic(v);
-      if (d === 2) return facNon(v);
-      return pick([facNeg, facGcfBin, facGcfMono, facGcfTri, v2 => facNon(v2, { same: true })])(v); },
+    gen(d) { const v = pick(LETS), vv = V(v), v2 = xp(v, 2);
+      // same draws as facMonic / facNon / facNeg / facGcf* above, plus worked steps
+      const two = (p, r) => `Find two numbers whose product is ${sn(p * r)} and whose sum is ${sn(p + r)}: ${sn(p)} and ${sn(r)}`;
+      const grp = (a, b, c, e) => { const A = a * c, C = b * e, cd = `(${poly([c, e], v)})`, bb = Math.abs(b);
+        return [`Multiply ${V('a')}·${V('c')}: ${A} · ${par(C)} = ${sn(A * C)}. Find two numbers whose product is ${sn(A * C)} and whose sum is ${sn(a * e + b * c)}: ${sn(a * e)} and ${sn(b * c)}`,
+          `Split the middle term: ${tsum([[A, v2], [a * e, vv], [b * c, vv], [C, '']])}`, `Group and factor each pair: ${coefPre(a)}${vv}${cd} ${b < 0 ? M : '+'} ${bb === 1 ? '' : bb}${cd}`, `Factor out ${cd}: ${facAns(1, a, b, c, e, v)}`]; };
+      const mon = () => until(() => { const p = rnz(-12, 12), r = rnz(-12, 12); if (p + r === 0 || p === r || Math.abs(p * r) > 120) return null;
+        return { q: poly([1, p + r, p * r], v), a: facAns(1, 1, p, 1, r, v), w: [facAns(1, 1, -p, 1, -r, v), facAns(1, 1, p, 1, -r, v)], work: [two(p, r), `Write the factors: ${facAns(1, 1, p, 1, r, v)}`] }; });
+      const non = (o = {}) => until(() => { const a = o.same ? pick([2, 3]) : ri(2, 7), c = o.same ? a : ri(1, 5), b = rnz(-11, 11), e = rnz(-11, 11);
+        if (gcd(a, Math.abs(b)) !== 1 || gcd(c, Math.abs(e)) !== 1 || a * c > (o.big || 21) || (a === c && b === e) || a * e + b * c === 0) return null;
+        return { q: poly([a * c, a * e + b * c, b * e], v), a: facAns(1, a, b, c, e, v), w: [facAns(1, a, -b, c, -e, v), b !== e ? facAns(1, a, e, c, b, v) : facAns(1, a, -b, c, e, v)], work: grp(a, b, c, e) }; });
+      if (d === 1) return mon();
+      if (d === 2) return non();
+      return pick([
+        () => until(() => { const p = ri(1, 12), r = ri(1, 12); if (p === r) return null; return { q: poly([-1, -(p + r), -p * r], v), a: facAns(-1, 1, p, 1, r, v), w: [facAns(1, 1, -p, 1, -r, v), facAns(-1, 1, -p, 1, -r, v)],
+          work: [`Factor out ${M}1 so the leading coefficient is positive: ${M}(${poly([1, p + r, p * r], v)})`, two(p, r), `Write the factors: ${facAns(-1, 1, p, 1, r, v)}`] }; }),
+        () => { const m = ri(2, 9), n = rnz(-12, 12); return { q: poly([m, m * n, 0], v), a: `${m}${vv}${fac(1, n, v)}`, w: [`${vv}${fac(m, m * n, v)}`, `${m}${fac(1, n, v)}`],
+          work: [`The GCF of ${tsum([[m, v2]])} and ${tsum([[m * n, vv]])} is ${m}${vv}`, `Divide each term by ${m}${vv}: ${m}${vv}${fac(1, n, v)}`] }; },
+        () => until(() => { const k = ri(2, 6), a = ri(2, 5), b = rnz(-7, 7); if (gcd(a, Math.abs(b)) !== 1) return null;
+          return { q: poly([k * a, k * b, 0], v), a: `${k}${vv}${fac(a, b, v)}`, w: [`${vv}${fac(k * a, k * b, v)}`, `${k}${fac(a, b, v)}`],
+            work: [`The GCF of ${tsum([[k * a, v2]])} and ${tsum([[k * b, vv]])} is ${k}${vv}`, `Divide each term by ${k}${vv}: ${k}${vv}${fac(a, b, v)}`] }; }),
+        () => until(() => { const k = ri(2, 5), p = rnz(-8, 8), r = rnz(-8, 8); if (p + r === 0 || p === r) return null;
+          return { q: poly([k, k * (p + r), k * p * r], v), a: facAns(k, 1, p, 1, r, v), w: [facAns(1, k, k * p, 1, r, v), facAns(k, 1, -p, 1, -r, v)],
+            work: [`Factor out the GCF ${k}: ${k}(${poly([1, p + r, p * r], v)})`, two(p, r), `Write the factors: ${facAns(k, 1, p, 1, r, v)}`] }; }),
+        () => non({ same: true }),
+      ])(); },
   };
   addTopic('quadf', BFAC, { lv: ['Leading coefficient 1', 'Leading coefficient not 1', 'GCF or −1 first'], key: ['factor quadratic trinomials completely, including ones with a leading coefficient other than 1', 'Take out any common factor (or −1) first; then find two numbers whose product is ac and whose sum is b, and split the middle term to factor by grouping.'], after: 'tovertex', days: [6, 10] });
   const gF = (f, v) => () => { const r = f(v || pick(LETS)); return { q: r.q, a: r.a }; };
