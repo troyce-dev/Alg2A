@@ -367,6 +367,7 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
 .exsw { padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); font: inherit; font-size: .85rem; max-width: 260px; }
 .cd.mine { border-left-width: 5px; }
 .cd.mine.isr { background: var(--rbg); }
+.cd .uno { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px; color: #fff; font-size: .7rem; font-weight: 800; line-height: 1; flex: none; }
 .cd.mine.open .lt { color: var(--muted); font-weight: 400; font-style: italic; }
 .cd.other { background: repeating-linear-gradient(135deg, var(--soft), var(--soft) 6px, transparent 6px, transparent 12px); color: var(--muted); min-height: 0; }
 .cd.other.isr { background: repeating-linear-gradient(135deg, var(--rbg), var(--rbg) 6px, transparent 6px, transparent 12px); }
@@ -12194,6 +12195,8 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   ] };
 })();
 // EXAMS_DATA_END
+// course units are numbered from 1 (Quadratics = Unit 1): renumber the titles from the files, which start at Unit 2
+Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet )(\d+)\b/, (m, w, n) => w + (+n - 1)); });
 
 (function () {
   const UNIT = { lin: 'Linear', oops: 'Order of operations', quadf: 'Quadratic equations & graphs', solveq: 'Solving quadratic equations', poly: 'Polynomial equations', rad: 'Radical equations & expressions', exp: 'Exponents & logarithms', ratl: 'Rational functions', seq: 'Sequences & series', trig: 'Right triangle trigonometry', exam: 'My quizzes & tests' };
@@ -12685,7 +12688,8 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
   }
   function layOf() { if (!S.lay || typeof S.lay !== 'object') S.lay = { per: 0, br: {} }; S.lay.br = S.lay.br || {}; S.lay.per = +S.lay.per || 0; return S.lay; }
   // lay (student pages only): your page choices — problems per page, and problems dragged to start a page ('b') or pulled back onto the page before ('k')
-  function paginate(blocks, host, label, lay) {
+  // follow (answer key): the set of problems that start each page of the student worksheet, so the key's pages match
+  function paginate(blocks, host, label, lay, follow) {
     const pages = []; let cnt = 0;
     const newPage = () => { const p = document.createElement('div'); p.className = 'page'; p.innerHTML = '<div class="pbody"></div><div class="pfoot"><span></span><span></span></div>'; host.appendChild(p); pages.push(p); cnt = 0; return p.firstChild; };
     const over = b => b.scrollHeight > b.clientHeight + 1, FITS = ['fit1', 'fit2', 'fit3'];
@@ -12694,7 +12698,8 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       const group = [blocks[i]]; if (blocks[i].keep && blocks[i + 1]) group.push(blocks[++i]);
       const ik = group.flatMap(g => g.ik || []), br = lay ? lay.br : {}, pin = ik.length && ik.some(k => br[k] === 'k'), cut = ik.length && br[ik[0]] === 'b';
       const used = () => [...body.children].some(c => !c.matches('.wh, .wbox, .udl, .udlt'));
-      if ((group[0].brk || cut) && used()) body = newPage();
+      if (follow) { if (ik.some(k => follow.has(k)) && used()) body = newPage(); }
+      else if ((group[0].brk || cut) && used()) body = newPage();
       else if (lay && lay.per && ik.length && cnt > 0 && cnt + ik.length > lay.per && !pin) body = newPage();
       else if (ik.length && !pin && /\bfit\d/.test(body.parentElement.className)) body = newPage();
       const els = group.map(g => { const t = document.createElement('template'); t.innerHTML = g.html; return t.content.firstElementChild; });
@@ -12716,7 +12721,10 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const vs = (which === 'key' || which === 'all') ? [...Array(S.versions).keys()] : [+which];
     if (which !== 'key') vs.forEach(v => pages.push(...paginate(blocksFor(v, false), host, `${title}${S.versions > 1 ? ' — Version ' + L[v] : ''}`, layOf())));
     const lesOnly = !S.key;
-    if ((which === 'key' || which === 'all') && (S.key || hasLes())) vs.forEach(v => pages.push(...paginate(blocksFor(v, true, lesOnly), host, `${title} — ${lesOnly ? 'Lesson plans' : hasLes() ? 'Answer key & lesson plans' : 'Answer key'}${S.versions > 1 ? ' ' + L[v] : ''}`)));
+    const starts = v => { const tmp = document.createElement('div'); host.appendChild(tmp); const F = new Set();
+      paginate(blocksFor(v, false), tmp, '', layOf()).slice(1).forEach(pg => { const it = [...pg.querySelectorAll('.it[data-ref]')].find(x => /^\d+:\d+:\d+$/.test(x.dataset.ref)); if (it) { const [si, , i] = it.dataset.ref.split(':'); const sec = S.sections[+si]; if (sec) F.add(`${sec.id}:${i}`); } });
+      tmp.remove(); return F; };
+    if ((which === 'key' || which === 'all') && (S.key || hasLes())) vs.forEach(v => pages.push(...paginate(blocksFor(v, true, lesOnly), host, `${title} — ${lesOnly ? 'Lesson plans' : hasLes() ? 'Answer key & lesson plans' : 'Answer key'}${S.versions > 1 ? ' ' + L[v] : ''}`, null, starts(v))));
     return pages;
   }
 
@@ -13173,7 +13181,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       first = false;
       // your page choices (problems per page, dragged problems): break the Word pages where the preview does
       const pgS = new Set(), pgI = new Set(), ly = layOf();
-      if (!key && (ly.per || Object.keys(ly.br).length)) { const m = $('measure'); m.innerHTML = '';
+      if (!lesOnly && (ly.per || Object.keys(ly.br).length)) { const m = $('measure'); m.innerHTML = '';
         paginate(blocksFor(v, false), m, '', ly).slice(1).forEach(pg => { const f = pg.querySelector('.pbody').firstElementChild; if (!f) return;
           if (f.matches('.dir[data-dir]')) pgS.add(+f.dataset.dir.split(',')[0]); else { const it = pg.querySelector('.it[data-ref]'); if (it) { const [si, , i] = it.dataset.ref.split(':'); pgI.add(`${si}:${i}`); } } });
         m.innerHTML = ''; }
@@ -13564,14 +13572,18 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     const pr = `aria-pressed="${calSel === x.d}" data-d="${x.d}"`;
     if (mine) {
       const col = L && L.u && UCOL[L.u] ? `style="border-left-color:${UCOL[L.u]}"` : '';
-      return `<button type="button" class="cd mine ${x.c === 'R' ? 'isr' : ''} ${L ? '' : 'open'} ${isER(x) ? 'er' : ''}" ${col} ${pr}><span class="dn">${dot}${dShort(x.d)}${L ? badgeOf(x.d, L) : ''}</span><span class="lt">${L ? esc(L.t) : 'Open day'}</span>${ev}</button>`;
+      if (!UNO) { UNO = {}; Object.keys(UCOL).forEach(u => { UNO[u] = unitNo(u); }); }
+      const ub = L && L.u && UNO[L.u] ? `<span class="uno" style="background:${UCOL[L.u]}" title="Unit ${UNO[L.u]}: ${esc(UNIT[L.u] || '')}">${UNO[L.u]}</span>` : dot;
+      return `<button type="button" class="cd mine ${x.c === 'R' ? 'isr' : ''} ${L ? '' : 'open'} ${isER(x) ? 'er' : ''}" ${col} ${pr}><span class="dn">${ub}${dShort(x.d)}${L ? badgeOf(x.d, L) : ''}</span><span class="lt">${L ? esc(L.t) : 'Open day'}</span>${ev}</button>`;
     }
     if (x.c === 'X') return `<button type="button" class="cd off" ${pr}><span class="dn">${dShort(x.d)}</span>${ev || '<span class="ev">No school</span>'}</button>`;
     if (x.c === 'E') return `<button type="button" class="cd norot" ${pr}><span class="dn">${dShort(x.d)}</span>${ev || '<span class="ev">No red/white</span>'}</button>`;
     return `<button type="button" class="cd other ${x.c === 'R' ? 'isr' : ''}" ${pr}><span class="dn">${dot}${dShort(x.d)}</span><span class="lt">${x.c === 'R' ? 'Red' : 'White'} day</span>${ev}</button>`;
   }
   function weeks() { const out = []; let cur = null; C.days.forEach(x => { const o = dO(x.d), mon = new Date(o); mon.setDate(o.getDate() - (o.getDay() - 1)); const k = mon.toDateString(); if (!cur || cur.k !== k) { cur = { k, mon, cells: [null, null, null, null, null] }; out.push(cur); } cur.cells[o.getDay() - 1] = x; }); return out; }
+  let UNO = null; // unit numbers for the day boxes, refreshed on each grid render
   function renderGrid() {
+    UNO = null;
     const g = $('calGrid'), top = g.scrollTop; let h = '', sem = -1;
     weeks().forEach(w => {
       const f = w.cells.filter(Boolean).pop(), s = semOf(f.d);
@@ -13589,7 +13601,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
       const n = classDays().length, used = classDays().filter(d => C.les[d]).length;
       S1.innerHTML = `<h3>How to use this calendar</h3><p class="sub">${n} ${C.track === 'R' ? 'red' : 'white'} class days · ${used} with lessons · ${n - used} open</p>
         <div class="card"><p>Click any day to see its lesson, get a recommendation for guided notes or a student-centered activity for an ${PERIOD}-minute period, download the notes or build the activity, print a sub plan, and make a worksheet for it.</p><p>From a day you can also edit the lesson, delete it, add your own day (replacing the lesson or moving the rest back a day), or push everything forward or back a class day. Snow day? Click the day and choose <b>Cancel class</b>.</p></div>
-        <div class="card"><h4>Key</h4><ul class="legend"><li><span class="dot r"></span>Red day</li><li><span class="dot w"></span>White day</li><li><i style="background:var(--offbg)"></i>No school</li><li><i style="background:var(--soft)"></i>School day with no red/white (exams, orientation, SAT)</li><li><span class="bd notes" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Notes</span>Guided notes recommended (click it to open the notes)</li><li><span class="bd sc" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Activity</span>Student-centered activity recommended (click it to pick one)</li><li><span class="bd as" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Quiz</span>Quiz or test (click it to open your own quiz or test)</li><li><span class="bd wsb" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">WS</span>Your worksheet for that day (click it to open)</li><li><b style="font-size:.72rem;color:var(--muted)">ER</b>Early release</li></ul></div>
+        <div class="card"><h4>Key</h4><ul class="legend"><li><span class="uno" style="display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:5px;color:#fff;font-size:.7rem;font-weight:800;background:#2F8A74">1</span>Unit number of that day’s lesson (color = unit)</li><li><span class="dot r"></span>Red day</li><li><span class="dot w"></span>White day</li><li><i style="background:var(--offbg)"></i>No school</li><li><i style="background:var(--soft)"></i>School day with no red/white (exams, orientation, SAT)</li><li><span class="bd notes" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Notes</span>Guided notes recommended (click it to open the notes)</li><li><span class="bd sc" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Activity</span>Student-centered activity recommended (click it to pick one)</li><li><span class="bd as" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">Quiz</span>Quiz or test (click it to open your own quiz or test)</li><li><span class="bd wsb" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px">WS</span>Your worksheet for that day (click it to open)</li><li><b style="font-size:.72rem;color:var(--muted)">ER</b>Early release</li></ul></div>
         ${extraHtml()}
         <div class="card"><h4>Start over</h4><p>Put every lesson back in its original order on the 2026–27 calendar. Your changes are lost, but you can undo this.</p><button type="button" class="btn sm dg" data-a="reset">Restore the original calendar</button></div>`;
       return;
@@ -13954,7 +13966,7 @@ EXAMS['seq.quiz3'] = { title: 'Unit 8: Sequences and Series Quiz', unit: 'seq', 
     return { title: sub.n, goals: [`I can ${sub.n.charAt(0).toLowerCase() + sub.n.slice(1)}.`], hook: '', notes: [], examples: ex, tryit: [], watch: sub.n, gen: true };
   }
   const notesOf = t => ({ ...(NOTES[t] || genNotes(t)), _t: t });
-  function unitNo(u) { const O = calOrder(), us = Object.keys(O.first).sort((a, b) => (O.first[a] < O.first[b] ? -1 : 1)); const i = us.indexOf(u); return i < 0 ? '' : i + 2; }
+  function unitNo(u) { const O = calOrder(), us = Object.keys(O.first).sort((a, b) => (O.first[a] < O.first[b] ? -1 : 1)); const i = us.indexOf(u); return i < 0 ? '' : i + 1; }
   function dayNo(d) { const L = C.les[d], m = L.t.match(/(\d+)\s*$/); if (m) return +m[1]; const cd = classDays(); let n = 0; for (const x of cd) { const P = C.les[x]; if (P && P.u === L.u) n++; if (x === d) break; } return n; }
   const dayHead = d => { const L = C.les[d]; return `Day ${dayNo(d)}: ${L.t.replace(/\s+\d+\s*$/, '').replace(/\s*\/\s*$/, '')}`; };
   function lessonDays(d) { const L = C.les[d], tops = topicsOf(d); return [{ sec: `${unitNo(L.u) || ''}${unitNo(L.u) ? '.' : ''}${dayNo(d)}`, head: dayHead(d), topics: tops.map(notesOf) }]; }
