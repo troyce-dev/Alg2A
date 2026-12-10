@@ -1275,7 +1275,7 @@ const POLY = { id: 'poly', name: 'Polynomial functions & equations', subs: [
   { id: 'solve', n: 'Solve polynomial equations by factoring', dir: 'Find all real and imaginary solutions.', gen(d) {
     const ls = l => `${X} = ${l.join(', ')}`;
     const grp = (lin, s) => { const [p0, q0] = lin; return [`Group the terms: (${poly([p0, q0, 0, 0])}) + (${poly([p0 * s, q0 * s])})`, `Factor each group: ${tsum([[1, X + '<sup>2</sup>(' + poly(lin) + ')'], [s, '(' + poly(lin) + ')']])} = 0`, `Factor out (${poly(lin)}): (${poly(lin)})(${poly([1, 0, s])}) = 0`]; };
-    if (d === 1) { const r = rnz(-6, 6), m = ri(1, 6), ans = ls([sn(r), `±${m}`].filter((v, i, a) => true)); return { q: `${poly(pmul([1, -r], [1, 0, -m * m]))} = 0`, a: ans,
+    if (d === 1) { const r = rnz(-6, 6), m = ri(1, 6); if (Math.abs(r) === m) return this.gen(d); const ans = ls([sn(r), `±${m}`].filter((v, i, a) => true)); return { q: `${poly(pmul([1, -r], [1, 0, -m * m]))} = 0`, a: ans,
       work: [...grp([1, -r], -m * m), `Factor the difference of squares: (${shiftIn(r)})(${shiftIn(m)})(${shiftIn(-m)}) = 0`, `Set each factor equal to 0: ${ans}`] }; }
     if (d === 2) {
       if (R() < 0.5) { const r = rnz(-6, 6), s = rnz(-12, 12), ans = ls([sn(r), sqrtSol(-s)]); return { q: `${poly(pmul([1, -r], [1, 0, s]))} = 0`, a: ans,
@@ -2021,7 +2021,8 @@ poly: [
     return { q: `U.S. car fuel use (billions of gallons) is modeled by ${I('T')}(${X}) = ${M}0.026${X}<sup>3</sup> + 0.47${X}<sup>2</sup> − 2.2${X} + 72, where ${X} is years since 1990. Estimate fuel use in ${1990 + yr}.`, a: `${dc(f(yr))} billion gallons`,
       work: [`${1990 + yr} is ${yr} years after 1990, so ${X} = ${yr}`, `Substitute: ${I('T')}(${yr}) = ${M}0.026(${yr})<sup>3</sup> + 0.47(${yr})<sup>2</sup> − 2.2(${yr}) + 72`,
         `Evaluate each term: ${dc(-0.026 * yr ** 3, 3)} + ${dc(0.47 * yr * yr, 2)} − ${dc(2.2 * yr, 1)} + 72 = ${dc(f(yr), 3)}`, `About ${dc(f(yr))} billion gallons`] }; }],
-  [[1], 'Video game sales', () => { const a = pick([0.5, 1, 2]), b = ri(5, 15), c = ri(20, 60), t1 = ri(1, 4), t2 = t1 + ri(2, 4), f = t => -a * t ** 3 + b * t * t + c;
+  [[1], 'Video game sales', () => { let a, b, c, t1, t2; const f = t => -a * t ** 3 + b * t * t + c;
+    do { a = pick([0.5, 1, 2]); b = ri(5, 15); c = ri(20, 60); t1 = ri(1, 4); t2 = t1 + ri(2, 4); } while (f(t1) <= 0 || f(t2) <= 0); // sales can never be negative
     const ev = t => `${I('S')}(${t}) = ${M}${a === 1 ? '' : a}(${t})<sup>3</sup> + ${b}(${t})<sup>2</sup> + ${c} = ${dc(-a * t ** 3, 1).replace(/\.0$/, '')} + ${b * t * t} + ${c} = ${dc(f(t), 1)}`;
     return { q: `Monthly sales (thousands) of a video game ${I('t')} months after release are ${I('S')}(${I('t')}) = ${M}${a === 1 ? '' : a}${I('t')}<sup>3</sup> + ${b}${I('t')}<sup>2</sup> + ${c}. Find the sales at month ${t1} and month ${t2}. Which month sold more?`, a: `${dc(f(t1), 1)}k and ${dc(f(t2), 1)}k; month ${f(t1) > f(t2) ? t1 : t2}`,
       work: [`Month ${t1}: ${ev(t1)} thousand`, `Month ${t2}: ${ev(t2)} thousand`, `Compare: ${dc(f(t1), 1)}k and ${dc(f(t2), 1)}k; month ${f(t1) > f(t2) ? t1 : t2} sold more`] }; }],
