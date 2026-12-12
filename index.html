@@ -15485,7 +15485,7 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   const UNIT = { lin: 'Linear', oops: 'Order of operations', quadf: 'Quadratic equations & graphs', solveq: 'Solving quadratic equations', poly: 'Polynomial equations', rad: 'Radical equations & expressions', exp: 'Exponents & logarithms', ratl: 'Rational functions', seq: 'Sequences & series', trig: 'Right triangle trigonometry', exam: 'My quizzes & tests' };
   const PRE = ['Easy', 'Medium', 'Hard'];
   const LS = 'ws-maker-v2';
-  const DEF = { course: 'Algebra 2A', title: 'Algebra 2 Practice', subtitle: '', versions: 1, key: true, meta: true, box: true, sections: [], lay: { per: 0, br: {} } };
+  const DEF = { course: 'Algebra 2A', title: 'Algebra 2 Practice', subtitle: '', versions: 1, key: false, abox: true, meta: true, box: true, sections: [], lay: { per: 0, br: {} } };
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const safe = h => String(h).replace(/<(?=[^a-zA-Z\/!])/g, '&lt;');
@@ -15614,9 +15614,11 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(LS));
-      if (v && Array.isArray(v.sections)) return { ...DEF, ...v, course: (v.course || '').trim() || DEF.course, sections: v.sections.filter(s => catById(s.cat) && subFor(catById(s.cat), s.sub)) };
+      // the Answers box on each page is the default unless you use worked-out solutions (saved settings from before it existed get it too)
+      if (v && Array.isArray(v.sections)) { const o = { ...DEF, ...v, course: (v.course || '').trim() || DEF.course, sections: v.sections.filter(s => catById(s.cat) && subFor(catById(s.cat), s.sub)) };
+        if (v.abox === undefined) { o.abox = !v.work; if (o.abox) o.key = false; } return o; }
       const old = JSON.parse(localStorage.getItem('ws-maker-v1'));
-      if (old && Array.isArray(old.sections)) return { ...DEF, title: old.title || DEF.title, subtitle: old.subtitle || '', versions: old.versions || 1, key: old.key !== false, meta: old.meta !== false, box: old.box !== false,
+      if (old && Array.isArray(old.sections)) return { ...DEF, title: old.title || DEF.title, subtitle: old.subtitle || '', versions: old.versions || 1, key: false, meta: old.meta !== false, box: old.box !== false,
         sections: old.sections.filter(s => catById(s.cat) && subFor(catById(s.cat), s.sub)).map(s => ({ id: s.id, cat: s.cat, sub: s.sub, n: s.n, fmt: old.fmt || 'fr', o: presetOpts(subFor(catById(s.cat), s.sub), (s.d || 2) - 1) })) };
     } catch (e) {}
     return { ...DEF, sections: [] };
