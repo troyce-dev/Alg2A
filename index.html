@@ -98,6 +98,10 @@ label.f input { display: block; width: 100%; margin-top: 5px; padding: 8px 11px;
 /* ---------- printed page (fixed letter size) ---------- */
 .page { width: 816px; height: 1056px; background: #fff; color: #15181F; padding: 46px 54px 0; position: relative; font-family: var(--math); font-size: 15.5px; line-height: 1.45; box-shadow: 0 1px 2px rgba(20, 30, 50, .14), 0 10px 30px rgba(20, 30, 50, .12); }
 .pbody { height: 950px; overflow: hidden; }
+.page.abx .pbody { padding-right: 168px; position: relative; } .page.abx .wh { margin-right: -168px; }
+.ansbox { position: absolute; right: 0; width: 154px; border: 1.5px solid #15181F; background: #fff; padding: 6px 8px; font-size: 12px; line-height: 1.3; }
+.ansbox .abh { font-weight: 700; margin-bottom: 3px; } .ansbox .abi { margin: 0 0 3px; overflow-wrap: anywhere; } .ansbox .abn { font-weight: 700; }
+.ansbox.s1 { font-size: 10.5px; } .ansbox.s2 { font-size: 9.5px; line-height: 1.2; } .ansbox .fig, .ansbox svg { display: none; }
 .page.fit1 .work { height: max(0px, calc(56px + var(--sp, 0px) / 2)); } .page.fit1 .c1 .work { height: max(0px, calc(76px + var(--sp, 0px) / 2)); } .page.fit1 .mc .work { height: 6px; }
 .page.fit2 .work { height: 18px !important; } .page.fit2 .rw { padding-top: 2px; } .page.fit2 .pbody { font-size: 14px; line-height: 1.35; }
 .page.fit3 .pbody > * { zoom: .84; }
@@ -523,6 +527,7 @@ dialog.cal { width: min(1440px, calc(100vw - 32px)); height: calc(100vh - 32px);
       <div class="checks">
         <label><input type="checkbox" id="key"> Include answer key</label>
         <label title="The answer key shows every problem worked out step by step (problems copied from your files show the answer only)"><input type="checkbox" id="work"> Worked-out solutions in the key</label>
+        <label title="Puts an Answers box on the right side of each worksheet page, like your original files, instead of separate answer-key pages. The problems narrow to fit beside it, so it prints on fewer pages."><input type="checkbox" id="abox"> Answer box on each page (no key pages)</label>
         <label><input type="checkbox" id="meta"> Date and period lines</label>
         <label><input type="checkbox" id="box"> “Show all work” reminder box</label>
       </div>
@@ -15916,12 +15921,15 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
 
   // ---------- page building ----------
   const SP_STEP = 24; // px of writing space added or removed per press of + or −
+  // answer-box text: graphs drawn in an answer don't fit in the box
+  const boxAns = a => { const t = String(a ?? '').replace(/<svg[\s\S]*?<\/svg>/g, ' (see graph) ').replace(/<div class="fig">\s*<\/div>/g, ''); return t.trim() || '(see graph)'; };
   function itemHtml(it, n, key, ref) {
     let b = (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + (ref ? `<span class="qt">${safe(it.q || '')}</span>` : safe(it.q || ''));
     if (it.fig) b += `<div class="fig">${it.fig}</div>`;
     if (it.grid && !key) b += `<div class="fig">${gridSvg()}</div>`;
     if (it.mc) b += `<ol class="ch">${it.choices.map((c, i) => `<li class="${key && i === it.correct ? 'ok' : ''}"><span class="l">${L[i]}.</span><span class="ct" data-k="${i}">${safe(c)}</span></li>`).join('')}</ol>`;
     if (key) b += `<div class="ans">${it.mc ? `<b>${L[it.correct]}</b> ` : ''}<span class="at">${safe(it.a)}</span></div>`;
+    else if (S.abox) b += `<div class="aba" hidden>${it.mc ? L[it.correct] : safe(boxAns(it.a))}</div>`;
     if (key && S.work && it.work && it.work.length) b += `<ol class="wkst">${it.work.map(x => `<li>${safe(x)}</li>`).join('')}</ol>`;
     else if (!it.grid) b += '<div class="work"></div>';
     const spv = !key && it.sp ? it.sp * SP_STEP : 0;
@@ -15970,7 +15978,8 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   // follow (answer key): the set of problems that start each page of the student worksheet, so the key's pages match
   function paginate(blocks, host, label, lay, follow) {
     const pages = []; let cnt = 0;
-    const newPage = () => { const p = document.createElement('div'); p.className = 'page'; p.innerHTML = '<div class="pbody"></div><div class="pfoot"><span></span><span></span></div>'; host.appendChild(p); pages.push(p); cnt = 0; return p.firstChild; };
+    const AB = !!(lay && S.abox);
+    const newPage = () => { const p = document.createElement('div'); p.className = AB ? 'page abx' : 'page'; p.innerHTML = '<div class="pbody"></div><div class="pfoot"><span></span><span></span></div>'; host.appendChild(p); pages.push(p); cnt = 0; return p.firstChild; };
     const over = b => b.scrollHeight > b.clientHeight + 1, FITS = ['fit1', 'fit2', 'fit3'];
     let body = newPage();
     for (let i = 0; i < blocks.length; i++) {
@@ -15991,9 +16000,21 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
       cnt += ik.length;
     }
     pages.forEach((p, i) => { const f = p.querySelectorAll('.pfoot span'); f[0].textContent = label; f[1].textContent = `Page ${i + 1} of ${pages.length}`; });
+    if (AB) pages.forEach(fillBox);
     return pages;
   }
   let lastFit = '';
+  // the Answers box on one page: the answers of that page's problems, in order, next to the problems (like the teacher's own files)
+  function fillBox(pg) {
+    const body = pg.querySelector('.pbody'), its = [...body.querySelectorAll('.it')].filter(e => e.querySelector('.aba'));
+    if (!its.length) return;
+    const bx = document.createElement('div'); bx.className = 'ansbox';
+    bx.innerHTML = '<div class="abh">Answers:</div>' + its.map(e => `<div class="abi"><span class="abn">${esc(e.querySelector('.num').textContent)}</span> ${e.querySelector('.aba').innerHTML}</div>`).join('');
+    const wh = body.querySelector(':scope > .wh'); bx.style.top = (wh ? wh.offsetTop + wh.offsetHeight + 6 : 0) + 'px';
+    body.appendChild(bx);
+    for (const c of ['s1', 's2']) { if (bx.offsetTop + bx.offsetHeight <= body.clientHeight) break; bx.classList.add(c); }
+    bx.dataset.h = bx.offsetHeight;
+  }
   function buildAll(host, which) {
     host.innerHTML = ''; lastFit = '';
     const pages = [], title = S.title || 'Worksheet';
@@ -16252,11 +16273,11 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   }
 
   // ================= WORD (.docx) EXPORT — matches the teacher's test format =================
-  const DOC_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const DOC_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
   const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const PAGE_W = 10512, MRG = 864;
-  let wColor = '';
-  const fontR = (math, extra = '') => `<w:rPr><w:rFonts w:ascii="${math ? 'Cambria Math' : 'Calibri'}" w:hAnsi="${math ? 'Cambria Math' : 'Calibri'}" w:cs="Calibri"/>${extra}${wColor ? `<w:color w:val="${wColor}"/>` : ''}<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>`;
+  let wColor = '', wSz = 22;
+  const fontR = (math, extra = '') => `<w:rPr><w:rFonts w:ascii="${math ? 'Cambria Math' : 'Calibri'}" w:hAnsi="${math ? 'Cambria Math' : 'Calibri'}" w:cs="Calibri"/>${extra}${wColor ? `<w:color w:val="${wColor}"/>` : ''}<w:sz w:val="${wSz}"/><w:szCs w:val="${wSz}"/></w:rPr>`;
   const mr = (t, plain) => ({ t, x: `<m:r>${plain ? '<m:rPr><m:sty m:val="p"/></m:rPr>' : ''}${fontR(true)}<m:t xml:space="preserve">${xe(t)}</m:t></m:r>` });
   const ctrl = () => `<m:ctrlPr>${fontR(true, '<w:i/>')}</m:ctrlPr>`;
   const joinA = atoms => atoms.map(a => a.x).join('');
@@ -16338,7 +16359,8 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
     return w / 96 * 1.15; // Cambria Math runs a little wider than the screen font
   }
   const svgW = svg => { const m = String(svg).match(/width="(\d+(?:\.\d+)?)"/); return m ? (+m[1] * 0.9) / 96 : 0; };
-  const TBL_W = 10512, CELL_PAD = 100;
+  let TBL_W = 10512; const CELL_PAD = 100;
+  const ABW = 2304, ABG = 216; // answer box on the page: 1.6 in wide, 0.15 in from the problems
   function chooseCols(items, isWord) {
     const n = items.length;
     if (isWord || items.some(it => it.word)) return 1;
@@ -16454,18 +16476,47 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
     const regular = S.sections.filter(s => !s.kind), skipped = 0;
     const NOB = '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
     let body = '', first = true;
+    const AB = !!S.abox;
+    // the Answers box of one preview page, as a text box anchored to the paragraph that starts that Word page
+    let boxes = [], afterSect = false;
+    // in a Word text box, math objects don't always show, so write fractions, roots, sums and systems as plain text: 1/2, √(x + 1), …
+    const flatBox = h => { const t = document.createElement('template'); t.innerHTML = safe(h); const c = t.content;
+      const grp = e => { const v = e.innerHTML.trim(); return /[\s+−\-=,]/.test(e.textContent.trim()) ? `(${v})` : v; };
+      let e; while ((e = c.querySelector('.fr:not(:has(.fr))'))) { const [a, b] = e.children; e.outerHTML = a && b ? `${grp(a)}/${grp(b)}` : e.innerHTML; }
+      while ((e = c.querySelector('.rad:not(:has(.rad))'))) { const ix = e.querySelector('.ix'), rc = e.querySelector('.rc'); e.outerHTML = `${ix ? `<sup>${ix.innerHTML}</sup>` : ''}√${rc ? grp(rc) : ''}`; }
+      c.querySelectorAll('.sig').forEach(x => { const sp = x.children; x.outerHTML = `Σ from ${sp[2] ? sp[2].innerHTML : ''} to ${sp[0] ? sp[0].innerHTML : ''} of `; });
+      c.querySelectorAll('.sys').forEach(x => { x.outerHTML = x.innerHTML.replace(/<br\s*\/?>/g, '; '); });
+      const d = document.createElement('div'); d.appendChild(c); return d.innerHTML; };
+    const boxPara = (pi, brk) => {
+      const B = boxes[pi], ppr = `${brk ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>`;
+      if (!B || !B.list.length) return brk ? wP('', ppr) : '';
+      const s0 = wSz; wSz = 18; let tx = wP(wRun('Answers:', '<w:b/>'), '<w:spacing w:before="0" w:after="40"/>');
+      B.list.forEach(([n, a]) => { tx += wP(wRun(n + ' ', '<w:b/>') + wContent(flatBox(a), '<w:noProof/>'), '<w:spacing w:before="0" w:after="40"/>'); });
+      wSz = s0;
+      const id = picId++, cx = ABW * 635, cy = Math.max(457200, Math.round(B.h * 9525 * 1.08)), x0 = (12240 - MRG - ABW) * 635;
+      const sh = `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251659264 + id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${x0}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${pi === 0 ? 38100 : 0}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Answers ${pi + 1}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></wps:spPr><wps:txbx><w:txbxContent>${tx}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="73152" tIns="45720" rIns="73152" bIns="45720" anchor="t" anchorCtr="0"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+      return wP(sh, ppr);
+    };
     const doPart = async (v, key, lesOnly) => {
+      const ab = AB && !key; TBL_W = ab ? PAGE_W - ABW - ABG : PAGE_W; boxes = [];
+      // with the answer box, each Word page must hold its preview page: track the writing-space rows per page and shrink them where they'd overflow
+      let curPg = 0; const rhs = [], pgFix = [(S.box ? 2700 : 1600) + (UDL ? 2600 : 0)], pgSum = [], bodyAt = body.length;
+      const onPg = pi => { curPg = pi; pgFix[pi] = (pgFix[pi] || 0); };
       const ver = S.versions > 1 ? ` (Version ${L[v]})` : '';
-      body += wP(`${wRun(S.course || '')}${TAB}${wRun((S.title || 'Worksheet') + ver + (key ? (lesOnly ? ' — Lesson Plans' : ' — Answer Key') : ''))}${TAB}${wRun(key ? '' : 'Name:____________________')}`, `${first ? '' : '<w:pageBreakBefore/>'}<w:tabs><w:tab w:val="center" w:pos="${TBL_W / 2}"/><w:tab w:val="right" w:pos="${TBL_W}"/></w:tabs>`);
-      first = false;
+      body += wP(`${wRun(S.course || '')}${TAB}${wRun((S.title || 'Worksheet') + ver + (key ? (lesOnly ? ' — Lesson Plans' : ' — Answer Key') : ''))}${TAB}${wRun(key ? '' : 'Name:____________________')}`, `${first || afterSect ? '' : '<w:pageBreakBefore/>'}<w:tabs><w:tab w:val="center" w:pos="${TBL_W / 2}"/><w:tab w:val="right" w:pos="${TBL_W}"/></w:tabs>`);
+      first = false; afterSect = false;
       // your page choices (problems per page, dragged problems): break the Word pages where the preview does
-      const pgS = new Set(), pgI = new Set(), ly = layOf();
-      if (!lesOnly && (ly.per || Object.keys(ly.br).length)) { const m = $('measure'); m.innerHTML = '';
-        paginate(blocksFor(v, false), m, '', ly).slice(1).forEach(pg => { const f = pg.querySelector('.pbody').firstElementChild; if (!f) return;
-          if (f.matches('.dir[data-dir]')) pgS.add(+f.dataset.dir.split(',')[0]); else { const it = pg.querySelector('.it[data-ref]'); if (it) { const [si, , i] = it.dataset.ref.split(':'); pgI.add(`${si}:${i}`); } } });
+      // (with the answer box this always happens, so each Word page holds the same problems as its box)
+      const pgS = new Map(), pgI = new Map(), ly = layOf();
+      if (!lesOnly && (ly.per || Object.keys(ly.br).length || ab)) { const m = $('measure'); m.innerHTML = '';
+        const pgs = paginate(blocksFor(v, false), m, '', ly);
+        if (ab) boxes = pgs.map(pg => { const bx = pg.querySelector('.ansbox'); return { h: bx ? +bx.dataset.h : 0, list: [...pg.querySelectorAll('.it[data-ref]')].filter(e => e.querySelector('.aba') && /^\d+:\d+:\d+$/.test(e.dataset.ref)).map(e => { const [si, vv, i] = e.dataset.ref.split(':').map(Number), it = itemsFor(S.sections[si], vv)[i]; return [e.querySelector('.num').textContent, it.mc ? L[it.correct] : boxAns(it.a)]; }) }; });
+        pgs.forEach((pg, pi) => { if (!pi) return; const f = pg.querySelector('.pbody').firstElementChild; if (!f) return;
+          if (f.matches('.dir[data-dir]')) pgS.set(+f.dataset.dir.split(',')[0], pi); else { const it = pg.querySelector('.it[data-ref]'); if (it) { const [si, , i] = it.dataset.ref.split(':'); pgI.set(`${si}:${i}`, pi); } } });
         m.innerHTML = ''; }
       if (!key) body += wP(wRun(S.meta ? 'Date: ____________    Period: __________' : 'Period: __________'), '<w:jc w:val="right"/>');
       if (S.subtitle) body += wP(wRun(S.subtitle, '<w:i/>'));
+      if (ab) body += boxPara(0, false);
       if (S.box && !key) {
         const bul = t => wP(wRun(t), '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="50"/></w:numPr>');
         body += `<w:tbl><w:tblPr><w:tblW w:w="7920" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="8" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="8" w:space="0" w:color="000000"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="115" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="115" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="7920"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="7920" w:type="dxa"/></w:tcPr>${wP(wRun('As you take this assessment, make sure that you:'))}${bul('Show all work')}${bul('Demonstrate your understanding of material taught in class')}${bul('Round and use units appropriately')}</w:tc></w:tr></w:tbl>`;
@@ -16485,8 +16536,11 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
         const X = exOf(sec), ut = UDL && udlTopic(secTop(sec)); st.used = true;
         if (X && X.s.restart) num = 1;
         const si0 = S.sections.indexOf(sec);
-        if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${(X && X.s.brk) || pgS.has(si0) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
-        else body += wP('', `${pgS.has(si0) || pgI.has(`${si0}:0`) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="60"/>`);
+        const pb0 = ab && (pgS.has(si0) || pgI.has(`${si0}:0`));
+        if (pb0) { const pi = pgS.has(si0) ? pgS.get(si0) : pgI.get(`${si0}:0`); onPg(pi); body += boxPara(pi, true); }
+        if (ab) pgFix[curPg] = (pgFix[curPg] || 0) + (ed.show ? 480 : 120) + (items.stem ? 700 : 0);
+        if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${!pb0 && ((X && X.s.brk) || pgS.has(si0)) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
+        else body += wP('', `${!pb0 && (pgS.has(si0) || pgI.has(`${si0}:0`)) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="60"/>`);
         if (ed.show && ut) body += wPara(wr('Goal: ', { b: true, i: true, sz: 20, c: '1F5C39' }) + wMini(ut.goal, 'filled', { i: true, sz: 20, c: '1F5C39' }), { keep: true, after: 60 });
         if (items.stem) body += wP(wContent(items.stem), '<w:keepNext/><w:spacing w:before="40" w:after="100"/>');
         if (key && sec.fmt === 'sat' && ed.show) body += wP(wRun(satNote(cat, sec.sub), '<w:i/>'), '<w:keepNext/><w:spacing w:before="0" w:after="80"/>');
@@ -16508,19 +16562,28 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
         };
         let rows = '';
         const tblOpen = `<w:tbl><w:tblPr><w:tblW w:w="${cw * cols}" w:type="dxa"/>${NOB}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="${CELL_PAD}" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="${CELL_PAD}" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${cw}"/>`.repeat(cols)}</w:tblGrid>`;
-        for (let i = 0; i < items.length; i += cols) {
-          if (i > 0 && pgI.size && items.slice(i, i + cols).some((_, j) => pgI.has(`${si0}:${i + j}`))) { rows += `</w:tbl>${wP('', '<w:pageBreakBefore/><w:spacing w:before="0" w:after="0"/>')}${tblOpen}`; }
-          let cells = ''; for (let j = 0; j < cols; j++) cells += items[i + j] ? await cell(items[i + j]) : `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${wP('')}</w:tc>`;
-          const rsp = key ? 0 : Math.max(...items.slice(i, i + cols).map(x => x.sp || 0)), rh = Math.max(0, rowH + rsp * 360);
-          rows += `<w:tr><w:trPr><w:cantSplit/>${rh ? `<w:trHeight w:val="${rh}" w:hRule="atLeast"/>` : ''}</w:trPr>${cells}</w:tr>`;
+        // a row never runs across a page start, so Word breaks pages exactly where the preview does
+        for (let i = 0, k; i < items.length; i += k) { k = 1; while (k < cols && i + k < items.length && !pgI.has(`${si0}:${i + k}`)) k++;
+          if (i > 0 && pgI.has(`${si0}:${i}`)) { const pi = pgI.get(`${si0}:${i}`); if (ab) onPg(pi); rows += `</w:tbl>${ab ? boxPara(pi, true) : wP('', '<w:pageBreakBefore/><w:spacing w:before="0" w:after="0"/>')}${tblOpen}`; }
+          let cells = ''; for (let j = 0; j < cols; j++) cells += j < k ? await cell(items[i + j]) : `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${wP('')}</w:tc>`;
+          const rsp = key ? 0 : Math.max(...items.slice(i, i + k).map(x => x.sp || 0)), rh = Math.max(0, rowH + rsp * 360);
+          if (ab && rh) { pgSum[curPg] = (pgSum[curPg] || 0) + rh; rhs.push([curPg, rh]); }
+          rows += `<w:tr><w:trPr><w:cantSplit/>${rh ? `<w:trHeight w:val="${ab ? `@@RH${rhs.length - 1}@@` : rh}" w:hRule="atLeast"/>` : ''}</w:trPr>${cells}</w:tr>`;
         }
         body += `<w:tbl><w:tblPr><w:tblW w:w="${cw * cols}" w:type="dxa"/>${NOB}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="${CELL_PAD}" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="${CELL_PAD}" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${cw}"/>`.repeat(cols)}</w:tblGrid>${rows}</w:tbl>`;
       }
       body += wP('');
+      if (ab) { const AV = 13900, sc = pgSum.map((t, pi) => t ? Math.min(1, Math.max(0.15, (AV - (pgFix[pi] || 0)) / t)) : 1);
+        body = body.slice(0, bodyAt) + body.slice(bodyAt).replace(/@@RH(\d+)@@/g, (m, i) => Math.round(rhs[+i][1] * sc[rhs[+i][0]])); }
     };
+    const sect = r => `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="${r}" w:bottom="720" w:left="${MRG}" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>`;
     for (let v = 0; v < S.versions; v++) await doPart(v, false);
-    if (S.key || hasLes()) for (let v = 0; v < S.versions; v++) await doPart(v, true, !S.key);
-    body += `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="${MRG}" w:bottom="720" w:left="${MRG}" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>`;
+    const keyParts = S.key || hasLes();
+    // the worksheet pages leave room on the right for the answer boxes; key / lesson pages after them use the full width
+    if (AB && keyParts) { body += wP('', sect(MRG + ABW + ABG)); afterSect = true; }
+    if (keyParts) for (let v = 0; v < S.versions; v++) await doPart(v, true, !S.key);
+    TBL_W = PAGE_W;
+    body += `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="${AB && !keyParts ? MRG + ABW + ABG : MRG}" w:bottom="720" w:left="${MRG}" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>`;
     const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${DOC_NS}><w:body>${body}</w:body></w:document>`;
     const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${DOC_NS}><w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:hint="default"/><w:sz w:val="22"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="50"><w:abstractNumId w:val="1"/></w:num></w:numbering>`;
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${DOC_NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:eastAsia="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
@@ -16713,7 +16776,10 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   $('title').oninput = e => { S.title = e.target.value; save(); renderSheets(); };
   $('subtitle').oninput = e => { S.subtitle = e.target.value; save(); renderSheets(); };
   stepper($('vers'), 1, 6, () => S.versions, v => { S.versions = v; save(); renderSheets(); });
-  ['key', 'meta', 'box', 'work'].forEach(k => { $(k).checked = !!S[k]; $(k).onchange = e => { S[k] = e.target.checked; if (k === 'work' && S.work) { S.key = true; $('key').checked = true; tab = 'key'; } if (k === 'key' && !S.key) { S.work = false; $('work').checked = false; } save(); renderSheets(); }; });
+  ['key', 'meta', 'box', 'work', 'abox'].forEach(k => { $(k).checked = !!S[k]; $(k).onchange = e => { S[k] = e.target.checked;
+    if (k === 'abox' && S.abox) { S.key = false; S.work = false; $('key').checked = false; $('work').checked = false; if (tab === 'key') tab = '0'; }
+    if ((k === 'key' && S.key) || (k === 'work' && S.work)) { S.abox = false; $('abox').checked = false; }
+    if (k === 'work' && S.work) { S.key = true; $('key').checked = true; tab = 'key'; } if (k === 'key' && !S.key) { S.work = false; $('work').checked = false; } save(); renderSheets(); }; });
 
   // ================= RED / WHITE COURSE CALENDAR =================
   // Seed data comes from the teacher's "Algebra 2A Year-Long Calendar" Word file (lessons sat on white days).
