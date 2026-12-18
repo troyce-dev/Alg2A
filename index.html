@@ -16062,6 +16062,27 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   $('perPage').innerHTML = '<option value="0">Auto</option>' + Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   $('perPage').onchange = e => { layOf().per = +e.target.value; save(); renderSheets(); };
   $('layReset').onclick = () => { S.lay = { per: 0, br: {} }; save(); renderSheets(); $('pnote').className = 'note'; $('pnote').textContent = 'Page layout reset: problems flow onto pages automatically again.'; };
+  // put section si right where it was dropped on page `to`, then keep it on that page (with less writing space if needed)
+  function moveSection(si, to, y, pages) {
+    const sec = S.sections[si], ly = layOf(), refsOn = p => [...pages[p].querySelectorAll('.it[data-ref]')].filter(x => /^\d+:\d+:\d+$/.test(x.dataset.ref));
+    const pageOfSec = id => { const out = []; pages.forEach((pg, p) => refsOn(p).forEach(x => { const s0 = S.sections[+x.dataset.ref.split(':')[0]]; if (s0 && s0.id === id) out.push(p); })); return out; };
+    const its = refsOn(to).filter(x => S.sections[+x.dataset.ref.split(':')[0]] !== sec), above = its.filter(x => x.getBoundingClientRect().top < y).pop();
+    let anchor, after;
+    if (above) { anchor = S.sections[+above.dataset.ref.split(':')[0]]; const ps = pageOfSec(anchor.id); after = ps[ps.length - 1] === to || ps[0] !== to; }
+    else if (its.length) { anchor = S.sections[+its[0].dataset.ref.split(':')[0]]; after = false; }
+    else { anchor = null; }
+    S.sections.splice(si, 1);
+    const ai = anchor ? S.sections.indexOf(anchor) : -1;
+    S.sections.splice(ai < 0 ? S.sections.length : ai + (after ? 1 : 0), 0, sec);
+    Object.keys(ly.br).forEach(k => { if (k.startsWith(sec.id + ':')) delete ly.br[k]; });
+    save(); renderSheets();
+    const now = () => { const pg = [...$('sheets').querySelectorAll('.page')]; const out = []; pg.forEach((p, i) => p.querySelectorAll('.it[data-ref]').forEach(x => { const s0 = S.sections[+x.dataset.ref.split(':')[0]]; if (s0 === sec) out.push(i); })); return out; };
+    let landed = now();
+    if (landed.length && landed[0] > to && !sec.kind) { itemsFor(sec, 0).forEach((_, i) => { ly.br[`${sec.id}:${i}`] = 'k'; }); save(); renderSheets(); landed = now(); }
+    const nm = sec.kind ? 'activity' : (subFor(catById(sec.cat), sec.sub) || {}).n || 'topic';
+    $('pnote').className = 'note';
+    $('pnote').textContent = landed.length && landed[0] <= to ? `Moved the “${nm}” problems onto page ${to + 1}${landed[landed.length - 1] > to ? ' (the rest continue on the next page)' : ''}. The numbers after them shift to stay in order.` : `The “${nm}” problems don’t fit on page ${to + 1}, even with less writing space, so they start on the next page. Remove a problem or some writing space there and try again.`;
+  }
   const refKey = ref => { const [si, , i] = ref.split(':').map(Number); const sec = S.sections[si]; return sec ? `${sec.id}:${i}` : null; };
   const pageOf = el => [...$('sheets').querySelectorAll('.page')].indexOf(el.closest('.page'));
   let drag = null;
@@ -16074,6 +16095,12 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
     if (!pg) return; const to = pageOf(pg), from = D.from, key = refKey(D.ref), ly = layOf(); if (!key || to === from || to < 0) return;
     const pages = [...$('sheets').querySelectorAll('.page')], keysOn = p => [...pages[p].querySelectorAll('.it[data-ref]')].map(x => x.dataset.ref).filter(r => /^\d+:\d+:\d+$/.test(r)).map(refKey);
     let msg;
+    const si0 = +D.ref.split(':')[0], sec0 = S.sections[si0], secOf = k => k.slice(0, k.lastIndexOf(':'));
+    // moving onto a page of other problems (e.g. a topic you added to a calendar file, onto a page with room):
+    // move that topic's problems to where you dropped them, instead of dragging every problem in between along
+    const between = []; if (to < from) for (let p = to + 1; p <= from; p++) for (const k of keysOn(p)) { between.push(k); if (k === key) break; }
+    const sameSec = keysOn(to).some(k => secOf(k) === sec0.id) || (to < from ? between.every(k => secOf(k) === sec0.id) : to === from + 1);
+    if (!sameSec && sec0) { moveSection(si0, to, e.clientY, pages); return; }
     if (to > from) { ly.br[key] = 'b'; msg = `Problem moved: it now starts page ${from + 2}${to > from + 1 ? ' (problems stay in order, so it goes to the top of the next page)' : ''}.`; }
     else { const moved = []; for (let p = to + 1; p <= from; p++) for (const k of keysOn(p)) { moved.push(k); if (k === key) break; }
       moved.forEach(k => { ly.br[k] = 'k'; }); msg = `Moved ${moved.length === 1 ? 'the problem' : moved.length + ' problems (to keep them in order)'} onto page ${to + 1}; that page uses less writing space if needed to fit.`; }
