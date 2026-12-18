@@ -15989,7 +15989,8 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
       const ik = group.flatMap(g => g.ik || []), br = lay ? lay.br : {}, pin = ik.length && ik.some(k => br[k] === 'k'), cut = ik.length && br[ik[0]] === 'b';
       const used = () => [...body.children].some(c => !c.matches('.wh, .wbox, .udl, .udlt'));
       if (follow) { if (ik.some(k => follow.has(k)) && used()) body = newPage(); }
-      else if ((group[0].brk || cut) && used()) body = newPage();
+      // a page break from your file gives way when you drag a problem up onto the page before it
+      else if (((group[0].brk && !pin) || cut) && used()) body = newPage();
       else if (lay && lay.per && ik.length && cnt > 0 && cnt + ik.length > lay.per && !pin) body = newPage();
       else if (ik.length && !pin && /\bfit\d/.test(body.parentElement.className)) body = newPage();
       const els = group.map(g => { const t = document.createElement('template'); t.innerHTML = g.html; return t.content.firstElementChild; });
@@ -16537,7 +16538,8 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
       // your page choices (problems per page, dragged problems): break the Word pages where the preview does
       // (with the answer box this always happens, so each Word page holds the same problems as its box)
       const pgS = new Map(), pgI = new Map(), ly = layOf();
-      if (!lesOnly && (ly.per || Object.keys(ly.br).length || ab)) { const m = $('measure'); m.innerHTML = '';
+      const laid = !lesOnly && !!(ly.per || Object.keys(ly.br).length || ab);
+      if (laid) { const m = $('measure'); m.innerHTML = '';
         const pgs = paginate(blocksFor(v, false), m, '', ly);
         if (ab) boxes = pgs.map(pg => { const bx = pg.querySelector('.ansbox'); return { h: bx ? +bx.dataset.h : 0, list: [...pg.querySelectorAll('.it[data-ref]')].filter(e => e.querySelector('.aba') && /^\d+:\d+:\d+$/.test(e.dataset.ref)).map(e => { const [si, vv, i] = e.dataset.ref.split(':').map(Number), it = itemsFor(S.sections[si], vv)[i]; return [e.querySelector('.num').textContent, it.mc ? L[it.correct] : boxAns(it.a)]; }) }; });
         pgs.forEach((pg, pi) => { if (!pi) return; const f = pg.querySelector('.pbody').firstElementChild; if (!f) return;
@@ -16568,7 +16570,8 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
         const pb0 = ab && (pgS.has(si0) || pgI.has(`${si0}:0`));
         if (pb0) { const pi = pgS.has(si0) ? pgS.get(si0) : pgI.get(`${si0}:0`); onPg(pi); body += boxPara(pi, true); }
         if (ab) pgFix[curPg] = (pgFix[curPg] || 0) + (ed.show ? 480 : 120) + (items.stem ? 700 : 0);
-        if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${!pb0 && ((X && X.s.brk) || pgS.has(si0)) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
+        const brk0 = laid ? pgS.has(si0) : !!(X && X.s.brk);
+        if (ed.show) body += wP(wContent(ed.text, '<w:b/>'), `<w:keepNext/>${!pb0 && brk0 ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="200" w:after="60"/>`);
         else body += wP('', `${!pb0 && (pgS.has(si0) || pgI.has(`${si0}:0`)) ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="60"/>`);
         if (ed.show && ut) body += wPara(wr('Goal: ', { b: true, i: true, sz: 20, c: '1F5C39' }) + wMini(ut.goal, 'filled', { i: true, sz: 20, c: '1F5C39' }), { keep: true, after: 60 });
         if (items.stem) body += wP(wContent(items.stem), '<w:keepNext/><w:spacing w:before="40" w:after="100"/>');
