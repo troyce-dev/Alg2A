@@ -110,7 +110,6 @@ label.f input { display: block; width: 100%; margin-top: 5px; padding: 8px 11px;
 #sheets .page.drop { outline: 3px dashed var(--focus, #2F6FEB); outline-offset: 4px; }
 .ppg { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; }
 .ppg select { padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); font: inherit; font-size: .85rem; }
-.pfoot { position: absolute; left: 54px; right: 54px; bottom: 22px; display: flex; justify-content: space-between; font-family: var(--ui); font-size: 11px; color: #6A7280; }
 .wh { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; border-bottom: 1.5px solid #15181F; padding-bottom: 9px; margin-bottom: 12px; }
 .wt { font-size: 1.45em; font-weight: 600; line-height: 1.2; }
 .wt.kh { color: #B8332A; }
@@ -15981,7 +15980,7 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
   function paginate(blocks, host, label, lay, follow) {
     const pages = []; let cnt = 0;
     const AB = !!(lay && S.abox);
-    const newPage = () => { const p = document.createElement('div'); p.className = AB ? 'page abx' : 'page'; p.innerHTML = '<div class="pbody"></div><div class="pfoot"><span></span><span></span></div>'; host.appendChild(p); pages.push(p); cnt = 0; return p.firstChild; };
+    const newPage = () => { const p = document.createElement('div'); p.className = AB ? 'page abx' : 'page'; p.innerHTML = '<div class="pbody"></div>'; host.appendChild(p); pages.push(p); cnt = 0; return p.firstChild; };
     const over = b => b.scrollHeight > b.clientHeight + 1, FITS = ['fit1', 'fit2', 'fit3'];
     let body = newPage();
     for (let i = 0; i < blocks.length; i++) {
@@ -16002,7 +16001,6 @@ Object.values(EXAMS).forEach(E => { E.title = E.title.replace(/^(Unit |Worksheet
       }
       cnt += ik.length;
     }
-    pages.forEach((p, i) => { const f = p.querySelectorAll('.pfoot span'); f[0].textContent = label; f[1].textContent = `Page ${i + 1} of ${pages.length}`; });
     if (AB) pages.forEach(fillBox);
     return pages;
   }
